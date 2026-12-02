@@ -492,9 +492,11 @@ function map_forcing_date(times::Vector{DateTime}, dt::DateTime)
     t0, t1 = first(times), last(times)
     t0 <= dt <= t1 && return dt
     y = clamp(year(dt), year(t0), year(t1))
-    d = day(dt); m = month(dt)
+    # Dates functions are qualified: PlanktonIndividuals exports unit constants
+    # named `second`, `minute` and `hour` that clash with Dates' exports.
+    d = Dates.day(dt); m = Dates.month(dt)
     (m == 2 && d == 29 && !isleapyear(y)) && (d = 28)
-    mapped = DateTime(y, m, d, hour(dt), minute(dt))
+    mapped = DateTime(y, m, d, Dates.hour(dt), Dates.minute(dt))
     return clamp(mapped, t0, t1)
 end
 

@@ -26,7 +26,7 @@ function generate_environment!(arch::Architecture, nc_file::String, plt_diags, f
             continue
         end
 
-        data_cpu_array = Array(ds[var_name])  # load into CPU
+        data_cpu_array = _legacy_env_array(ds, var_name, files)  # load into CPU (depth-matched, NaN-safe)
         envi_data[var_name] = array_type(arch)(data_cpu_array)  # send to CPU or GPU
 
         # Plotting logic
@@ -60,6 +60,60 @@ function generate_environment!(arch::Architecture, nc_file::String, plt_diags, f
 
     close(ds)
     return MarineEnvironment(envi_data, 1)
+end
+
+"""
+    _legacy_env_array(ds, var_name, files)
+
+Read one variable of the legacy `environment.nc`. Missing values become NaN
+(Float32), and 4D (lon, lat, depth, month) fields whose depth axis differs from
+the model's `depthres` are interpolated to the TOP of each model layer
+((k-1)*depthmax/depthres m; i.e. layer 1 = surface), so the agent temperature
+lookup always indexes a (lon, lat, depthres, month) array. Gaps below the sea
+floor take the deepest value above; all-NaN (land) columns take the monthly mean.
+"""
+function _legacy_env_array(ds, var_name, files::DataFrame)
+    raw = Array(ds[var_name])
+    eltype(raw) <: Union{Missing,Number} || return raw
+    A = Float32.(coalesce.(raw, NaN32))
+    ndims(A) == 4 || return A
+    grid = CSV.read(files[files.File .== "grid", :Destination][1], DataFrame)
+    depthres = Int(grid[grid.Name .== "depthres", :Value][1])
+    depthmax = Float64(grid[grid.Name .== "depthmax", :Value][1])
+    nx, ny, nzs, nt = size(A)
+    zsrc = haskey(ds, "depth") ? abs.(Float64.(coalesce.(Array(ds["depth"]), NaN))) :
+                                 collect(range(0.0, depthmax; length=nzs))
+    if nzs != depthres || length(zsrc) != nzs
+        ztop = [(k - 1) * depthmax / depthres for k in 1:depthres]
+        B = Array{Float32}(undef, nx, ny, depthres, nt)
+        for (k, z) in enumerate(ztop)
+            q1 = clamp(searchsortedfirst(zsrc, z), 1, nzs)
+            q0 = max(1, q1 - 1)
+            f = (q1 == q0 || zsrc[q1] == zsrc[q0]) ? 0.0f0 :
+                Float32(clamp((z - zsrc[q0]) / (zsrc[q1] - zsrc[q0]), 0, 1))
+            z <= zsrc[1] && (q0 = q1 = 1; f = 0.0f0)
+            @inbounds for t in 1:nt, j in 1:ny, i in 1:nx
+                a = A[i, j, q0, t]; b = A[i, j, q1, t]
+                B[i, j, k, t] = !isfinite(a) ? b : !isfinite(b) ? a : (1 - f) * a + f * b
+            end
+        end
+        A = B
+    end
+    # fill NaN: downward extension within a column, then monthly mean for dry columns
+    @inbounds for t in 1:size(A, 4)
+        fin = filter(isfinite, view(A, :, :, :, t))
+        mfill = isempty(fin) ? 0.0f0 : Float32(sum(fin) / length(fin))
+        for j in 1:size(A, 2), i in 1:size(A, 1)
+            last = NaN32
+            for k in 1:size(A, 3)
+                isfinite(A[i, j, k, t]) ? (last = A[i, j, k, t]) : (A[i, j, k, t] = last)
+            end
+            for k in 1:size(A, 3)
+                isfinite(A[i, j, k, t]) || (A[i, j, k, t] = mfill)
+            end
+        end
+    end
+    return A
 end
 
 # ===================================================================
@@ -160,7 +214,7 @@ function initial_habitat_capacity(envi::MarineEnvironment, n_spec::Int32, n_reso
                     env_var_grid = envi_data_cpu[var_name]
                     val = (ndims(env_var_grid) == 3) ? env_var_grid[lon, lat, month] : env_var_grid[lon, lat]
 
-                    if ismissing(val)
+                    if ismissing(val) || !isfinite(val)
                         suitability_total = 0.0
                         break
                     end

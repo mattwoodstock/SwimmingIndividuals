@@ -175,7 +175,7 @@ function TimeStep!(sim::MarineSimulation)
                 data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(species_data))))
                 size_bin_thresholds_cpu = Array(model.size_bin_thresholds)
 
-                merge_agents!(data_cpu, spec, size_bin_thresholds_cpu, Int(sim.ΔT),species_chars.School_Size[2][spec])
+                merge_agents!(data_cpu, spec, size_bin_thresholds_cpu, Int(sim.ΔT), Int64(round(species_chars.School_Size[2][spec])))
 
                 # Sync consolidated results back to device memory
                 copyto!(species_data, data_cpu)

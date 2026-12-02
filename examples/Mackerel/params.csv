@@ -1,5 +1,4 @@
 Name,Value,Description
-architecture,GPU,Can either be CPU or GPU
 numspec,1,Number of Modeled Species
 numresource,17,Number of resource groups
 nts,4420,Number of Time Steps model and spinup

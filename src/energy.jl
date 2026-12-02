@@ -332,8 +332,8 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             # --- Senescence (Strict Maximum Age Cutoff) ---
             # Senescence now acts strictly as a terminal cutoff at Max_Age (e.g., 25 years),
             # rather than building up an exponential probability hazard curve over time.
-            A_max_years = (hasproperty(p_cpu, :Max_Age) && p_cpu.Max_Age.second[sp] > 0) ?
-                          Float64(p_cpu.Max_Age.second[sp]) : 25.0
+            A_max_years = Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) > 0 ?
+                          Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) : 25.0
             age_years = data_cpu.age[ind] / 365.0
             
             if age_years >= A_max_years

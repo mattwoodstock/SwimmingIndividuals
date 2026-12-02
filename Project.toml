@@ -4,6 +4,7 @@ uuid = "7a1b3c5e-8d2f-4e1a-9c2b-6f8a0b1c2d3e"
 version = "1.0.0"
 
 [compat]
+Atomix = "1"
 CodecZlib = "0.7"
 JSON = "0.21, 1"
 CSV = "0.10.16"
@@ -32,6 +33,7 @@ StructArrays = "0.7.3"
 Tables = "1.12.1"
 
 [deps]
+Atomix = "a9b6321e-bd34-4604-b9c9-b65b8de01458"
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
 CodecZlib = "944b1d66-785c-5afd-91f1-9de20f533193"
 Downloads = "f43a241f-c20a-4ad4-852c-f6b1247861c6"

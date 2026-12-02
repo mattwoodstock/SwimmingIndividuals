@@ -9,7 +9,7 @@ The script performs the following key tasks in order:
 1.  **Package Loading:** It loads all required Julia packages, including `PlanktonIndividuals.jl`, `CUDA.jl` for GPU support, and various data handling and analysis libraries.
 2.  **Include Source Files:** It includes all the custom Julia source code files from the `src/` directory, making functions like `generate_environment!`, `TimeStep!`, etc., available.
 3.  **Load Input Data:** It reads the `files.csv` manifest to get the paths to all other input data files, such as agent traits, environmental preferences, and fishery regulations.
-4.  **Set Parameters:** It parses the main parameters file to configure the simulation, including the number of species, the number of timesteps, and the computational architecture (CPU or GPU).
+4.  **Set Parameters:** It parses the main parameters file to configure the simulation, including the number of species, and the number of timesteps. The computational architecture is selected automatically (GPU when CUDA is functional, otherwise CPU).
 5.  **Initialize Model Components:** It calls the high-level functions to generate the environment, calculate habitat capacities, and create the initial populations of both focal species and resource grids.
 6.  **Run Simulation:** It assembles the final `MarineModel` and `MarineSimulation` objects and passes them to the `runSI` function to start the time-stepping loop.
 
@@ -65,25 +65,8 @@ plt_diags = parse(Int64,params[params.Name .== "plt_diags", :Value][1])   # Bool
 
 # Set the maximum number of agents per species. This is critical for memory allocation.
 maxN = 500000
-# Determine the computational architecture (CPU or GPU) from the parameters file
-arch_str = params[params.Name .== "architecture", :Value][1]
-
-# Logic to select the architecture and provide user feedback
-if arch_str == "GPU"
-    if CUDA.functional()
-        arch = GPU()
-        println("✅ Architecture successfully set to GPU.")
-    else
-        @warn "GPU specified but CUDA is not functional. Falling back to CPU."
-        arch = CPU()
-    end
-elseif arch_str == "CPU"
-    arch = CPU()
-    println("✅ Architecture successfully set to CPU.")
-else
-    @warn "Architecture '$arch_str' not recognized. Defaulting to CPU."
-    arch = CPU()
-end
+# The architecture is chosen automatically: GPU when CUDA is functional, otherwise CPU.
+arch = CUDA.functional() ? GPU() : CPU()
 
 # Initialize model time and timestep parameters
 t = 0.0 # Initial time

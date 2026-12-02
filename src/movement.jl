@@ -262,7 +262,7 @@ end
 end
 
 @kernel function dvm_action_kernel!(
-    alive, mig_status, z, target_z, pool_x, pool_y, pool_z, active, gut_fullness, length,
+    alive, mig_status, z, target_z, pool_x, pool_y, pool_z, active, gut_fullness, len_arr,
     is_weak_migrator::Bool, swim_speed_bls::Float32,
     maxdepth, depth_res_m, depthres, t, dt,
     temp4d, month::Int32, o2, has_o2::Bool, bathy, has_bathy::Bool,

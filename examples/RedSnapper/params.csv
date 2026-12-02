@@ -1,5 +1,4 @@
 Name,Value,Description
-architecture,CPU,CPU or GPU (falls back to CPU if CUDA is not functional)
 numspec,1,Number of modeled (agent) species
 numresource,11,Number of resource groups
 nts,4380,Number of time steps (3 years at 6 h)

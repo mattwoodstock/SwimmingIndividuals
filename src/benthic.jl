@@ -9,6 +9,10 @@
 # Inputs (all optional; files.csv rows, paths relative to the scenario dir):
 #   benthic_raster  NetCDF of fractional cover (0-1, or 0-100 %) per habitat type;
 #                   one 2D (lon,lat[,time]) variable per type, any lon/lat grid.
+#                   `fetch_dbseabed` (seabed.jl) builds gravel / sand / mud /
+#                   hard_bottom layers from the dbSEABED sediment database.
+#                   Variables named *_uncertainty (or with attribute
+#                   habitat_layer = 0) are ignored.
 #   structures      CSV of discrete features, rasterised onto the model grid:
 #                   id,type,lon,lat,height_m,influence_radius_m,complexity,
 #                   install_date,removal_date,fate,reef_type,reef_height_m
@@ -72,6 +76,7 @@ end
 _parse_date(x) = (ismissing(x) || string(x) == "" || lowercase(string(x)) in ("na", "nan", "none")) ? nothing :
                  (x isa Date ? x : x isa DateTime ? Date(x) : Date(string(x)[1:min(end, 10)]))
 
+_rget(r, k::Symbol) = k in propertynames(r) ? r[k] : missing
 _getcol(df, name, default) = name in names(df) ? df[!, name] : fill(default, nrow(df))
 _num(x, d) = (ismissing(x) || (x isa AbstractString && isempty(strip(x)))) ? d : Float64(x isa AbstractString ? parse(Float64, x) : x)
 
@@ -114,6 +119,9 @@ function load_benthic(files::DataFrame, grid::DataFrame, n_spec::Integer, n_res:
                 kinds = [_classify_dim(ds, d) for d in dimnames(var)]
                 (:lon in kinds && :lat in kinds) || continue
                 (vname in dimnames(var) || lowercase(vname) in _LON_NAMES || lowercase(vname) in _LAT_NAMES) && continue
+                # non-habitat companions (e.g. dbSEABED *_uncertainty layers)
+                (endswith(lowercase(vname), "_uncertainty") ||
+                 string(get(var.attrib, "habitat_layer", 1)) in ("0", "false")) && continue
                 if hr === nothing
                     hr = build_hregrid(coalesce.(Array(_coord_var(ds, :lon, var)), NaN),
                                        coalesce.(Array(_coord_var(ds, :lat, var)), NaN), lon_edges, lat_edges)
@@ -163,16 +171,16 @@ function load_benthic(files::DataFrame, grid::DataFrame, n_spec::Integer, n_res:
         mat = zeros(Float32, nrow(rows), 7)
         for (k, r) in enumerate(eachrow(rows))
             ti = tindex[r.structure_type]
-            a = Float32(_num(get(r, :attraction, missing), 0.0))
+            a = Float32(_num(_rget(r, :attraction), 0.0))
             attraction[ti, s] += a
             if s > n_spec
-                boost[ti, s - n_spec] += Float32(_num(get(r, :prey_boost, missing), 0.0))
+                boost[ti, s - n_spec] += Float32(_num(_rget(r, :prey_boost), 0.0))
             end
-            mat[k, :] .= (ti, a, Float32(_num(get(r, :fidelity, missing), 0.0)),
-                          Float32(clamp(_num(get(r, :refuge, missing), 0.0), 0, 1)),
-                          Float32(_num(get(r, :height_band_m, missing), 50.0)),
-                          Float32(_num(get(r, :min_length, missing), 0.0)),
-                          Float32(_num(get(r, :max_length, missing), 1.0e9)))
+            mat[k, :] .= (ti, a, Float32(_num(_rget(r, :fidelity), 0.0)),
+                          Float32(clamp(_num(_rget(r, :refuge), 0.0), 0, 1)),
+                          Float32(_num(_rget(r, :height_band_m), 50.0)),
+                          Float32(_num(_rget(r, :min_length), 0.0)),
+                          Float32(_num(_rget(r, :max_length), 1.0e9)))
         end
         s <= n_spec && (sp_rows[s] = mat)
     end

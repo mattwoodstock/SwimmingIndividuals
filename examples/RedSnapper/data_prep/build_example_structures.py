@@ -2,8 +2,9 @@
 """
 Builds the ILLUSTRATIVE benthic-structure inputs for the Red Snapper example:
 
-  benthic_habitat.nc                 fractional cover of natural hard bottom and
-                                     coral reef on the 0.1 deg example grid
+  benthic_habitat.nc                 ILLUSTRATIVE coral_reef cover (bank locations) on the
+                                     0.1 deg example grid; build_example_seabed.py then
+                                     adds dbSEABED gravel / sand / mud / hard_bottom
   structures.csv                     baseline point features (oil & gas platforms,
                                      artificial reefs) with install/removal dates
   structures_decom_removal.csv       scenario: accelerated decommissioning in 2020,
@@ -66,12 +67,12 @@ for a in (hard, coral):
     a[~np.isfinite(dep)] = 0.0
 
 o = netCDF4.Dataset(os.path.join(ex, "benthic_habitat.nc"), "w")
-o.title = "ILLUSTRATIVE natural hard-bottom / coral cover for the SwimmingIndividuals Red Snapper example"
+o.title = "ILLUSTRATIVE coral cover for the SwimmingIndividuals Red Snapper example"
 o.comment = "Synthetic, approximately located features; replace with a real habitat map for research use."
 o.createDimension("lat", NY); o.createDimension("lon", NX)
 v = o.createVariable("lat", "f4", ("lat",)); v.units = "degrees_north"; v[:] = lat
 v = o.createVariable("lon", "f4", ("lon",)); v.units = "degrees_east"; v[:] = lon
-for name, a in (("hard_bottom", hard), ("coral_reef", coral)):
+for name, a in (("coral_reef", coral),):   # hard_bottom now comes from dbSEABED
     v = o.createVariable(name, "f4", ("lat", "lon"), zlib=True); v.units = "1"; v.long_name = f"fractional cover of {name}"
     v[:] = np.round(a, 3)
 o.close()
