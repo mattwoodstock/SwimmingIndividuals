@@ -1,0 +1,10 @@
+variable,file,nc_var,type,scale,offset
+temp,ocean_forcing_2019.nc,thetao,3d,1,0
+salt,ocean_forcing_2019.nc,so,3d,1,0
+u,ocean_forcing_2019.nc,uo,3d,1,0
+v,ocean_forcing_2019.nc,vo,3d,1,0
+o2,ocean_forcing_2019.nc,o2,3d,1,0
+temp-bottom,ocean_forcing_2019.nc,tob,2d,1,0
+o2-bottom,ocean_forcing_2019.nc,btm_o2,2d,1,0
+ssh,ocean_forcing_2019.nc,zos,2d,1,0
+bathymetry,ocean_forcing_2019.nc,deptho,static,1,0

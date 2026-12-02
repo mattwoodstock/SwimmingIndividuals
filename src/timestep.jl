@@ -29,10 +29,6 @@ function TimeStep!(sim::MarineSimulation)
     model.iteration += 1
     model.t = (model.t + sim.ΔT) % 1440 
 
-    # Rebuild the spatial cell index so the prey-search kernel can scan only
-    # the agents in each neighbour cell rather than brute-forcing all prey.
-    build_spatial_index!(model)
-
 
     # --- 1. Calendar & Date Resolution ---
     # Post-spinup "real" calendar start (set from params.csv start_year in setup).
@@ -51,6 +47,18 @@ function TimeStep!(sim::MarineSimulation)
     day_index = dayofyear(current_date)
 
     # --- 2. Environmental Dynamics ---
+    # 2a. 3D date-indexed ocean forcing (ocean_forcing.jl): refresh T/S/O2/currents
+    #     on the device and, when the dominant record changes, the habitat capacity.
+    #     2b. Time-varying benthic structure (benthic.jl): installs, removals and
+    #     Rigs-to-Reefs conversions recompose capacities when they occur.
+    #     Both are no-ops unless configured in files.csv.
+    if OCEAN_FORCING[] !== nothing
+        update_ocean_forcing!(model, current_datetime)
+    end
+    if BENTHIC[] !== nothing
+        update_benthic!(model, current_date)
+    end
+
     month_changed = (month_index != envi.ts)
     if month_changed
         move_resources!(model, month_index)
@@ -76,6 +84,18 @@ function TimeStep!(sim::MarineSimulation)
     if is_night_now != was_night_before
         vertical_resource_movement!(model)
     end
+
+    # 2c. Physical transport and habitat affiliation for ALL alive agents
+    #     (including pre-recruit larvae): Reynolds-number-weighted advection by
+    #     currents, then structure association / refuge / site-fidelity flags.
+    for spec in 1:species
+        benthic_affiliation!(model, spec)
+        advect!(model, spec)
+    end
+
+    # Rebuild the spatial cell index (after advection) so the prey-search kernel can
+    # scan only the agents in each neighbour cell rather than brute-forcing all prey.
+    build_spatial_index!(model)
 
     # --- 3. Counters & Accumulator Resets ---
     if current_date != previous_date

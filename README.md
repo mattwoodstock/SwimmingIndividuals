@@ -15,6 +15,10 @@
 - **Mechanistic Predation:** Combines a high-resolution, agent-on-agent predation model with a background functional response for diffuse predators.
 - **Fisheries Impact Module:** Simulates the effects of commercial and recreational fishing with detailed regulations (quotas, seasons, size limits).
 - **High-Performance Architecture:** Utilizes Julia's performance features and `KernelAbstractions.jl` to run efficiently on both multi-core CPUs and NVIDIA GPUs.
+- **3D Ocean Forcing (new):** Date-indexed NetCDF drivers with full depth structure (temperature, salinity, O₂, currents, ...) at any cadence, regridded automatically from any source grid, with built-in downloaders for NOAA CEFI MOM6, HYCOM, GLORYS and generic OPeNDAP.
+- **Reynolds-Number Advection (new):** Agents (including larvae) drift with currents in proportion to how hydrodynamically passive they are, from Re = U·L/ν(T) computed from body size.
+- **Benthic Structure (new):** Rock, coral reef, artificial reef, oil and gas platform and other habitat, from rasters and point features that can be installed, removed or converted (Rigs-to-Reefs) through time. Structure drives attraction, site fidelity, predation refuge and enhanced prey.
+- **Environment-Aware Migration (new):** DVM and dive cycles respect the sea floor and thermal/O₂ limits, can track prey layers, and can forage in transit. Each is a per-species switch, with a global override.
 
 ---
 
@@ -102,6 +106,43 @@ Processes and saves model output.
 - **`fishery_results()`**: Saves a summary of the catch and quota status for each fishery to a CSV file.
 - **`instantaneous_mortality()` / `fishing_mortality()`**: GPU kernels that convert raw death counts into standard, instantaneous mortality rates (M and F).
 
+### `ocean_forcing.jl` (new)
+3D, date-indexed NetCDF forcing. Activated by a `files.csv` row `ocean_forcing` that points at a mapping CSV (`variable,file,nc_var,type,scale,offset`).
+- **`load_ocean_forcing()`**: Opens the files (glob patterns concatenate multi-file time series) and precomputes NaN-aware horizontal weights (box-average, bilinear, or nearest for curvilinear grids). It also precomputes vertical weights (layer-average or linear) onto the model grid.
+- **`update_ocean_forcing!()`**: Each step, picks the bracketing records (`ocean_time_interp = nearest | linear`) and blends them on the device. When the dominant record changes, it recomputes habitat capacity. Dates outside the file range reuse the same calendar day of the nearest year.
+- Exposes `"temp"` to the energetics unchanged, plus every 3D variable (`u`, `v`, `w`, `o2`, `salt`, ...) and derived `<var>-surf` and `<var>-bottom` layers, any of which can be used in `envi_pref.csv`.
+
+### `ocean_fetch.jl` (new)
+- **`fetch_ocean_data(config.csv)`**: Subsets and caches ocean-model output and writes the matching mapping CSV. Sources:
+  - `cefi`: NOAA MOM6. Julia-native byte-range reads, no login.
+  - `hycom`: NCSS.
+  - `glorys`: the official `copernicusmarine` CLI.
+  - `opendap`: any THREDDS/OPeNDAP server.
+- **`import_boem_platforms()`**: Converts a BOEM platform export into `structures.csv`.
+
+### `advection.jl` (new)
+- **`advect!()`**: GPU kernel that computes each agent's Reynolds number from length, swimming speed (`Swim_velo`) and temperature-dependent seawater viscosity. It then displaces the agent by `[w(Re) + (1-w)·max(0, 1-U/|u|)]·u·dt`, where `w(Re) = 1/(1+(Re/Re50)^Re_slope)`. Land blocks movement (agents slide along the coast), and vertical `w` is used if available.
+
+### `benthic.jl` (new)
+- **`load_benthic()` / `update_benthic!()`**: Builds per-type structure intensity from rasters (`benthic_raster`) and dated point features (`structures`), and recomputes it whenever features are installed, removed or reefed.
+- **`compose_capacities!()`**: Every environment path writes an environment-only base capacity. This function multiplies it by `1 + Σ attraction·intensity`, so structure and environment stay consistent as either changes.
+- **`benthic_affiliation!()`**: GPU kernel that sets each agent's structure association, predation vulnerability (refuge), site-fidelity stay flag and residence time. These are size-specific and depend on height above the bottom.
+- **`apply_prey_boost!()` / `mask_resources_below_seafloor!()`**: Reef prey subsidy, and keeping resources in wet layers.
+
+### Optional new inputs at a glance
+
+| File / column | Purpose |
+|---|---|
+| `files.csv`: `ocean_forcing`, `benthic_raster`, `structures`, `benthic_pref` | Enable the new modules (all optional) |
+| `params.csv`: `advection`, `migration_perception`, `ocean_time_interp` | Global switches (default 1, 1, nearest) |
+| `traits.csv`: `Advection`, `Re50`, `Re_slope`, `Larval_Depth` | Advection per species |
+| `traits.csv`: `Z_Reference` (`surface` or `bottom`) | Depth distributions as depth, or as height above the bottom |
+| `traits.csv`: `Forage_In_Transit`, `Transit_Forage_Frac`, `Env_Limited_Migration`, `Temp_Min`, `Temp_Max`, `O2_Min`, `Prey_Tracking`, `Prey_Tracking_Window_m` | Perception during DVM and dives |
+
+Traits are read **by column name**. Optional columns can be added or omitted, and a column such as `Max_age` is matched to `Max_Age` case-insensitively.
+
+See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drift, reef and platform association, and platform decommissioning vs. Rigs-to-Reefs scenarios.
+
 ---
 
 ## How to Run
@@ -111,7 +152,8 @@ Processes and saves model output.
 3.  **Configure Inputs:**
     * Place your `environment.nc` file in the `inputs/` directory.
     * Ensure your `focal_trait.csv`, `resource_trait.csv`, `envi_pref.csv`, and other input files are correctly configured.
-4.  **Run the Model:** Execute the main `model.jl` script from the Julia REPL:
+4.  **Run a scenario:** `julia run_scenario.jl examples/RedSnapper` (an optional second argument selects another config, e.g. `files_decom_reefing.csv`). After pulling this version, run `julia --project -e 'using Pkg; Pkg.resolve(); Pkg.instantiate()'` once.
+5.  **Or run the model** from the Julia REPL:
     ```julia
     include("model.jl")
     ```

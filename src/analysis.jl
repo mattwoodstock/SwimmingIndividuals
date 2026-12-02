@@ -42,6 +42,7 @@ function timestep_results(sim::MarineSimulation)
 
     # --- 1. Gather individual data for CSV output ---
     Sp, Ind, x, y, z, lengths, abundance, biomass, biomass_init, gut_fullness, ration_biomass, ration_energy, energy, cost, age, generation = [],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]
+    reynolds, struct_assoc, vulnerability, residence = Float32[], Float32[], Float32[], Float32[]
 
     for (species_index, animal) in enumerate(model.individuals.animals)
         spec_dat = animal.data
@@ -67,6 +68,10 @@ function timestep_results(sim::MarineSimulation)
         append!(cost, Array(spec_dat.cost)[alive_mask])
         append!(age, Array(spec_dat.age)[alive_mask])
         append!(generation, Array(spec_dat.generation)[alive_mask])
+        append!(reynolds, Array(spec_dat.reynolds)[alive_mask])
+        append!(struct_assoc, Array(spec_dat.struct_assoc)[alive_mask])
+        append!(vulnerability, Array(spec_dat.vulnerability)[alive_mask])
+        append!(residence, Array(spec_dat.residence)[alive_mask])
     end
     
     # Save individual data to CSV
@@ -75,7 +80,9 @@ function timestep_results(sim::MarineSimulation)
         Species = Sp, Individual = Ind, X = x, Y = y, Z = z, 
         Length = lengths, Abundance = abundance, Biomass = biomass, Biomass_init = biomass_init,
         Fullness = gut_fullness, Ration_b = ration_biomass, Ration_e = ration_energy, 
-        Energy = energy, Cost = cost, Age = age, Generation = generation
+        Energy = energy, Cost = cost, Age = age, Generation = generation,
+        Reynolds = reynolds, StructureAssoc = struct_assoc, Vulnerability = vulnerability,
+        ResidenceDays = residence
     )
     CSV.write(joinpath(individual_dir, "IndividualResults_$(run)_$(ts).csv"), ind_df)
 

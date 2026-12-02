@@ -70,48 +70,10 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
     # --- 1. GATHER DATA ---
     agent_data_device = model.individuals.animals[sp].data
 
-    data_cpu = StructArray(
-        unique_id = Array(agent_data_device.unique_id), 
-        x = Array(agent_data_device.x), 
-        y = Array(agent_data_device.y), 
-        z = Array(agent_data_device.z),
-        length = Array(agent_data_device.length), 
-        abundance = Array(agent_data_device.abundance),
-        biomass_ind = Array(agent_data_device.biomass_ind), 
-        biomass_school = Array(agent_data_device.biomass_school), 
-        biomass_init = Array(agent_data_device.biomass_init),
-        energy = Array(agent_data_device.energy), 
-        gut_fullness = Array(agent_data_device.gut_fullness),
-        cost = Array(agent_data_device.cost), 
-        pool_x = Array(agent_data_device.pool_x), 
-        pool_y = Array(agent_data_device.pool_y),
-        pool_z = Array(agent_data_device.pool_z), 
-        active = Array(agent_data_device.active), 
-        ration_energy = Array(agent_data_device.ration_energy), 
-        ration_biomass = Array(agent_data_device.ration_biomass), 
-        alive = Array(agent_data_device.alive), 
-        vis_prey = Array(agent_data_device.vis_prey), 
-        mature = Array(agent_data_device.mature), 
-        age = Array(agent_data_device.age),
-        generation = Array(agent_data_device.generation),
-        cell_id = Array(agent_data_device.cell_id), 
-        sorted_id = Array(agent_data_device.sorted_id),
-        repro_energy = Array(agent_data_device.repro_energy),
-        best_prey_dist = Array(agent_data_device.best_prey_dist),
-        best_prey_idx = Array(agent_data_device.best_prey_idx),
-        best_prey_sp = Array(agent_data_device.best_prey_sp),
-        best_prey_type = Array(agent_data_device.best_prey_type),
-        successful_ration = Array(agent_data_device.successful_ration),
-        temp_idx = Array(agent_data_device.temp_idx),
-        cell_starts = Array(agent_data_device.cell_starts),
-        cell_ends = Array(agent_data_device.cell_ends),
-        mig_status = Array(agent_data_device.mig_status),
-        target_z = Array(agent_data_device.target_z),
-        interval = Array(agent_data_device.interval),
-        target_pool_x = Array(agent_data_device.target_pool_x),
-        target_pool_y = Array(agent_data_device.target_pool_y)
-    )
-    
+    # Generic host copy of EVERY agent field (so fields added to
+    # construct_individuals flow through energetics and reproduction unchanged).
+    data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(agent_data_device))))
+
     daily_births = model.daily_birth_counters[sp]
     temp_cpu = Array(temp)
     size_bin_thresholds_cpu = Array(model.size_bin_thresholds)
@@ -480,6 +442,11 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
                         getproperty(data_cpu, field)[slots_to_fill] .= @view(values[1:num_to_add])
                     end
                     data_cpu.alive[slots_to_fill] .= 1.0
+                    # reset per-agent hydrodynamic / habitat state for new recruits
+                    hasproperty(data_cpu, :vulnerability) && (data_cpu.vulnerability[slots_to_fill] .= 1.0f0)
+                    for f in (:reynolds, :struct_assoc, :stay_flag, :residence)
+                        hasproperty(data_cpu, f) && (getproperty(data_cpu, f)[slots_to_fill] .= 0.0f0)
+                    end
                 end
             end
         end

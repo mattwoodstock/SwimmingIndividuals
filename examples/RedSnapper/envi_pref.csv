@@ -1,0 +1,30 @@
+species,variable,pref_min,opt_min,opt_max,pref_max
+Red Snapper,temp-bottom,12,16,29,33
+Red Snapper,bathymetry,5,20,150,250
+Red Snapper,o2-bottom,1.5,3,100,101
+Red Snapper,salinity,20,30,37,40
+Copepods & Small Zoop.,temp-surf,12,18,30,34
+Copepods & Small Zoop.,salinity,15,25,37,40
+Krill & Large Zooplankton,temp-surf,10,16,29,33
+Krill & Large Zooplankton,bathymetry,5,30,3000,6000
+Gelatinous Zooplankton,temp-surf,14,20,31,35
+Clupeids (Menhaden-Sardine),temp-surf,12,18,30,34
+Clupeids (Menhaden-Sardine),bathymetry,0,2,60,150
+Clupeids (Menhaden-Sardine),salinity,5,15,36,38
+Benthic Crustaceans,temp-bottom,10,15,30,34
+Benthic Crustaceans,o2-bottom,1,2.5,100,101
+Benthic Crustaceans,bathymetry,0,2,120,250
+Demersal Forage Fishes,temp-bottom,12,16,30,33
+Demersal Forage Fishes,o2-bottom,1.5,3,100,101
+Demersal Forage Fishes,bathymetry,0,5,120,250
+Cephalopods,temp-surf,15,18,30,33
+Cephalopods,bathymetry,10,30,400,1000
+Jacks & Amberjack,temp-surf,18,22,31,34
+Jacks & Amberjack,bathymetry,10,30,200,400
+Groupers,temp-bottom,12,16,29,32
+Groupers,bathymetry,10,25,150,300
+Groupers,o2-bottom,1.5,3,100,101
+Coastal Sharks,temp-surf,18,22,32,35
+Coastal Sharks,bathymetry,0,5,150,300
+Bottlenose Dolphin,temp-surf,14,18,32,35
+Bottlenose Dolphin,bathymetry,0,2,150,300

@@ -333,6 +333,10 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
     pred_gut_full_cpu = all_pred_gut_full_cpu[to_eat]
 
     prey_biomass_all_cpu = [Array(animal.data.biomass_school) for animal in model.individuals.animals]
+    # Structure refuge (benthic.jl): an attack on a focal-species prey succeeds with
+    # probability equal to the prey's vulnerability (1 = no refuge).
+    prey_vuln_all_cpu = [hasproperty(animal.data, :vulnerability) ? Array(animal.data.vulnerability) : nothing
+                         for animal in model.individuals.animals]
     res_biomass_cpu = Array(model.resources.biomass)
 
     agent_energy_densities = [animal.p.Energy_density.second[i] for (i, animal) in enumerate(model.individuals.animals)]
@@ -362,6 +366,10 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
         claimed_biomass = get(prey_claimed, prey_key, 0.0)
         
         if prey_type == 1
+            pv = prey_vuln_all_cpu[prey_sp]
+            if pv !== nothing && pv[prey_idx] < 1.0f0 && rand() > pv[prey_idx]
+                continue        # prey found refuge in structure
+            end
             total_biomass = prey_biomass_all_cpu[prey_sp][prey_idx]
         else
             # DECODE: Convert the 1D linear cell index back into spatial coordinates
@@ -1080,7 +1088,7 @@ end
 
 # --- STEP 4: Apply and Log Mortality ---
 @kernel function apply_and_log_mortality!(
-    alive, pool_x, pool_y, pool_z, biomass_ind, biomass_school, energy, abundance, length_arr,
+    alive, pool_x, pool_y, pool_z, biomass_ind, biomass_school, energy, abundance, length_arr, vulnerability,
     agent_biomass_eaten_grid,
     consumption_array,
     Pmort,
@@ -1119,6 +1127,12 @@ end
                 end
             end
             
+            # Structure refuge scales the diffuse-predator demand on this agent.
+            raw_total_potential = total_biomass_eaten_potential
+            if i <= length(vulnerability)
+                total_biomass_eaten_potential *= clamp(vulnerability[i], 0.0f0, 1.0f0)
+            end
+
             if total_biomass_eaten_potential > 0.0f0
                 ind_biomass = biomass_ind[i]
                 if ind_biomass > 0.0f0
@@ -1163,7 +1177,7 @@ end
                                 end
                                 
                                 if potential_eaten_by_this_bin > 0.0f0
-                                    proportion_from_this_bin = potential_eaten_by_this_bin / total_biomass_eaten_potential
+                                    proportion_from_this_bin = potential_eaten_by_this_bin / raw_total_potential
                                     logged_biomass = actual_biomass_removed * proportion_from_this_bin
                                     
                                     predator_dim_idx = n_species + r
@@ -1292,7 +1306,7 @@ function resource_predation!(model::MarineModel, output::MarineOutputs)
         if length(agents.x) > 0
             kernel_apply = apply_and_log_mortality!(device(arch), 256, (length(agents.x),))
             kernel_apply(
-                agents.alive, agents.pool_x, agents.pool_y, agents.pool_z, agents.biomass_ind, agents.biomass_school, agents.energy, agents.abundance, agents.length,
+                agents.alive, agents.pool_x, agents.pool_y, agents.pool_z, agents.biomass_ind, agents.biomass_school, agents.energy, agents.abundance, agents.length, agents.vulnerability,
                 agent_biomass_eaten_grid, 
                 output.consumption,
                 output.Pmort,
