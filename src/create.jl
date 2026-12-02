@@ -41,6 +41,42 @@ function approximate_initial_age(
     return total_initial_age_days
 end
 
+# Canonical trait names the model reads directly; a traits.csv column matching one
+# of these case-insensitively (e.g. "Max_age") is aliased to the canonical name.
+const _CANONICAL_TRAITS = (:SpeciesLong, :SpeciesShort, :Type, :Taxa, :MR_type, :Biomass, :Min_Size,
+    :Max_Size, :Max_Age, :LWR_a, :LWR_b, :Swim_velo, :Surface_Interval, :Dive_Interval, :Dive_Min_Day,
+    :Dive_Max_Day, :Dive_Min_Night, :Dive_Max_Night, :Min_Prey, :Max_Prey, :Energy_density,
+    :Handling_Time, :Max_Stomach_a, :Max_Stomach_b, :Sex_Ratio, :Larval_Size, :Larval_Duration,
+    :Hatch_Survival, :School_Size, :L_mat, :Resp_a, :Resp_b, :Resp_q, :Activity_Mult, :M)
+
+"""
+    trait_namedtuple(params::Dict) -> NamedTuple
+
+Per-species parameters keyed BY NAME: `p.Name == (:Name => column)`, matching the
+existing `p.Name[2][sp]` / `p.Name.second[sp]` access pattern. (The previous
+`NamedTuple{names}(dict)` paired names with the Dict's hash iteration order, so
+adding, removing or renaming any traits.csv column silently scrambled traits.)
+Optional columns (Advection, Re50, Z_Reference, Forage_In_Transit, ...) are
+simply passed through and read with `trait_value`.
+"""
+function trait_namedtuple(params::Dict)
+    entries = Pair{Symbol,Any}[]
+    seen = Set{Symbol}()
+    for (k, v) in params
+        ks = Symbol(replace(strip(string(k)), '\ufeff' => ""))
+        push!(entries, ks => (ks => v)); push!(seen, ks)
+    end
+    for c in _CANONICAL_TRAITS
+        c in seen && continue
+        for (k, v) in entries
+            if lowercase(string(k)) == lowercase(string(c))
+                push!(entries, c => (c => v.second)); push!(seen, c); break
+            end
+        end
+    end
+    return NamedTuple(entries)
+end
+
 function construct_individuals(arch::Architecture, params::Dict, maxN)
     # Defines the full data structure for an agent.
     rawdata = StructArray(
@@ -69,15 +105,18 @@ function construct_individuals(arch::Architecture, params::Dict, maxN)
         target_z = zeros(Float32, maxN),
         interval = zeros(Float32, maxN),
         target_pool_x = zeros(Float32, maxN),
-        target_pool_y = zeros(Float32, maxN)
+        target_pool_y = zeros(Float32, maxN),
+        # --- hydrodynamics & benthic habitat (advection.jl / benthic.jl) ---
+        reynolds = zeros(Float32, maxN),        # body Reynolds number (U L / nu)
+        struct_assoc = zeros(Float32, maxN),    # fraction associated with structure (0-1)
+        vulnerability = ones(Float32, maxN),    # predation vulnerability multiplier (refuge)
+        stay_flag = zeros(Float32, maxN),       # 1 = site-fidelity stay this step
+        residence = zeros(Float32, maxN)        # days continuously resident on structure
     )
 
     data = replace_storage(array_type(arch), rawdata)
 
-    param_names=(:Max_Age,:Dive_Interval,:Min_Prey,:LWR_b, :Surface_Interval,:Resp_b,:SpeciesLong, :LWR_a, :Max_Stomach_a, :Larval_Size,:Max_Prey, :Max_Size,:Resp_q,:School_Size,:Activity_Mult,:Taxa, :Larval_Duration,:Max_Stomach_b, :Sex_Ratio,:SpeciesShort,:M, :Handling_Time,:Dive_Min_Night,:Energy_density,:Min_Size, :Hatch_Survival, :MR_type, :Dive_Min_Day, :Dive_Max_Day, :Swim_velo, :Biomass,:Dive_Max_Night,:L_mat,:Resp_a, :Type)
-    
-    p = NamedTuple{param_names}(params)
-    return plankton(data, p)
+    return plankton(data, trait_namedtuple(params))
 end
 
 function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::MarineDepths, capacities, dt, envi::MarineEnvironment, params::Dict, start_date::Date)
@@ -152,13 +191,29 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
         else
             land_mask = falses(size(capacities, 1), size(capacities, 2))
         end
-        res = initial_ind_placement(Array(capacities), sp, grid, n_agents, 1, land_mask)
+        res = initial_ind_placement(Array(capacities), sp, grid, n_agents,
+                                    clamp(month(start_date), 1, size(capacities, 3)), land_mask)
         
         cpu_x, cpu_y, cpu_pool_x, cpu_pool_y = res.lons, res.lats, res.grid_x, res.grid_y
         cpu_z = gaussmix(n_agents, night_profs[sp, "mu1"], night_profs[sp, "mu2"], night_profs[sp, "mu3"], 
                                   night_profs[sp, "sigma1"], night_profs[sp, "sigma2"], night_profs[sp, "sigma3"], 
                                   night_profs[sp, "lambda1"], night_profs[sp, "lambda2"])
         cpu_z = clamp.(cpu_z, 1.0, maxdepth)
+        # Keep agents above the sea floor; demersal species (Z_Reference = bottom)
+        # read their depth distribution as height above the bottom.
+        if haskey(envi.data, "bathymetry")
+            B = _normalise_bathymetry(Float32.(coalesce.(Array(envi.data["bathymetry"]), NaN32)))
+            bottom_ref = lowercase(string(trait_value(plank.p, :Z_Reference, sp, "surface"))) == "bottom"
+            for i in 1:n_agents
+                gx, gy = cpu_pool_x[i], cpu_pool_y[i]
+                (1 <= gx <= size(B, 1) && 1 <= gy <= size(B, 2)) || continue
+                b = B[gx, gy]
+                b > 0 || continue
+                floor_z = min(Float64(maxdepth), b - 0.5)
+                cpu_z[i] = bottom_ref ? clamp(floor_z - abs(cpu_z[i]), 1.0, max(1.0, floor_z)) :
+                                        clamp(cpu_z[i], 1.0, max(1.0, floor_z))
+            end
+        end
         cpu_pool_z = max.(1, ceil.(Int, cpu_z ./ (maxdepth / depthres)))
         cpu_pool_z = clamp.(cpu_pool_z, 1, Int(depthres))
 

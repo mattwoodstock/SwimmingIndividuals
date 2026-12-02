@@ -23,6 +23,38 @@ clear_csv_cache!() = (empty!(_CSV_CACHE); nothing)
 cached_csv_for(files, label::AbstractString) =
     cached_csv(files[files.File .== label, :Destination][1])
 
+# Global behaviour switches set from params.csv in setup_and_run_model
+# (kept out of the MarineModel struct so its layout / checkpoints are unchanged).
+#   advection             currents displace agents (advection.jl)
+#   migration_perception  master switch for foraging-in-transit, environment-limited
+#                         migration and prey tracking during DVM / dives
+const RUNTIME_FLAGS = Dict{Symbol,Bool}(:advection => true, :migration_perception => true)
+
+"""
+    trait_value(p, name, sp, default)
+
+Species trait lookup that tolerates optional columns: returns `default` when the
+column is absent or the cell is missing/blank; numeric strings are parsed.
+`p` is the per-species NamedTuple of `Name => column` pairs built in
+`construct_individuals`.
+"""
+function trait_value(p, name::Symbol, sp::Integer, default)
+    haskey(p, name) || return default
+    col = p[name] isa Pair ? p[name].second : p[name]
+    (sp < 1 || sp > length(col)) && return default
+    v = col[sp]
+    (v === missing || v === nothing) && return default
+    if v isa AbstractString
+        sv = strip(v)
+        isempty(sv) && return default
+        default isa AbstractString && return String(sv)
+        x = tryparse(Float64, sv)
+        return x === nothing ? default : x
+    end
+    default isa AbstractString && return string(v)
+    return v
+end
+
 # Struct for a single species' agents and parameters
 mutable struct plankton
     data::AbstractArray

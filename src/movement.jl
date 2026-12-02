@@ -226,49 +226,175 @@ end
 # ===================================================================
 # Specialized Movement Kernels (DVM and Diving)
 # ===================================================================
+#
+# Both kernels now "perceive" the water column they move through:
+#   * the sea floor (bathymetry) is never crossed,
+#   * with Env_Limited_Migration = 1 an animal will not enter a layer whose
+#     temperature is outside [Temp_Min, Temp_Max] or whose O2 < O2_Min (it stops
+#     at the last acceptable depth and treats it as its target),
+#   * with Prey_Tracking = 1 the target depth drawn from the day/night depth
+#     distribution is shifted to the most prey-rich layer within
+#     +/- Prey_Tracking_Window_m of the draw,
+#   * with Z_Reference = bottom the day/night depth distributions are read as
+#     HEIGHT ABOVE THE SEA FLOOR (demersal / reef-associated species).
+# Foraging while in transit is handled in behavior.jl (Forage_In_Transit). All of
+# these are per-species traits.csv columns, and the params.csv switch
+# `migration_perception = 0` turns every one of them off (legacy behaviour).
+
+# Shared layer check used by the DVM and dive kernels.
+@inline function _layer_ok(zc, px, py, temp4d, month, o2, has_o2, bathy, has_bathy,
+                           depth_res_m, env_limited, tmin, tmax, o2min)
+    nz = size(temp4d, 3)
+    if has_bathy
+        b = bathy[px, py]
+        (b > 0.0f0 && zc > b - 0.5f0) && return false
+    end
+    if env_limited
+        k = clamp(unsafe_trunc(Int, ceil(zc / depth_res_m)), 1, nz)
+        T = temp4d[px, py, k, month]
+        (isfinite(T) && (T < tmin || T > tmax)) && return false
+        if has_o2
+            O = o2[px, py, k]
+            (isfinite(O) && O < o2min) && return false
+        end
+    end
+    return true
+end
 
 @kernel function dvm_action_kernel!(
-    alive, mig_status, z, target_z, pool_z, active, gut_fullness, length,
+    alive, mig_status, z, target_z, pool_x, pool_y, pool_z, active, gut_fullness, length,
     is_weak_migrator::Bool, swim_speed_bls::Float32,
-    maxdepth, depth_res_m, depthres, t, dt
+    maxdepth, depth_res_m, depthres, t, dt,
+    temp4d, month::Int32, o2, has_o2::Bool, bathy, has_bathy::Bool,
+    env_limited::Bool, tmin::Float32, tmax::Float32, o2min::Float32, rand_vals
 )
     ind = @index(Global)
     @inbounds if alive[ind] == 1.0
-        
         my_status = mig_status[ind]
         my_z = z[ind]
-        
-        agent_length_m = length[ind] / 1000.0f0
+        px = clamp(pool_x[ind], 1, size(temp4d, 1)); py = clamp(pool_y[ind], 1, size(temp4d, 2))
         swim_speed = 4.0f0 # Migration velocity in meters per minute
         z_increment = swim_speed * Float32(dt)
-        
         is_daytime = (360.0f0 <= t < 1080.0f0)
-        
+
         if is_daytime
-            if my_status == 0.0f0
+            if my_status == 0.0f0 || my_status == 2.0f0
                 mig_status[ind] = 2.0f0
-                z[ind] = min(target_z[ind], my_z + z_increment)
-            elseif my_status == 2.0f0
-                z[ind] = min(target_z[ind], my_z + z_increment)
+                cand = min(target_z[ind], my_z + z_increment)
+                if _layer_ok(cand, px, py, temp4d, month, o2, has_o2, bathy, has_bathy,
+                             depth_res_m, env_limited, tmin, tmax, o2min)
+                    z[ind] = cand
+                else
+                    target_z[ind] = my_z            # perceived limit: settle here
+                end
                 if z[ind] >= target_z[ind]; mig_status[ind] = -1.0f0; end
             end
         else
             if my_status == -1.0f0 && (t < 1080.0f0 + dt) && (t >= 1080.0f0)
-                hunger_threshold = rand(Float32)
+                hunger_threshold = rand_vals[ind]
                 is_hungry = (gut_fullness[ind] < hunger_threshold)
                 can_ascend = !is_weak_migrator || is_hungry
                 if can_ascend
                     mig_status[ind] = 1.0f0
-                    z[ind] = max(1.0f0, max(target_z[ind], my_z - z_increment))
+                    my_status = 1.0f0
                 end
-            elseif my_status == 1.0f0
-                z[ind] = max(1.0f0, max(target_z[ind], my_z - z_increment))
+            end
+            if my_status == 1.0f0
+                cand = max(1.0f0, max(target_z[ind], my_z - z_increment))
+                if _layer_ok(cand, px, py, temp4d, month, o2, has_o2, bathy, has_bathy,
+                             depth_res_m, env_limited, tmin, tmax, o2min)
+                    z[ind] = cand
+                else
+                    target_z[ind] = my_z
+                end
                 if z[ind] <= target_z[ind]; mig_status[ind] = 0.0f0; end
             end
+        end
+        if has_bathy
+            b = bathy[px, py]
+            b > 0.0f0 && (z[ind] = min(z[ind], max(0.5f0, b - 0.5f0)))
         end
         @inbounds pool_z[ind] = clamp(ceil(Int, z[ind] / depth_res_m), 1, depthres)
         @inbounds active[ind] += dt
     end
+end
+
+"Environment arrays + limits used by the migration kernels (dummies when absent)."
+function _migration_env(model, sp)
+    envi = model.environment; arch = model.arch
+    p = model.individuals.animals[sp].p
+    on = RUNTIME_FLAGS[:migration_perception]
+    env_limited = on && trait_value(p, :Env_Limited_Migration, sp, 0.0) != 0
+    has_o2 = haskey(envi.data, "o2") && ndims(envi.data["o2"]) == 3
+    o2 = has_o2 ? envi.data["o2"] : array_type(arch)(zeros(Float32, 1, 1, 1))
+    bathy, has_bathy = bathymetry_device(model)
+    temp4d = haskey(envi.data, "temp") ? envi.data["temp"] : array_type(arch)(fill(20.0f0, 1, 1, 1, 1))
+    month = Int32(clamp(envi.ts, 1, size(temp4d, 4)))
+    return (temp4d=temp4d, month=month, o2=o2, has_o2=has_o2, bathy=bathy, has_bathy=has_bathy,
+            env_limited=env_limited,
+            tmin=Float32(trait_value(p, :Temp_Min, sp, -100.0)), tmax=Float32(trait_value(p, :Temp_Max, sp, 100.0)),
+            o2min=Float32(trait_value(p, :O2_Min, sp, -1.0)))
+end
+
+"Raw draws (m) from the species' day or night depth mixture (depth or height above bottom)."
+function depth_mixture_draws(model, sp::Int, is_day::Bool, n::Integer)
+    dist = is_day ? model.depths.focal_day[sp, :] : model.depths.focal_night[sp, :]
+    return Float32.(gaussmix(n, dist.mu1, dist.mu2, dist.mu3, dist.sigma1, dist.sigma2, dist.sigma3,
+                             dist.lambda1, dist.lambda2))
+end
+
+"""
+    draw_depth_targets(model, sp, is_day, pool_x, pool_y) -> Vector{Float32}
+
+Target depths (m, positive down) for every agent slot: a draw from the species'
+day or night depth mixture; for Z_Reference = bottom species the draw is height
+above the local sea floor; with Prey_Tracking the draw is moved to the richest
+prey layer within the tracking window. Always clamped inside the water column.
+"""
+function draw_depth_targets(model, sp::Int, is_day::Bool, pool_x::AbstractVector, pool_y::AbstractVector;
+                            lengths::Union{Nothing,AbstractVector}=nothing)
+    p = model.individuals.animals[sp].p
+    n = length(pool_x)
+    draws = depth_mixture_draws(model, sp, is_day, n)
+    grid = model.depths.grid
+    maxdepth = Float32(grid[grid.Name .== "depthmax", :Value][1])
+    depthres = Int(grid[grid.Name .== "depthres", :Value][1]); dz = maxdepth / depthres
+    bathy = bathymetry_depth_cpu(model)
+    bottom_ref = lowercase(string(trait_value(p, :Z_Reference, sp, "surface"))) == "bottom"
+    on = RUNTIME_FLAGS[:migration_perception]
+    track = on && trait_value(p, :Prey_Tracking, sp, 0.0) != 0
+    window = Float32(trait_value(p, :Prey_Tracking_Window_m, sp, 50.0))
+
+    res_cpu = track ? Array(model.resources.biomass) : nothing
+    if track
+        rt = model.resource_trait
+        res_mean_size = [exp((log(rt.Min_Size[r]) + log(rt.Max_Size[r])) / 2) for r in 1:nrow(rt)]
+        pmin = Float32(trait_value(p, :Min_Prey, sp, 0.0)); pmax = Float32(trait_value(p, :Max_Prey, sp, 1.0))
+    end
+
+    out = similar(draws)
+    @inbounds for i in 1:n
+        px = pool_x[i]; py = pool_y[i]
+        inb = 1 <= px <= size(model.capacities, 1) && 1 <= py <= size(model.capacities, 2)
+        floor_z = (bathy !== nothing && inb && bathy[px, py] > 0) ? min(maxdepth, bathy[px, py] - 0.5f0) : maxdepth
+        zt = bottom_ref ? floor_z - abs(draws[i]) : draws[i]
+        if track && inb
+            L = lengths === nothing ? 0.0f0 : Float32(lengths[i])
+            kmin = clamp(ceil(Int, max(zt - window, 0.5f0) / dz), 1, depthres)
+            kmax = clamp(ceil(Int, min(zt + window, floor_z) / dz), 1, depthres)
+            best = -1.0f0; kbest = 0
+            for k in kmin:kmax
+                s = 0.0f0
+                for r in 1:size(res_cpu, 4)
+                    (L == 0 || (pmin * L <= res_mean_size[r] <= pmax * L)) && (s += res_cpu[px, py, k, r])
+                end
+                s > best && (best = s; kbest = k)
+            end
+            kbest > 0 && best > 0 && (zt = (kbest - 0.5f0) * dz)
+        end
+        out[i] = clamp(zt, 1.0f0, max(1.0f0, floor_z))
+    end
+    return out
 end
 
 function dvm_action!(model::MarineModel, sp::Int, is_weak_migrator::Bool)
@@ -282,60 +408,72 @@ function dvm_action!(model::MarineModel, sp::Int, is_weak_migrator::Bool)
     depth_res_m = maxdepth / depthres
     t = model.t; dt = model.dt
 
-    if t >= 360.0 && t < 360.0 + dt
-        dist_params = model.depths.focal_day[sp, :]
-        new_targets = gaussmix(length(data.x), 
-                               dist_params.mu1, dist_params.mu2, dist_params.mu3,
-                               dist_params.sigma1, dist_params.sigma2, dist_params.sigma3,
-                               dist_params.lambda1, dist_params.lambda2)
-        copyto!(data.target_z, Float32.(new_targets))
+    # New day / night targets at the light transitions (perception-aware).
+    if (t >= 360.0 && t < 360.0 + dt) || (t >= 1080.0 && t < 1080.0 + dt)
+        is_day = t < 1080.0
+        targets = draw_depth_targets(model, sp, is_day, Array(data.pool_x), Array(data.pool_y);
+                                     lengths=Array(data.length))
+        copyto!(data.target_z, targets)
     end
 
-    if t >= 1080.0 && t < 1080.0 + dt
-        dist_params = model.depths.focal_night[sp, :]
-        new_targets = gaussmix(length(data.x), 
-                               dist_params.mu1, dist_params.mu2, dist_params.mu3,
-                               dist_params.sigma1, dist_params.sigma2, dist_params.sigma3,
-                               dist_params.lambda1, dist_params.lambda2)
-        copyto!(data.target_z, Float32.(new_targets))
-    end
-    
+    e = _migration_env(model, sp)
+    rv = array_type(arch)(rand(Float32, length(data.x)))
     kernel! = dvm_action_kernel!(device(arch), 256, (length(data.x),))
-    kernel!(data.alive, data.mig_status, data.z, data.target_z, data.pool_z, data.active, data.gut_fullness, data.length, is_weak_migrator, swim_speed_bls, maxdepth, depth_res_m, depthres, t, dt)
+    kernel!(data.alive, data.mig_status, data.z, data.target_z, data.pool_x, data.pool_y, data.pool_z,
+            data.active, data.gut_fullness, data.length, is_weak_migrator, swim_speed_bls,
+            Float32(maxdepth), Float32(depth_res_m), depthres, Float32(t), Float32(dt),
+            e.temp4d, e.month, e.o2, e.has_o2, e.bathy, e.has_bathy,
+            e.env_limited, e.tmin, e.tmax, e.o2min, rv)
     KernelAbstractions.synchronize(device(arch))
 end
 
+# Dive state machine:  0 surface -> 1 descending -> 3 bottom (foraging) -> 2 ascending -> 0
+# `interval` counts down the remaining bottom time (status 3) or surface time (status 0).
 @kernel function dive_action_kernel!(
-    alive, dive_status, z, target_z, pool_z, active,
-    surface_z::Float32, swim_speed::Float32, depth_res_m, depthres, dt
+    alive, dive_status, z, target_z, pool_x, pool_y, pool_z, active, interval,
+    surface_z::Float32, swim_speed::Float32, depth_res_m, depthres, dt,
+    bottom_time::Float32, surface_time::Float32,
+    temp4d, month::Int32, o2, has_o2::Bool, bathy, has_bathy::Bool,
+    env_limited::Bool, tmin::Float32, tmax::Float32, o2min::Float32
 )
     ind = @index(Global)
     @inbounds if alive[ind] == 1.0f0
         status = dive_status[ind]
-        if status != 0.0f0
-            curr_z = z[ind]
-            t_z    = target_z[ind]          # dive depth set on the CPU side each dive
-            z_increment = swim_speed * Float32(dt)
-
-            if status == 1.0f0 # Descending toward the dive target
-                new_z  = min(t_z, curr_z + z_increment)
-                z[ind] = new_z
-                # reached (within one step of) the dive depth -> start ascending
-                if new_z >= t_z - z_increment
-                    dive_status[ind] = 2.0f0
-                end
-            elseif status == 2.0f0 # Ascending back to the surface layer
-                new_z  = max(surface_z, curr_z - z_increment)
-                z[ind] = new_z
-                # back at the surface -> dive complete, becomes eligible to dive again
-                if new_z <= surface_z
-                    dive_status[ind] = 0.0f0
-                end
+        px = clamp(pool_x[ind], 1, size(temp4d, 1)); py = clamp(pool_y[ind], 1, size(temp4d, 2))
+        curr_z = z[ind]
+        z_increment = swim_speed * Float32(dt)
+        if status == 1.0f0                      # descending toward the dive target
+            t_z = target_z[ind]
+            cand = min(t_z, curr_z + z_increment)
+            if _layer_ok(cand, px, py, temp4d, month, o2, has_o2, bathy, has_bathy,
+                         depth_res_m, env_limited, tmin, tmax, o2min)
+                z[ind] = cand
+            else
+                target_z[ind] = curr_z
             end
-
-            pool_z[ind] = clamp(ceil(Int, z[ind] / depth_res_m), 1, depthres)
-            active[ind] += dt
+            if z[ind] >= target_z[ind] - 0.5f0
+                dive_status[ind] = 3.0f0
+                interval[ind] = bottom_time
+            end
+        elseif status == 3.0f0                  # bottom phase
+            interval[ind] -= dt
+            if interval[ind] <= 0.0f0; dive_status[ind] = 2.0f0; end
+        elseif status == 2.0f0                  # ascending back to the surface layer
+            new_z = max(surface_z, curr_z - z_increment)
+            z[ind] = new_z
+            if new_z <= surface_z
+                dive_status[ind] = 0.0f0
+                interval[ind] = surface_time
+            end
+        else                                    # at the surface: recover
+            interval[ind] = max(0.0f0, interval[ind] - dt)
         end
+        if has_bathy
+            b = bathy[px, py]
+            b > 0.0f0 && (z[ind] = min(z[ind], max(0.5f0, b - 0.5f0)))
+        end
+        pool_z[ind] = clamp(ceil(Int, z[ind] / depth_res_m), 1, depthres)
+        active[ind] += dt
     end
 end
 
@@ -347,48 +485,54 @@ function dive_action!(model::MarineModel, sp::Int)
     maxdepth    = grid[grid.Name .== "depthmax", :Value][1]
     depthres    = Int(grid[grid.Name .== "depthres", :Value][1])
     depth_res_m = maxdepth / depthres
-    t  = model.t          # minutes within the day (matches dvm_action!)
+    t  = model.t
     dt = model.dt
-
-    # Depth (m) that counts as "at the surface". Ascent terminates here and the
-    # animal becomes eligible to dive again on the next call.
     surface_z = 5.0f0
-    # Vertical swim speed (m/min). Kept as a tunable constant as in the original.
     swim_speed = 5.0f0
 
-    # Day vs night dive-depth envelope from species traits (cetacean analogues).
     is_day = (360.0 <= t < 1080.0)
-    dmin = is_day ? Float32(p_cpu.Dive_Min_Day.second[sp])  : Float32(p_cpu.Dive_Min_Night.second[sp])
-    dmax = is_day ? Float32(p_cpu.Dive_Max_Day.second[sp])  : Float32(p_cpu.Dive_Max_Night.second[sp])
+    dmin = Float32(trait_value(p_cpu, is_day ? :Dive_Min_Day : :Dive_Min_Night, sp, 0.0))
+    dmax = Float32(trait_value(p_cpu, is_day ? :Dive_Max_Day : :Dive_Max_Night, sp, 0.0))
+    bottom_time  = Float32(trait_value(p_cpu, :Dive_Interval, sp, 0.0))
+    surface_time = Float32(trait_value(p_cpu, :Surface_Interval, sp, 0.0))
 
-    # ---- CPU-side trigger: surfaced animals begin a NEW dive ----
-    # The previous version flipped status 0 -> 1 but never (re)assigned target_z,
-    # so after the first dive the descent target was stale (often <= current
-    # depth). The kernel then satisfied `z >= t_z` immediately, the animal
-    # "bounced" at the surface, and no further dives occurred. Assigning a fresh,
-    # valid dive depth at the start of EVERY dive makes the cycle repeatable.
+    # ---- CPU-side trigger: rested, hungry surface animals begin a NEW dive ----
     status_cpu = Array(data.mig_status)
     gut_cpu    = Array(data.gut_fullness)
     target_cpu = Array(data.target_z)
-
-    @inbounds for i in eachindex(status_cpu)
-        if status_cpu[i] == 0.0f0 && gut_cpu[i] < rand(Float32) * 0.5f0
-            # Draw a fresh dive depth within the species' day/night range.
-            if dmax > dmin
-                target_cpu[i] = dmin + rand(Float32) * (dmax - dmin)
-            else
-                # Fallback when no dive range is provided: dive well below surface.
-                target_cpu[i] = max(dmax, surface_z + 50.0f0)
+    interval_cpu = Array(data.interval)
+    starting = [i for i in eachindex(status_cpu)
+                if status_cpu[i] == 0.0f0 && interval_cpu[i] <= 0.0f0 && gut_cpu[i] < rand(Float32) * 0.5f0]
+    if !isempty(starting)
+        # Fresh dive depth within the species' range, then (optionally) steered to
+        # prey and always kept above the sea floor.
+        on = RUNTIME_FLAGS[:migration_perception]
+        track = on && trait_value(p_cpu, :Prey_Tracking, sp, 0.0) != 0
+        px = Array(data.pool_x)[starting]; py = Array(data.pool_y)[starting]
+        steered = track ? draw_depth_targets(model, sp, is_day, px, py; lengths=Array(data.length)[starting]) : nothing
+        bathy = bathymetry_depth_cpu(model)
+        for (k, i) in enumerate(starting)
+            d = dmax > dmin ? dmin + rand(Float32) * (dmax - dmin) : max(dmax, surface_z + 50.0f0)
+            if steered !== nothing && dmin <= steered[k] <= max(dmax, dmin)
+                d = steered[k]
             end
-            status_cpu[i] = 1.0f0      # begin descending
+            if bathy !== nothing && 1 <= px[k] <= size(bathy, 1) && 1 <= py[k] <= size(bathy, 2) && bathy[px[k], py[k]] > 0
+                d = min(d, bathy[px[k], py[k]] - 0.5f0)
+            end
+            target_cpu[i] = max(d, surface_z + 1.0f0)
+            status_cpu[i] = 1.0f0
         end
+        copyto!(data.mig_status, status_cpu)
+        copyto!(data.target_z,   target_cpu)
     end
-    copyto!(data.mig_status, status_cpu)
-    copyto!(data.target_z,   target_cpu)
 
+    e = _migration_env(model, sp)
     kernel! = dive_action_kernel!(device(arch), 256, (length(data.x),))
-    kernel!(data.alive, data.mig_status, data.z, data.target_z, data.pool_z, data.active,
-            surface_z, swim_speed, depth_res_m, depthres, dt)
+    kernel!(data.alive, data.mig_status, data.z, data.target_z, data.pool_x, data.pool_y, data.pool_z,
+            data.active, data.interval, surface_z, swim_speed, Float32(depth_res_m), depthres, Float32(dt),
+            bottom_time, surface_time,
+            e.temp4d, e.month, e.o2, e.has_o2, e.bathy, e.has_bathy,
+            e.env_limited, e.tmin, e.tmax, e.o2min)
     KernelAbstractions.synchronize(device(arch))
 end
 
@@ -401,6 +545,12 @@ function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArr
     cpu_time = Array(time); cpu_x, cpu_y, cpu_z = Array(animal_data.x), Array(animal_data.y), Array(animal_data.z)
     cpu_pool_x, cpu_pool_y, cpu_pool_z = Array(animal_data.pool_x), Array(animal_data.pool_y), Array(animal_data.pool_z)
     cpu_length = Array(animal_data.length); cpu_alive = Array(animal_data.alive); cpu_active = Array(animal_data.active)
+    # Site fidelity (benthic.jl): agents flagged to stay on their structure skip the
+    # horizontal habitat-seeking step this timestep (they still forage).
+    cpu_stay = Array(animal_data.stay_flag)
+    bathy = bathymetry_depth_cpu(model)
+    bottom_ref = lowercase(string(trait_value(animal_param, :Z_Reference, sp, "surface"))) == "bottom"
+    hab_heights = bottom_ref ? abs.(depth_mixture_draws(model, sp, 360.0 <= model.t < 1080.0, length(cpu_x))) : Float32[]
 
     new_x, new_y, new_z = copy(cpu_x), copy(cpu_y), copy(cpu_z)
     new_pool_x, new_pool_y, new_pool_z = copy(cpu_pool_x), copy(cpu_pool_y), copy(cpu_pool_z)
@@ -446,12 +596,17 @@ function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArr
                 max_horizontal_dist = max(0.0, max_dist - abs(vertical_shift))
                 new_z[ind] = clamp(cpu_z[ind] + vertical_shift, 1.0f0, Float32(maxdepth))
                 new_pool_z[ind] = clamp(ceil(Int, new_z[ind] / depth_res_m), 1, depthres)
+                if cpu_stay[ind] == 1.0f0
+                    max_horizontal_dist = 0.0      # resident on structure this step
+                end
 
                 if !(1 <= start_pool[1] <= lonres && 1 <= start_pool[2] <= latres)
                     @warn "Relocating corrupted agent $(ind) of species $sp."
                 end
 
-                if habitat[start_pool...] == 0
+                if max_horizontal_dist <= 0.0
+                    # stays in place horizontally
+                elseif habitat[start_pool...] == 0
                     res = nearest_suitable_habitat(rng, habitat, cur_pos, start_pool, max_horizontal_dist, latmax, lonmin, cell_size)
                     if res !== nothing; new_y[ind], new_x[ind], new_pool_x[ind], new_pool_y[ind] = res; end
                 else
@@ -508,6 +663,26 @@ function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArr
                     end
                 end
             end
+        end
+    end
+
+    # Keep agents inside the water column of their (possibly new) cell; demersal
+    # (Z_Reference = bottom) species are re-positioned at their preferred height
+    # above the local sea floor.
+    if bathy !== nothing
+        @inbounds for ind in eachindex(new_z)
+            cpu_alive[ind] == 1.0 || continue
+            px, py = new_pool_x[ind], new_pool_y[ind]
+            (1 <= px <= lonres && 1 <= py <= latres) || continue
+            b = bathy[px, py]
+            b > 0 || continue
+            floor_z = min(Float32(maxdepth), b - 0.5f0)
+            if bottom_ref && cpu_time[ind] > 0
+                new_z[ind] = clamp(floor_z - hab_heights[ind], 1.0f0, max(1.0f0, floor_z))
+            else
+                new_z[ind] = clamp(new_z[ind], 1.0f0, max(1.0f0, floor_z))
+            end
+            new_pool_z[ind] = clamp(ceil(Int, new_z[ind] / depth_res_m), 1, depthres)
         end
     end
 
@@ -613,6 +788,10 @@ function move_resources!(model::MarineModel, month::Int)
 
     model.resources.biomass .= new_biomass_grid
     model.resources.capacity .= new_capacity_grid
+    # Keep resources above the sea floor, then the reef-associated prey subsidy
+    # (benthic.jl): K *= 1 + sum_t prey_boost * I_t
+    mask_resources_below_seafloor!(model)
+    apply_prey_boost!(model)
     return nothing
 end
 
@@ -657,4 +836,5 @@ function vertical_resource_movement!(model::MarineModel)
     kernel_redist = redistribute_by_profile_kernel!(device(arch), (8, 8, 4, 1), size(model.resources.biomass))
     kernel_redist(model.resources.biomass, column_totals_gpu, normalized_profiles_gpu)
     KernelAbstractions.synchronize(device(arch))
+    mask_resources_below_seafloor!(model)
 end

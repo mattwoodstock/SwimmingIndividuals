@@ -628,9 +628,11 @@ function update_environment_from_asc!(model, current_date::Date;
     n_spec = model.n_species; n_res = model.n_resource
     spec_names = String.(vcat(trait[:SpeciesLong][1:n_spec], resource[:SpeciesLong][1:n_res]))
 
-    cap_cpu = Array{Float32,4}(Array(model.capacities))
+    # Recompute the environment-only BASE capacity, then compose it with the
+    # benthic structure multiplier (benthic.jl) so structure effects persist.
+    cap_cpu = capacity_base!(model)
     update_capacity_from_drivers!(cap_cpu, f, current_date, prefs_df, spec_names, var_alias)
-    copyto!(model.capacities, array_type(arch)(cap_cpu))
+    compose_capacities!(model)
 
     # --- 3. Cache NPP multiplier for resource_growth! --------------------------
     f.cache[("__npp_mult__", Date(year(current_date), month(current_date), 1))] =
@@ -657,7 +659,7 @@ NPP is not active so the caller can skip the NPP scaling entirely.
 """
 function current_npp_multiplier(model, current_date::Date)
     f = ENV_FORCING[]
-    f === nothing && return nothing
+    f === nothing && return ocean_npp_multiplier(current_date)
     haskey(f.vars, "npp") || return nothing
     key = ("__npp_mult__", Date(year(current_date), month(current_date), 1))
     haskey(f.cache, key) && return f.cache[key]

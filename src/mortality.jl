@@ -70,7 +70,7 @@ function natural_mortality!(model::MarineModel, sp::Int)
     p_cpu = model.individuals.animals[sp].p
     
     # 1. Gather Parameters
-    m_annual = Float32(p_cpu.M.second[sp])
+    m_annual = Float32(trait_value(p_cpu, :M, sp, 0.0))
     minutes_per_year = 365.0f0 * 1440.0f0
     m_step = m_annual * (model.dt / minutes_per_year)
     

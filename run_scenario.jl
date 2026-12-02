@@ -5,6 +5,8 @@
 #   julia run_scenario.jl
 #   OR
 #   julia run_scenario.jl examples/Mackerel
+#   OR (alternative config inside the scenario directory)
+#   julia run_scenario.jl examples/RedSnapper files_decom_removal.csv
 # ===================================================================
 
 # 1. Activate the local package environment
@@ -20,11 +22,11 @@ using SwimmingIndividuals
 Checks the targeted directory (or the root directory) for the configuration 
 file and executes the model.
 """
-function run_scenario(target_dir::String)
+function run_scenario(target_dir::String, config_name::String="files.csv")
     @info "Initializing simulation setup..."
     
-    # Check if a files.csv exists specifically inside the targeted directory
-    dir_config = joinpath(target_dir, "files.csv")
+    # Check if the scenario's configuration (default files.csv) exists inside the targeted directory
+    dir_config = joinpath(target_dir, config_name)
     
     # Check if there is a global files.csv in the root directory (your current setup)
     root_config = "files.csv"
@@ -54,6 +56,10 @@ end
 # --- Script Execution ---
 # Check if the user passed a directory argument from the command line.
 # If not, default to the "examples/Mackerel" directory.
+# Optional second argument selects an alternative configuration inside that
+# directory, e.g. a habitat-change scenario:
+#   julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv
 target_directory = length(ARGS) > 0 ? ARGS[1] : "examples/Mackerel"
+config_name = length(ARGS) > 1 ? ARGS[2] : "files.csv"
 
-run_scenario(target_directory)
+run_scenario(target_directory, config_name)

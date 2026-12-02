@@ -90,6 +90,14 @@ function setup_and_run_model(config_filename="files.csv")
     RUNTIME_CONFIG[:checkpoint_every] = Int(parse(Int, string(_opt_param(params, "checkpoint_every", "0"))))
     restart_requested = string(_opt_param(params, "restart", "0")) in ("1", "true", "TRUE")
 
+    # Behaviour switches (see RUNTIME_FLAGS in utilities.jl). Both default ON;
+    # advection only acts when the environment provides currents (u, v).
+    _flag(name, default) = string(_opt_param(params, name, default)) in ("1", "true", "TRUE", "yes")
+    RUNTIME_FLAGS[:advection] = _flag("advection", "1")
+    RUNTIME_FLAGS[:migration_perception] = _flag("migration_perception", "1")
+    ocean_time_interp = Symbol(lowercase(string(_opt_param(params, "ocean_time_interp", "nearest"))))
+    ocean_time_interp in (:nearest, :linear) || error("ocean_time_interp must be 'nearest' or 'linear'")
+
     # Headless plotting backend for servers (no display). Only relevant if diagnostics on.
     if plt_diags > 0
         ENV["GKSwstype"] = "100"
@@ -130,7 +138,20 @@ function setup_and_run_model(config_filename="files.csv")
     # initial environment + habitat capacities directly from the rasters; from the
     # first timestep on, update_environment_from_asc! refreshes them each month.
     ENV_FORCING[] = nothing
-    if any(files.File .== "env_xml")
+    OCEAN_FORCING[] = nothing; BENTHIC[] = nothing; CAPACITY_BASE[] = nothing
+    _OCEAN_NPP_REF[] = nothing; _BATHY_CACHE[] = nothing; _BATHY_DEVICE[] = nothing; _WET_MASK[] = nothing
+    if any(files.File .== "ocean_forcing")
+        # 3D, date-indexed NetCDF forcing (ocean_forcing.jl): any cadence, any
+        # source grid; regridded once to the model grid. Takes precedence.
+        any(files.File .== "env_xml") && @warn "Both ocean_forcing and env_xml configured; using ocean_forcing."
+        cfg = files[files.File .== "ocean_forcing", :Destination][1]
+        isfile(cfg) || error("ocean_forcing row present but file not found at: $cfg")
+        OCEAN_FORCING[] = load_ocean_forcing(cfg, grid; base_dir=scen_dir, time_interp=ocean_time_interp)
+        envi, cap_cpu = bootstrap_environment_from_ocean(OCEAN_FORCING[], files, grid, arch, start_date,
+                                                         Nsp, Nresource, plt_diags)
+        capacities = array_type(arch)(cap_cpu)
+        @info "Environment source: 3D ocean forcing from $cfg."
+    elseif any(files.File .== "env_xml")
         xml_path = files[files.File .== "env_xml", :Destination][1]
         base_dir = any(files.File .== "env_dir") ? files[files.File .== "env_dir", :Destination][1] : ""
         isfile(xml_path) || error("env_xml row present but file not found at: $xml_path")
@@ -141,6 +162,18 @@ function setup_and_run_model(config_filename="files.csv")
     else
         envi = generate_environment!(arch, envi_file, plt_diags, files)
         capacities = initial_habitat_capacity(envi, Nsp, Nresource, files, arch, plt_diags)
+    end
+
+    # --- Benthic structure (benthic.jl) -----------------------------------------
+    # `capacities` so far is environment-only: keep it as the BASE and compose it
+    # with the structure multiplier for the start date. All later environment and
+    # structure updates recompose from this base (compose_capacities!).
+    CAPACITY_BASE[] = Array{Float32,4}(Array(capacities))
+    spec_names_all = _spec_names(files, Nsp, Nresource)
+    BENTHIC[] = load_benthic(files, grid, Nsp, Nresource, spec_names_all, full_res_path)
+    if BENTHIC[] !== nothing
+        refresh_benthic!(BENTHIC[], arch, start_date; force=true)
+        capacities = array_type(arch)(compose_capacities_host(CAPACITY_BASE[]))
     end
 
     ## 4. Multi-Run Simulation Loop
@@ -179,6 +212,11 @@ function setup_and_run_model(config_filename="files.csv")
             files, output_dt, spinup, foraging_attempts, plt_diags,
             size_bin_thresholds, daily_birth_counters
         )
+
+        # Resources only in wet layers; reef-associated prey subsidy on resource
+        # carrying capacity (both no-ops without bathymetry / benthic prefs)
+        mask_resources_below_seafloor!(model)
+        apply_prey_boost!(model)
 
         # Setup outputs
         outputs = generate_outputs(model, n_bins)

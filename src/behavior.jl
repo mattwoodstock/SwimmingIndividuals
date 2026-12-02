@@ -62,52 +62,60 @@ end
 # ===================================================================
 
 # Main behavioral dispatcher.
+#
+# Perception during vertical migration / dives (traits.csv, per species):
+#   Forage_In_Transit      1 (default) = agents that are ascending/descending still
+#                          search for and eat prey within their (depth-dependent)
+#                          visual range, with a reduced time budget
+#                          (Transit_Forage_Frac of the step, default 0.5) and no
+#                          horizontal habitat-seeking move; 0 = legacy (no feeding
+#                          while migrating)
+#   Env_Limited_Migration  1 = migrations stop at temperature / O2 / sea-floor limits
+#   Prey_Tracking          1 = migration / dive targets steered to prey-rich layers
+# Global override (params.csv): migration_perception = 0 disables all three for
+# every species, restoring the original behaviour.
 function behavior(model::MarineModel, sp::Int64, ind::Vector{Int32}, outputs::MarineOutputs)
-    behave_type = model.individuals.animals[sp].p.Type[2][sp]
+    p = model.individuals.animals[sp].p
+    behave_type = p.Type[2][sp]
     sp_dat = model.individuals.animals[sp].data
-    
-    # Update visual range for all agents of this species first
+
+    # Update visual range for all agents of this species first (depends on depth/light)
     update_visual_range!(model, sp)
 
-    if behave_type == "dvm_strong"
-        dvm_action!(model, sp, false) # false indicates it is NOT a weak migrator
-        
-        # Find which agents are NOT migrating to pass them to the decision function
-        mig_status_cpu = Array(sp_dat.mig_status)
-        not_migrating_indices = findall(x -> x <= 0.0, mig_status_cpu)
-        decision_inds = Int32.(intersect(ind, not_migrating_indices))
-        
-        if !isempty(decision_inds)
-            decision(model, sp, decision_inds, outputs)
-        end
-        
-    elseif behave_type == "dvm_weak"
-        dvm_action!(model, sp, true) # true indicates it IS a weak migrator
+    perceive = RUNTIME_FLAGS[:migration_perception] && trait_value(p, :Forage_In_Transit, sp, 1.0) != 0
+    transit_frac = Float32(clamp(trait_value(p, :Transit_Forage_Frac, sp, 0.5), 0.0, 1.0))
+
+    if behave_type == "dvm_strong" || behave_type == "dvm_weak"
+        dvm_action!(model, sp, behave_type == "dvm_weak")
 
         mig_status_cpu = Array(sp_dat.mig_status)
-        not_migrating_indices = findall(x -> x <= 0.0, mig_status_cpu)
-        decision_inds = Int32.(intersect(ind, not_migrating_indices))
+        resting = Int32.(intersect(ind, findall(x -> x <= 0.0, mig_status_cpu)))
+        transit = Int32.(intersect(ind, findall(x -> x > 0.0, mig_status_cpu)))
 
-        if !isempty(decision_inds)
-            decision(model, sp, decision_inds, outputs)
+        isempty(resting) || decision(model, sp, resting, outputs)
+        if perceive && !isempty(transit) && transit_frac > 0
+            decision(model, sp, transit, outputs; allow_move=false, time_frac=transit_frac)
         end
 
     elseif behave_type == "pelagic_diver"
         dive_action!(model, sp)
 
         mig_status_cpu = Array(sp_dat.mig_status)
-        # Statuses are: 0.0 (surface rest), -1.0 (deep rest)
-        not_migrating_indices = findall(x -> x == 0.0 || x == -1.0, mig_status_cpu)
-        decision_inds = Int32.(intersect(ind, not_migrating_indices))
+        # 0 = surface, 3 = bottom phase (foraging at depth), 1/2 = descending/ascending
+        surface = Int32.(intersect(ind, findall(x -> x == 0.0 || x == -1.0, mig_status_cpu)))
+        bottom  = Int32.(intersect(ind, findall(x -> x == 3.0, mig_status_cpu)))
+        transit = Int32.(intersect(ind, findall(x -> x == 1.0 || x == 2.0, mig_status_cpu)))
 
-        if !isempty(decision_inds)
-            decision(model, sp, decision_inds, outputs)
+        isempty(surface) || decision(model, sp, surface, outputs)          # forage + travel at the surface
+        isempty(bottom)  || decision(model, sp, bottom, outputs; allow_move=false)
+        if perceive && !isempty(transit) && transit_frac > 0
+            decision(model, sp, transit, outputs; allow_move=false, time_frac=transit_frac)
         end
-        
-    elseif behave_type == "non_mig"
+
+    else # "non_mig" and any demersal / reef types
         decision(model, sp, ind, outputs)
     end
-    
+
     return nothing
 end
 
@@ -122,7 +130,8 @@ function find_foraging_indices!(
 end
 
 # Core decision-making function for foraging and movement.
-function decision(model::MarineModel, sp::Int, ind::Vector{Int32}, outputs::MarineOutputs)
+function decision(model::MarineModel, sp::Int, ind::Vector{Int32}, outputs::MarineOutputs;
+                  allow_move::Bool=true, time_frac::Float32=1.0f0)
     sp_dat = model.individuals.animals[sp].data
     arch = model.arch
 
@@ -155,7 +164,7 @@ function decision(model::MarineModel, sp::Int, ind::Vector{Int32}, outputs::Mari
     eating_gpu = ind_gpu[eat_mask_gpu]  # Initial foragers
 
     # Allocate a full-length time array on GPU (indexed by full predator index)
-    time_gpu = array_type(arch)(fill(Float32(model.dt * 60.0), length(sp_dat.alive)))
+    time_gpu = array_type(arch)(fill(Float32(model.dt * 60.0) * time_frac, length(sp_dat.alive)))
 
     # -------- Foraging Loop --------
     num_foraging_attempts = model.foraging_attempts
@@ -204,11 +213,21 @@ function decision(model::MarineModel, sp::Int, ind::Vector{Int32}, outputs::Mari
         end
     end
 
-    print("move | ")
-    
-
-    # Movement based on remaining time
-    movement_toward_habitat!(model, sp, time_gpu)
+    # Movement based on remaining time (skipped for agents perceiving prey while
+    # migrating vertically: their displacement this step is vertical)
+    if allow_move
+        vprint("move | ")
+        # As before, every alive agent with time left takes the habitat-seeking
+        # step. Exception: when currents are being applied (advection.jl),
+        # pre-recruit larvae drift passively instead of swimming to habitat.
+        if advection_active(model, sp)
+            p = model.individuals.animals[sp].p
+            ld = Float32(trait_value(p, :Larval_Duration, sp, 0.0))
+            larva = Float32.(Array(sp_dat.age) .>= ld)
+            time_gpu .*= array_type(arch)(larva)
+        end
+        movement_toward_habitat!(model, sp, time_gpu)
+    end
 
     return nothing
 end
