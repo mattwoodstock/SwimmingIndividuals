@@ -59,6 +59,7 @@ include("environment.jl") # NetCDF loading and habitat suitability
 include("ocean_forcing.jl") # 3D date-indexed NetCDF forcing (T/S/O2/currents) + regridding
 include("ocean_fetch.jl")   # Automated subsetting from CEFI MOM6 / HYCOM / GLORYS / OPeNDAP
 include("benthic.jl")       # Time-varying benthic structure, refuge, fidelity, prey boost
+include("seabed.jl")        # dbSEABED gravel/sand/mud/rock habitat rasters (GeoTIFF reader)
 include("advection.jl")     # Reynolds-number-weighted advection by currents
 include("simulation.jl")  # Simulation and Model structs
 include("output.jl")      # Data structures for simulation results
@@ -105,6 +106,8 @@ export
     update_ocean_forcing!,
     fetch_ocean_data,
     import_boem_platforms,
+    fetch_dbseabed,
+    read_geotiff,
     load_benthic,
     update_benthic!,
     advect!,

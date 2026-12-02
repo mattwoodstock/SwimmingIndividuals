@@ -9,6 +9,10 @@
 # Inputs (all optional; files.csv rows, paths relative to the scenario dir):
 #   benthic_raster  NetCDF of fractional cover (0-1, or 0-100 %) per habitat type;
 #                   one 2D (lon,lat[,time]) variable per type, any lon/lat grid.
+#                   `fetch_dbseabed` (seabed.jl) builds gravel / sand / mud /
+#                   hard_bottom layers from the dbSEABED sediment database.
+#                   Variables named *_uncertainty (or with attribute
+#                   habitat_layer = 0) are ignored.
 #   structures      CSV of discrete features, rasterised onto the model grid:
 #                   id,type,lon,lat,height_m,influence_radius_m,complexity,
 #                   install_date,removal_date,fate,reef_type,reef_height_m
@@ -115,6 +119,9 @@ function load_benthic(files::DataFrame, grid::DataFrame, n_spec::Integer, n_res:
                 kinds = [_classify_dim(ds, d) for d in dimnames(var)]
                 (:lon in kinds && :lat in kinds) || continue
                 (vname in dimnames(var) || lowercase(vname) in _LON_NAMES || lowercase(vname) in _LAT_NAMES) && continue
+                # non-habitat companions (e.g. dbSEABED *_uncertainty layers)
+                (endswith(lowercase(vname), "_uncertainty") ||
+                 string(get(var.attrib, "habitat_layer", 1)) in ("0", "false")) && continue
                 if hr === nothing
                     hr = build_hregrid(coalesce.(Array(_coord_var(ds, :lon, var)), NaN),
                                        coalesce.(Array(_coord_var(ds, :lat, var)), NaN), lon_edges, lat_edges)
