@@ -12,6 +12,14 @@
 # 1. Activate the local package environment
 using Pkg
 Pkg.activate(".")
+# Bring the manifest in line with Project.toml (e.g. after pulling a version that
+# added dependencies) and make sure everything is installed.
+try
+    Pkg.resolve()
+catch err
+    @warn "Pkg.resolve() failed; continuing with the existing manifest" exception = err
+end
+Pkg.instantiate()
 Pkg.build("CUDA")
 # 2. Load the main package
 using SwimmingIndividuals
