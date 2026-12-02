@@ -44,7 +44,10 @@ using PlanktonIndividuals.Grids
 using PlanktonIndividuals.Architectures: device, Architecture, GPU, CPU, rng_type, array_type
 using KernelAbstractions
 using KernelAbstractions: @kernel, @index
-using CUDA: @atomic, atomic_cas!, atomic_sub!, @cuprintf
+# Backend-neutral atomics: Atomix.@atomic lowers to native CUDA atomics on the GPU
+# (via Atomix's CUDA extension) and to pointer atomics on the CPU. CUDA.@atomic only
+# works on device arrays, so the shared kernels failed on the CPU backend.
+using Atomix: @atomic
 
 # --- 2. SOURCE FILE INCLUSIONS ---
 # The order of inclusion is critical to ensure types and utilities are 

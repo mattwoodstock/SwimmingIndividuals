@@ -64,7 +64,7 @@ function load_fisheries(df::DataFrame, dt::Int32)
 
         selectivities = Dict{String, Selectivity}()
         for row in eachrow(g)
-            sel_type_str = row.SelectivityType
+            sel_type_str = hasproperty(row, :SelectivityType) ? string(row.SelectivityType) : "logistic"
             sel_type_code = sel_type_str == "logistic" ? 1 :
                             sel_type_str == "knife_edge" ? 2 :
                             sel_type_str == "dome_shaped" ? 3 : 1
@@ -120,7 +120,7 @@ end
 
 
 @kernel function fishing_kernel!(
-    alive, x, y, z, length, abundance, biomass_ind, biomass_school,
+    alive, x, y, z, len_arr, abundance, biomass_ind, biomass_school,
     pool_x, pool_y, pool_z,energy,
     Fmort,
     size_bin_thresholds,
@@ -143,7 +143,7 @@ end
 
             local selectivity::Float32
             sel_type = fishery_params.sel_type
-            len = length[i]
+            len = len_arr[i]
 
             if sel_type == 1 # Logistic
                 l50 = fishery_params.p1
@@ -176,7 +176,7 @@ end
                     if inds_to_catch > 0
                         biomass_of_catch = inds_to_catch * biomass_ind[i]
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]
-                        size_bin = find_species_size_bin(length[i], sp_idx, size_bin_thresholds)
+                        size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
 
                         @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_of_catch
                         @atomic bycatch_biomass_per_fishery[fishery_idx] += biomass_of_catch
@@ -191,7 +191,7 @@ end
                         end
                     end
 
-                elseif fishery_params.slot_limit[1] <= length[i] <= fishery_params.slot_limit[2]
+                elseif fishery_params.slot_limit[1] <= len_arr[i] <= fishery_params.slot_limit[2]
                     
                     inds_to_catch = min(abundance[i], remaining_bag_limit[1])
 
@@ -208,12 +208,12 @@ end
                             if quota_before >= biomass_of_catch
                                 # Log the catch
                                 px, py, pz = pool_x[i], pool_y[i], pool_z[i]
-                                size_bin = find_species_size_bin(length[i], sp_idx, size_bin_thresholds)
+                                size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
 
                                 @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_of_catch
                                 @atomic biomass_caught_per_fishery[fishery_idx] += biomass_of_catch
                                 @atomic inds_caught_per_fishery[fishery_idx] += inds_to_catch
-                                @atomic length_caught_per_fishery[fishery_idx] += length[i] * inds_to_catch
+                                @atomic length_caught_per_fishery[fishery_idx] += len_arr[i] * inds_to_catch
 
                                 # Remove from school
                                 proportion_removed = biomass_of_catch / biomass_school[i]

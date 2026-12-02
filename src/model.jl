@@ -68,7 +68,6 @@ function setup_and_run_model(config_filename="files.csv")
     
     # maxN is now configurable (param "maxN"); falls back to the historical default.
     maxN = Int64(parse(Int, string(_opt_param(params, "maxN", "500000"))))
-    arch_str = params[params.Name .== "architecture", :Value][1]
     output_dt = Int32(max(1, round(output_dt_minutes / dt)))
 
     # --- Optional run controls (all default to previous behaviour if absent) ---
@@ -103,19 +102,9 @@ function setup_and_run_model(config_filename="files.csv")
         ENV["GKSwstype"] = "100"
     end
 
-    # Handle Hardware Architecture
-    if arch_str == "GPU"
-        if CUDA.functional()
-            arch = GPU()
-            @info "✅ Architecture successfully set to GPU."
-        else
-            @warn "GPU specified but CUDA is not functional. Falling back to CPU."
-            arch = CPU()
-        end
-    else
-        arch = CPU()
-        @info "✅ Architecture successfully set to CPU."
-    end
+    # Hardware architecture is selected automatically: the GPU whenever CUDA is
+    # functional, otherwise the CPU. The same kernels run on either backend.
+    arch = CUDA.functional() ? GPU() : CPU()
 
     # --- Model start date (configurable via params.csv) ------------------------
     # `start_year` is the post-spinup "real" calendar year the simulation begins;
@@ -151,7 +140,9 @@ function setup_and_run_model(config_filename="files.csv")
                                                          Nsp, Nresource, plt_diags)
         capacities = array_type(arch)(cap_cpu)
         @info "Environment source: 3D ocean forcing from $cfg."
-    elseif any(files.File .== "env_xml")
+    elseif any(files.File .== "env_xml") &&
+           (!any(files.File .== "env_dir") || isdir(files[files.File .== "env_dir", :Destination][1]) ||
+            !any(files.File .== "environment"))
         xml_path = files[files.File .== "env_xml", :Destination][1]
         base_dir = any(files.File .== "env_dir") ? files[files.File .== "env_dir", :Destination][1] : ""
         isfile(xml_path) || error("env_xml row present but file not found at: $xml_path")

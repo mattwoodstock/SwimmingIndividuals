@@ -37,9 +37,10 @@ This file controls the high-level configuration of the simulation run.
 | `nts`       | Total number of timesteps for the simulation.            |
 | `model_dt`  | Duration of a single timestep (minutes).                 |
 | `output_dt` | Frequency (in timesteps) at which to save outputs.       |
-| `architecture` | Computational backend to use (`CPU` or `GPU`).        |
 | `spinup`    | Number of timesteps for model burn-in before output.     |
 | `plt_diags` | Boolean (1 or 0) for generating diagnostic plots.         |
+
+The computational backend is not a parameter: the model runs on the GPU whenever CUDA is functional and on the CPU otherwise, using the same kernels.
 
 ---
 

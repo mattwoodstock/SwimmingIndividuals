@@ -35,7 +35,7 @@ julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv      # Rigs-to
 julia --project examples/RedSnapper/compare_scenarios.jl              # summary table + figure
 ```
 
-Each run covers 2019-01-01 to 2021-12-31 at a 6 h step, about 4,400 steps. Set `architecture,GPU` in `params.csv` to use CUDA. The bundled forcing covers 2019 only. Later years reuse the same calendar day of 2019, so all inter-scenario differences come from habitat change. For true interannual forcing, fetch 2019–2021 (below) and point `files.csv` at the new mapping.
+Each run covers 2019-01-01 to 2021-12-31 at a 6 h step, about 4,400 steps. The model runs on the GPU automatically when CUDA is available, otherwise on the CPU. The bundled forcing covers 2019 only. Later years reuse the same calendar day of 2019, so all inter-scenario differences come from habitat change. For true interannual forcing, fetch 2019–2021 (below) and point `files.csv` at the new mapping.
 
 Outputs (per scenario, under `results/<scenario>/`):
 

@@ -3,7 +3,7 @@
 # ===================================================================
 
 # Kernel to calculate the visual range for prey for each agent in parallel.
-@kernel function visual_range_kernel!(vis_out, length, depth, min_prey, max_prey, surface_irradiance)
+@kernel function visual_range_kernel!(vis_out, len_arr, depth, min_prey, max_prey, surface_irradiance)
     ind = @index(Global)
 
     # Constants
@@ -12,7 +12,7 @@
     attenuation_coefficient = 0.32f0 - 0.016f0 * salt
     
     # Agent-specific calculations
-    ind_length_m = length[ind] / 1000.0f0
+    ind_length_m = len_arr[ind] / 1000.0f0
     rmax = ind_length_m * 30.0f0
     
     # Simplified image size calculation for kernel

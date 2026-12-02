@@ -13,6 +13,5 @@ fisheries,fishery.csv
 envi_pref,envi_pref.csv
 reproduction,reproduction.csv
 growth_seasonality,growth_seasonality.csv
-env_xml,environment.xml
-env_dir,EnvData
+environment,environment.nc
 recruitment_env,recruitment_env.csv

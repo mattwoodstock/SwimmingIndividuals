@@ -222,7 +222,8 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
         cpu_vis_prey = visual_range_preys_init(cpu_lengths, cpu_z, plank.p.Min_Prey[2][sp], plank.p.Max_Prey[2][sp], n_agents) .* dt
         
         # Estimate initial age in days dynamically from starting length
-        max_age = (plank.p.Max_Age[2][sp] > 0) ? Float64(plank.p.Max_Age[2][sp]) : 25.0
+        max_age_trait = Float64(trait_value(plank.p, :Max_Age, sp, 0.0))
+        max_age = max_age_trait > 0 ? max_age_trait : 25.0
         larval_duration = Float64(plank.p.Larval_Duration[2][sp])
         cpu_ages = zeros(Float32, n_agents)
         for i in 1:n_agents
