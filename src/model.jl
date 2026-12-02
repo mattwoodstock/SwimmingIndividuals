@@ -47,7 +47,13 @@ function setup_and_run_model(config_filename="files.csv")
     # Load traits, parameters, and grid settings
     trait = Dict(pairs(eachcol(CSV.read(files[files.File .== "focal_trait", :Destination][1], DataFrame))))
     resource_trait = CSV.read(files[files.File .== "resource_trait", :Destination][1], DataFrame)
-    params = CSV.read(files[files.File .== "params", :Destination][1], DataFrame)
+    # Read every params.csv value as (stripped) text: the `parse` calls below and
+    # `_opt_param` expect strings, but CSV.jl infers Int64 for the Value column
+    # whenever every value happens to be numeric.
+    params = CSV.read(files[files.File .== "params", :Destination][1], DataFrame;
+                      types=Dict(:Value => String), stringtype=String)
+    params.Name = strip.(string.(params.Name))
+    params.Value = [ismissing(v) ? "" : String(strip(v)) for v in params.Value]
     grid = CSV.read(files[files.File .== "grid", :Destination][1], DataFrame)
     fisheries_df = CSV.read(files[files.File .== "fisheries", :Destination][1], DataFrame)
     # NetCDF environment file is OPTIONAL now: only needed when ASC forcing
