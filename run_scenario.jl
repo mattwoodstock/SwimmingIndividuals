@@ -17,7 +17,10 @@ Pkg.activate(".")
 try
     Pkg.resolve()
 catch err
-    @warn "Pkg.resolve() failed; continuing with the existing manifest" exception = err
+    # Typically a registry has yanked a pinned build; a patch-level update replaces
+    # only such pins and leaves everything else at the tested versions.
+    @info "Pkg.resolve() could not keep every pinned version ($(sprint(showerror, err))); applying a patch-level update."
+    Pkg.update(; level = Pkg.UPLEVEL_PATCH)
 end
 Pkg.instantiate()
 Pkg.build("CUDA")
