@@ -9,3 +9,9 @@ __pycache__/
 # simulation outputs
 examples/*/results/
 examples/*/calibration/results/
+/results/
+gmt.history
+# Large example inputs: downloaded on demand from the GitHub Release (see data_manifest.csv)
+examples/**/forcing/*.nc
+examples/RedSnapper/ocean_forcing_2019.nc
+examples/**/results/

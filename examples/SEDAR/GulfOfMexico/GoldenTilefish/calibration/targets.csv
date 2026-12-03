@@ -1,0 +1,8 @@
+name,type,species,fishery,data,weight,options,enabled
+growth,length_at_age,Golden Tilefish,,data/length_at_age.csv,2,,1
+maturity,maturity,Golden Tilefish,,data/maturity.csv,1,,1
+natural_mortality,natural_mortality,Golden Tilefish,,data/natural_mortality.csv,1,,1
+max_age,max_age,Golden Tilefish,,data/max_age.csv,0.5,,1
+survey_index,index,Golden Tilefish,,data/index.csv,2,metric=abundance,0
+landings,landings,,GTF_Commercial;GTF_Recreational,data/landings.csv,1,,0
+length_comp,length_comp,Golden Tilefish,,data/length_comp.csv,1,sel_l50=0;n_eff=100,0

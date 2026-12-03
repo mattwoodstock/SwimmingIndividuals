@@ -77,6 +77,8 @@ The same kernels run on NVIDIA GPUs and multi-core CPUs. The model uses the GPU 
 | Benthic habitat: sediments, rock, coral, artificial reefs, platforms; time-varying structures | [Benthic Habitat](components/benthic.md) |
 | Diel vertical migration and dives that perceive prey, temperature, oxygen and the sea floor | [Behavior](components/behavior.md), [Movement](components/movement.md) |
 | Red Snapper Gulf example with platform-decommissioning scenarios | [Running Simulations](running_simulations.md) |
+| One example per SEDAR-assessed stock (Gulf, South Atlantic, Caribbean); example data downloaded on demand | [Examples and Example Data](examples.md) |
+| Calibration to field data (ABC-SMC with a Gaussian-process emulator) | [Calibration](components/calibration.md) |
 
 ---
 

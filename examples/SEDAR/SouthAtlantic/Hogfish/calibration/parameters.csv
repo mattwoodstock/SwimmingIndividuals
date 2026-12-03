@@ -1,0 +1,5 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Hogfish:M,M_background,lognormal,-1.715,0.4,0.045,0.72,1
+traits:Hogfish:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Hogfish:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
+benthic_pref:species=Hogfish&structure_type=hard_bottom&min_length=150:attraction,hard_bottom_attraction,loguniform,2,50,,,1

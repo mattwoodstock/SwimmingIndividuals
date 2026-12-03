@@ -1,0 +1,5 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Gray Snapper:M,M_background,lognormal,-1.897,0.4,0.0375,0.6,1
+traits:Gray Snapper:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Gray Snapper:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
+benthic_pref:species=Gray Snapper&structure_type=artificial_reef&min_length=200:attraction,artificial_reef_attraction,loguniform,6,150,,,1

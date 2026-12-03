@@ -10,7 +10,10 @@ julia run_scenario.jl examples/RedSnapper
 julia run_scenario.jl examples/SouthAtlantic
 julia run_scenario.jl examples/FloridaKeys
 julia run_scenario.jl examples/USCaribbean
+julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   # one of 66 SEDAR stock examples
 ```
+
+Large inputs (ocean forcing) are downloaded automatically the first time an example needs them; see [Examples and Example Data](examples.md).
 
 `run_scenario.jl` activates the project, updates and installs packages if needed, and calls `setup_and_run_model` with `<scenario>/files.csv`. An optional second argument selects another manifest in the same directory (see the scenarios below).
 

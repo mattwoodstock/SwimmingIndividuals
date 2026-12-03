@@ -1,11 +1,3 @@
-"""
-    TimeStep!(sim::MarineSimulation)
-
-The primary orchestration loop for a single model iteration. 
-Handles calendar progression, environment updates, agent biology, and I/O.
-Includes the application of instantaneous natural mortality and school consolidation.
-"""
-
 # Runtime cadence configuration, set in `setup_and_run_model`. Kept as a small
 # mutable global so the MarineModel struct layout does not have to change.
 #   merge_every      : run agent consolidation every N steps (1 = every step)
@@ -17,6 +9,13 @@ const RUNTIME_CONFIG = Dict{Symbol, Int}(:merge_every => 1, :checkpoint_every =>
 # 2026-01-01 if those params are absent so existing configs are unchanged.
 const MODEL_START_DATETIME = Ref{DateTime}(DateTime(2026, 1, 1, 0, 0))
 
+"""
+    TimeStep!(sim::MarineSimulation)
+
+The primary orchestration loop for a single model iteration. 
+Handles calendar progression, environment updates, agent biology, and I/O.
+Includes the application of instantaneous natural mortality and school consolidation.
+"""
 function TimeStep!(sim::MarineSimulation)
     model = sim.model
     envi = model.environment

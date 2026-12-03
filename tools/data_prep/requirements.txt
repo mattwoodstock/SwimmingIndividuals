@@ -1,0 +1,10 @@
+# Python packages for the example data builders (tools/data_prep, examples/*/data_prep)
+numpy
+requests
+netCDF4
+scipy
+tifffile
+imagecodecs
+pyogrio
+shapely>=2
+pyproj

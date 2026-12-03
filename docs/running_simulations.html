@@ -190,6 +190,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">Running Simulations</span></a>
   </div>
 </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./examples.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Examples and Example Data</span></a>
+  </div>
+</li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="false">
@@ -339,7 +345,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/RedSnapper</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SouthAtlantic</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/FloridaKeys</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/USCaribbean</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/USCaribbean</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   <span class="co"># one of 66 SEDAR stock examples</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Large inputs (ocean forcing) are downloaded automatically the first time an example needs them; see <a href="./examples.html">Examples and Example Data</a>.</p>
 <p><code>run_scenario.jl</code> activates the project, updates and installs packages if needed, and calls <code>setup_and_run_model</code> with <code>&lt;scenario&gt;/files.csv</code>. An optional second argument selects another manifest in the same directory (see the scenarios below).</p>
 <p>Progress is printed once per step: date, number of agents, abundance, and each stage (<code>behave | energy | fish | mort | merge | resources</code>). Outputs are written every <code>output_dt</code> minutes after spin-up.</p>
 </section>

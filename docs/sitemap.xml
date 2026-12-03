@@ -9,59 +9,11 @@
     <lastmod>2026-12-03T01:36:45.109Z</lastmod>
   </url>
   <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/create.html</loc>
-    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/examples.html</loc>
+    <lastmod>2026-12-03T15:11:18.982Z</lastmod>
   </url>
   <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/advection.html</loc>
-    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/benthic.html</loc>
-    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/fisheries.html</loc>
-    <lastmod>2026-12-03T01:36:45.110Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/ocean_forcing.html</loc>
-    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/environment.html</loc>
-    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/predation.html</loc>
-    <lastmod>2026-12-02T21:13:21.209Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/output.html</loc>
-    <lastmod>2026-12-03T02:24:02.936Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/mortality.html</loc>
-    <lastmod>2026-12-02T21:12:54.479Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/calibration.html</loc>
-    <lastmod>2026-12-03T02:23:31.351Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/movement.html</loc>
-    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/data_fetch.html</loc>
-    <lastmod>2026-12-03T01:36:45.111Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/timestep.html</loc>
-    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
-  </url>
-  <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/behavior.html</loc>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/utilities.html</loc>
     <lastmod>2026-12-02T21:12:54.478Z</lastmod>
   </url>
   <url>
@@ -69,15 +21,67 @@
     <lastmod>2026-12-02T21:12:54.478Z</lastmod>
   </url>
   <url>
-    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/utilities.html</loc>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/behavior.html</loc>
+    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/timestep.html</loc>
+    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/data_fetch.html</loc>
+    <lastmod>2026-12-03T01:36:45.111Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/movement.html</loc>
+    <lastmod>2026-12-02T21:12:54.478Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/calibration.html</loc>
+    <lastmod>2026-12-03T02:23:31.351Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/mortality.html</loc>
+    <lastmod>2026-12-02T21:12:54.479Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/output.html</loc>
+    <lastmod>2026-12-03T02:24:02.936Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/predation.html</loc>
+    <lastmod>2026-12-02T21:13:21.209Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/environment.html</loc>
+    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/ocean_forcing.html</loc>
+    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/fisheries.html</loc>
+    <lastmod>2026-12-03T01:36:45.110Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/benthic.html</loc>
+    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/advection.html</loc>
+    <lastmod>2026-12-02T21:12:54.477Z</lastmod>
+  </url>
+  <url>
+    <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/create.html</loc>
     <lastmod>2026-12-02T21:12:54.478Z</lastmod>
   </url>
   <url>
     <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/running_simulations.html</loc>
-    <lastmod>2026-12-03T02:24:02.939Z</lastmod>
+    <lastmod>2026-12-03T15:11:23.478Z</lastmod>
   </url>
   <url>
     <loc>https://mattwoodstock.github.io/SwimmingIndividuals.jl/index.html</loc>
-    <lastmod>2026-12-02T21:08:13.591Z</lastmod>
+    <lastmod>2026-12-03T15:11:23.478Z</lastmod>
   </url>
 </urlset>

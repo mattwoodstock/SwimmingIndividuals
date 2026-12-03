@@ -1,0 +1,17 @@
+species,variable,pref_min,opt_min,opt_max,pref_max
+Queen Conch,temp-bottom,22,25,30,32
+Queen Conch,bathymetry,0,2,25,60
+Queen Conch,o2-bottom,1.5,2.0,100,101
+Turf Algae & Detritus,bathymetry,0,0.5,40,80
+Copepods & Small Zoop.,temp-surf,20,24,31,34
+Krill & Large Zooplankton,temp-surf,18,22,30,33
+Clupeids & Sardines,temp-surf,20,24,31,34
+Clupeids & Sardines,bathymetry,0,1,60,150
+Benthic Crustaceans,bathymetry,0,0.5,100,250
+Demersal Forage Fishes,bathymetry,0,0.5,80,200
+Cephalopods,temp-surf,20,23,31,34
+Jacks & Barracuda,temp-surf,21,24,31,34
+Lionfish (invasive),temp-bottom,16,20,31,33
+Lionfish (invasive),bathymetry,1,5,150,300
+Reef Sharks,temp-surf,21,24,32,35
+Reef Sharks,bathymetry,0,1,150,400

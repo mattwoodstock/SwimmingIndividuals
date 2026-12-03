@@ -1,0 +1,2 @@
+variables,bbox,years,zmax,bin_to_grid
+temp;salt;u;v;o2;temp-bottom;o2-bottom,-68.7;-63.7;14.75;22.05,2014;2023,300,0

@@ -1,0 +1,8 @@
+name,type,species,fishery,data,weight,options,enabled
+growth,length_at_age,Queen Triggerfish,,data/length_at_age.csv,2,,1
+maturity,maturity,Queen Triggerfish,,data/maturity.csv,1,,1
+natural_mortality,natural_mortality,Queen Triggerfish,,data/natural_mortality.csv,1,,1
+max_age,max_age,Queen Triggerfish,,data/max_age.csv,0.5,,1
+survey_index,index,Queen Triggerfish,,data/index.csv,2,metric=abundance,0
+landings,landings,,QT_Commercial;QT_Recreational,data/landings.csv,1,,0
+length_comp,length_comp,Queen Triggerfish,,data/length_comp.csv,1,sel_l50=0;n_eff=100,0

@@ -1,6 +1,6 @@
 # SwimmingIndividuals.jl: A High-Performance Agent-Based Model for Marine Ecosystems
 
-![SwimmingIndividuals Schematic](full_SI_Schematic.png)
+![SwimmingIndividuals Schematic](images/full_SI_Schematic.png)
 
 **SwimmingIndividuals.jl** is a flexible, high-performance agent-based model (ABM) written in the Julia programming language. It is designed to simulate the life histories, behaviors, and population dynamics of marine organisms interacting with a dynamic environment and human systems like fisheries. The model is built for performance: the same kernels run on NVIDIA GPUs and multi-core CPUs, and the GPU is used automatically whenever CUDA is available, allowing efficient simulation of millions of individual agents.
 
@@ -57,9 +57,9 @@ Manages the physical world of the simulation.
 - **`initial_habitat_capacity()`**: Calculates a 4D `(lon, lat, month, species)` habitat suitability grid by comparing species' environmental preferences (from a CSV) to the environmental data.
 - **`individual_temp!()`**: GPU/CPU kernels that find the 3D temperature for every agent based on its grid location.
 
-![The user provides environmental parameters and preferences](surface_vars_jan.png)
+![The user provides environmental parameters and preferences](images/surface_vars_jan.png)
 
-![The model calculates habitat preferences and temperature-dependent energetics](Menhaden_month_5_capacity.png)
+![The model calculates habitat preferences and temperature-dependent energetics](images/Menhaden_month_5_capacity.png)
 
 ### `simulation.jl` & `update.jl`
 The engine that drives the model forward in time.
@@ -78,7 +78,7 @@ Governs all agent motion.
 - **`movement_toward_habitat!()`**: A CPU-based, multi-threaded function that moves agents toward higher-quality habitat using pathfinding, honoring site fidelity and bottom-referenced depths. It uses a "Gather, Compute, Update" pattern to remain GPU-compliant.
 - **`move_resources!()`**: Re-distributes resource biomass at the start of each month based on the new month's habitat capacity, keeping it above the sea floor and applying reef prey subsidies.
 
-![King Mackerel Migration](animal_locations.gif)
+![King Mackerel Migration](images/animal_locations.gif)
 
 ### `predation.jl`
 Handles all foraging and consumption events.
@@ -100,7 +100,7 @@ Simulates the impact of human fishing activity.
 - **`load_fisheries()`**: Reads a CSV file to create the `Fishery` objects with their specific regulations.
 - **`fishing_kernel!()`**: A GPU kernel that efficiently applies fishing pressure to all agents, checking them against all regulations (season, area, quota, size slot, gear selectivity).
 
-![Can incorporate multiple place-based fisheries with realistic harvest control rules.](Cumulative_Catch.png)
+![Can incorporate multiple place-based fisheries with realistic harvest control rules.](images/Cumulative_Catch.png)
 
 ### `energy.jl`
 The bioenergetics engine that governs agent life history.
@@ -176,6 +176,7 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
 
     | Example | Focus |
     |---|---|
+    | `SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock: 27 Gulf, 31 South Atlantic, 8 Caribbean (eastern Caribbean domain) stocks, incl. HMS sharks, menhaden, red drum, spiny lobster and queen conch; see `examples/SEDAR/STOCKS.md` |
     | `RedSnapper` | Northern Gulf: currents, reefs and platforms, decommissioning vs Rigs-to-Reefs |
     | `SouthAtlantic` | NC to the Florida Keys: red snapper discards, descending devices, MPAs, warming |
     | `FloridaKeys` | Reef fisheries, no-take reserves, 2023 marine heatwave and coral loss |
@@ -189,10 +190,23 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
     ```
 4.  **Build your own scenario** by copying an example directory and editing its inputs (see [Model Inputs](https://mattwoodstock.github.io/SwimmingIndividuals.jl/inputs.html)). Real-world forcing and habitat can be downloaded with `fetch_ocean_data(...)` and `fetch_dbseabed(...)`.
 
-5.  **Calibrate to field data:**
+5.  **Example data are downloaded on demand.** Ocean-forcing files are not stored in git. The first run of an example downloads its data bundle from the GitHub Release (checksum verified), or rebuilds it from NOAA CEFI MOM6 if the download fails. Use `fetch_example_data("examples")` to fetch everything ahead of time. See [Examples and Example Data](https://mattwoodstock.github.io/SwimmingIndividuals.jl/examples.html).
+6.  **Calibrate to field data:**
     ```bash
     julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv --check
     julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv
     ```
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/` | Model source (`calibration/` submodule, `data_manager.jl` for on-demand example data) |
+| `examples/` | Example scenarios (`SEDAR/` stock examples; shared regional data in `*/data/`) |
+| `docs/` | Quarto user guide |
+| `tools/data_prep/` | Python builders for forcing, habitat and data bundles (`requirements.txt`) |
+| `tools/analysis/`, `tools/hpc/` | R post-processing scripts; example SLURM scripts |
+| `images/` | Figures used in this README |
+| `run_scenario.jl`, `run_calibration.jl` | Entry scripts |
 
 The GPU is used automatically when CUDA is functional; otherwise the model runs on the CPU (start Julia with `-t auto` to use all cores).

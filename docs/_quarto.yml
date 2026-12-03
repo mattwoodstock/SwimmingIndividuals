@@ -22,6 +22,7 @@ website:
       - href: inputs.md
       - href: model_setup.md
       - href: running_simulations.md
+      - href: examples.md
       - section: "Model Components"
         contents:
           - href: components/environment.md

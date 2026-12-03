@@ -1,0 +1,8 @@
+name,type,species,fishery,data,weight,options,enabled
+growth,length_at_age,Red Snapper,,data/length_at_age.csv,2,,1
+maturity,maturity,Red Snapper,,data/maturity.csv,1,,1
+natural_mortality,natural_mortality,Red Snapper,,data/natural_mortality.csv,1,,1
+max_age,max_age,Red Snapper,,data/max_age.csv,0.5,,1
+survey_index,index,Red Snapper,,data/index.csv,2,metric=abundance,0
+landings,landings,,RS_Commercial;RS_Recreational,data/landings.csv,1,,0
+length_comp,length_comp,Red Snapper,,data/length_comp.csv,1,sel_l50=406.4;n_eff=100,0

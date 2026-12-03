@@ -40,6 +40,9 @@ function setup_and_run_model(config_filename="files.csv")
     
     # Because we just updated files.Destination, res_dir ALREADY has the full path.
     # We just need to extract it and make the directory.
+    # Fetch (or build) example data that are not stored in the repository
+    ensure_data!(files, scen_dir)
+
     res_dir_row = filter(row -> row.File == "res_dir", files)
     full_res_path = res_dir_row[1, :Destination] 
     mkpath(full_res_path)
