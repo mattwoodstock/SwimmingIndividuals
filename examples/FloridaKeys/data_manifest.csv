@@ -1,6 +1,0 @@
-key,value
-bundle,FloridaKeys-data-v1.tar.gz
-url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/FloridaKeys-data-v1.tar.gz
-sha256,afbf28ea6f71ac358de9cbc3a6ef73241a79441f492a3fd887e7f99fd0cfe21c
-files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
-build,python3 tools/data_prep/build_forcing.py examples/FloridaKeys

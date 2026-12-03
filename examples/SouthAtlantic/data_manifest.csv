@@ -1,6 +1,0 @@
-key,value
-bundle,SouthAtlantic-data-v1.tar.gz
-url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SouthAtlantic-data-v1.tar.gz
-sha256,7f25e1173bef02e47054544790b38de1c6ceab5489189a192ad558b37f65498d
-files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt-surf.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
-build,python3 tools/data_prep/build_forcing.py examples/SouthAtlantic

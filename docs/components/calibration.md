@@ -8,17 +8,17 @@ The method is **Approximate Bayesian Computation with Sequential Monte Carlo (AB
 
 ```julia
 using SwimmingIndividuals
-particles, summary = calibrate("examples/RedSnapper/calibration/calibration.csv")
+particles, summary = calibrate("examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv")
 ```
 
 Or from the terminal:
 
 ```bash
-julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv --check   # one run, per-target discrepancies
+julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv --check   # one run, per-target discrepancies
 ```
 
 ```bash
-julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv           # full calibration
+julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv           # full calibration
 ```
 
 ## How it works
@@ -129,7 +129,7 @@ Each target returns a per-observation discrepancy *D*: the mean squared standard
 * **Start with `--check`.** It runs the prior means once and lists each target's discrepancy, which catches mismatched names, empty filters and units before you spend compute.
 * **Calibrate a few parameters at a time.** Choose 3–8 parameters with real uncertainty that the targets can inform, such as background *M*, recruitment or hatch survival, a bioenergetic multiplier, selectivity, or habitat attraction. Fix the rest from the literature.
 * **Use targets that inform the parameters.** Each parameter should be informed by at least one target: growth informs bioenergetics, the index and landings inform recruitment and *M*, and habitat use informs attraction. `distance_vs_parameter.png` shows which parameters are actually constrained.
-* **Run a twin experiment first.** Generate synthetic targets from known parameter values and check that the calibration recovers them (`examples/RedSnapper/calibration/make_synthetic_targets.jl`).
+* **Run a twin experiment first.** Generate synthetic targets from known parameter values and check that the calibration recovers them (`julia --project examples/SEDAR/make_synthetic_targets.jl <calibration.csv> --enable` writes synthetic index, landings and length-composition targets for any SEDAR stock).
 * **Budget compute.** A budget of 48 particles × 6 generations with emulator screening typically needs 400–1,000 runs. Short pre-calibration runs (`nts_schedule`) and 1-year spin-ups make each run much cheaper.
 * **Stochasticity.** With `replicates > 1`, each candidate's summaries pool several stochastic replicates. This reduces noise in the distance, at proportional cost.
 

@@ -6,7 +6,7 @@
 #   OR
 #   julia run_scenario.jl examples/Mackerel
 #   OR (alternative config inside the scenario directory)
-#   julia run_scenario.jl examples/RedSnapper files_decom_removal.csv
+#   julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv
 # ===================================================================
 
 # 1. Activate the local package environment
@@ -69,7 +69,7 @@ end
 # If not, default to the "examples/Mackerel" directory.
 # Optional second argument selects an alternative configuration inside that
 # directory, e.g. a habitat-change scenario:
-#   julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv
+#   julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv
 target_directory = length(ARGS) > 0 ? ARGS[1] : "examples/Mackerel"
 config_name = length(ARGS) > 1 ? ARGS[2] : "files.csv"
 

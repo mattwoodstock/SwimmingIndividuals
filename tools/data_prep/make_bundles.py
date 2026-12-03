@@ -17,11 +17,6 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 # data directory -> (bundle stem, files (globs, relative), build command)
 DIRS = {
     "examples/GulfOfMexicoData": ("GulfOfMexicoData", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/GulfOfMexicoData"),
-    "examples/SouthAtlantic": ("SouthAtlantic", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/SouthAtlantic"),
-    "examples/FloridaKeys": ("FloridaKeys", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/FloridaKeys"),
-    "examples/USCaribbean": ("USCaribbean", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/USCaribbean"),
-    "examples/RedSnapper": ("RedSnapper", ["ocean_forcing_2019.nc"],
-                            "python3 examples/RedSnapper/data_prep/build_example_forcing.py examples/RedSnapper/ocean_forcing_2019.nc"),
     "examples/SEDAR/GulfOfMexico/data": ("SEDAR-GulfOfMexico", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/SEDAR/GulfOfMexico/data"),
     "examples/SEDAR/SouthAtlantic/data": ("SEDAR-SouthAtlantic", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/SEDAR/SouthAtlantic/data"),
     "examples/SEDAR/Caribbean/data": ("SEDAR-Caribbean", ["forcing/*.nc"], "python3 tools/data_prep/build_forcing.py examples/SEDAR/Caribbean/data"),

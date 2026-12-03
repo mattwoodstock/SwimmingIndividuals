@@ -365,24 +365,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below)</td>
 </tr>
 <tr class="even">
-<td><code>examples/RedSnapper</code></td>
-<td>Northern Gulf red snapper: currents, reefs and platforms, decommissioning vs Rigs-to-Reefs</td>
-</tr>
-<tr class="odd">
-<td><code>examples/SouthAtlantic</code></td>
-<td>North Carolina to the Florida Keys: red snapper discards, descending devices, MPAs</td>
-</tr>
-<tr class="even">
-<td><code>examples/FloridaKeys</code></td>
-<td>Reef fisheries, no-take reserves, 2023 marine heatwave and coral loss</td>
-</tr>
-<tr class="odd">
-<td><code>examples/USCaribbean</code></td>
-<td>Puerto Rico and USVI: island fisheries and spawning-aggregation closures</td>
-</tr>
-<tr class="even">
 <td><code>examples/Mackerel</code>, <code>examples/DVM</code>, <code>examples/Diver</code></td>
-<td>King mackerel fisheries; diel vertical migration; air-breathing divers</td>
+<td>Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in <code>examples/GulfOfMexicoData</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -436,7 +420,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul></li>
 <li><strong>Preferences by mode.</strong> Pelagic species (mackerels, cobia, menhaden, sharks) have no habitat preference. Demersal species have juvenile and adult preferences.</li>
 <li><strong>Fisheries.</strong> Each harvested stock has a commercial and a recreational fleet with a biomass-linked harvest rate (<code>QuotaMode = rate</code>) and the minimum size as the retention limit. Prohibited species (goliath grouper, dusky and sandbar sharks) have a bycatch fleet with release mortality only.</li>
-<li><strong>Calibration.</strong> Each example has a <code>calibration/</code> folder with life-history targets (growth, maturity, natural mortality, maximum age) and switched-off placeholders for survey indices, landings and length compositions.</li>
+<li><strong>Calibration.</strong> Each example has a <code>calibration/</code> folder with life-history targets (growth, maturity, natural mortality, maximum age) and switched-off placeholders for survey indices, landings and length compositions. <code>examples/SEDAR/make_synthetic_targets.jl</code> fills those placeholders with synthetic data from a run at known parameter values (a twin experiment), and <code>examples/SEDAR/slurm_template.sh</code> is the job template for <code>backend = slurm</code>.</li>
 </ul>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">

@@ -2,7 +2,7 @@
 # Seabed Sediment Habitats from dbSEABED (gravel, sand, mud, rock)
 # ===================================================================
 #
-#   fetch_dbseabed("examples/RedSnapper/seabed_fetch.csv")
+#   fetch_dbseabed("examples/SEDAR/GulfOfMexico/data_prep/seabed_fetch.csv")
 #
 # Downloads the dbSEABED gridded surficial-sediment products (Jenkins; INSTAAR,
 # University of Colorado; distributed by CSDMS) and turns them into rastered

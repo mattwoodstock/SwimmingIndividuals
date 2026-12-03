@@ -20,8 +20,8 @@ Outputs per region:
       Caribbean: NOAA NCCOS PR/USVI habitat maps; usSEABED near PR/USVI; UNEP-WCMC coral
                  reefs elsewhere; outside mapped areas a bathymetry PROXY (rugged shelf ->
                  hard bottom; remaining shelf sand; deeper mud)
-  structures.csv            (Gulf) oil & gas platforms + artificial reefs (SYNTHETIC positions
-                            from examples/RedSnapper; replace with BOEM data)
+  structures.csv            (Gulf) oil & gas platforms + artificial reefs (SYNTHETIC positions;
+                            kept as is, replace with BOEM data)
   fishery_zones.nc          us_eez + APPROXIMATE management / closure areas
   forcing/cefi_*.nc         NOAA CEFI MOM6 NWA12 monthly hindcast 2014-2023 (built separately
                             by tools/data_prep/build_forcing.py from forcing_spec.csv)
@@ -218,7 +218,8 @@ def main():
 
     # ---------------- structures (Gulf: platforms / artificial reefs)
     if region == "GulfOfMexico":
-        shutil.copy(os.path.join(ROOT, "examples", "RedSnapper", "structures.csv"), os.path.join(out, "structures.csv"))
+        if not os.path.isfile(os.path.join(out, "structures.csv")):
+            print("WARNING: no structures.csv in", out, "- add platforms / artificial reefs (e.g. import_boem_platforms)")
 
     # ---------------- zones
     sp.fetch(sp.USSEABED["useez"], os.path.join(cache, "useez.zip")); sp.unzip(os.path.join(cache, "useez.zip"), os.path.join(cache, "useez"))

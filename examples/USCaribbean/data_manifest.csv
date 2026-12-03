@@ -1,6 +1,0 @@
-key,value
-bundle,USCaribbean-data-v1.tar.gz
-url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/USCaribbean-data-v1.tar.gz
-sha256,c9a923c2f69cf86e7d26218d6d25ca26c1e34dc10632ccf713401021ff9755bd
-files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
-build,python3 tools/data_prep/build_forcing.py examples/USCaribbean

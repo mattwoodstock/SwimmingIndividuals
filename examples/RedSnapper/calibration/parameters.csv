@@ -1,6 +1,0 @@
-address,name,prior,p1,p2,lower,upper,log_scale
-traits:Red Snapper:M,M_background,lognormal,-2.36,0.4,0.02,0.4,1
-traits:Red Snapper:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
-traits:Red Snapper:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
-fishery:Comm_IFQ_VerticalLine:L50,comm_L50,normal,380,40,250,520,0
-benthic_pref:species=Red Snapper&structure_type=platform:attraction,platform_attraction,loguniform,10,500,,,1

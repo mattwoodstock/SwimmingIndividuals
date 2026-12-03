@@ -321,7 +321,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#running-simulations" id="toc-running-simulations" class="nav-link active" data-scroll-target="#running-simulations">Running Simulations</a>
   <ul class="collapse">
   <li><a href="#running-an-example" id="toc-running-an-example" class="nav-link" data-scroll-target="#running-an-example">Running an Example</a></li>
-  <li><a href="#scenarios-habitat-change-through-time" id="toc-scenarios-habitat-change-through-time" class="nav-link" data-scroll-target="#scenarios-habitat-change-through-time">Scenarios: Habitat Change Through Time</a></li>
+  <li><a href="#scenarios-alternative-manifests" id="toc-scenarios-alternative-manifests" class="nav-link" data-scroll-target="#scenarios-alternative-manifests">Scenarios: Alternative Manifests</a></li>
   <li><a href="#simulation.jl-and-update.jl" id="toc-simulation.jl-and-update.jl" class="nav-link" data-scroll-target="#simulation.jl-and-update.jl"><code>simulation.jl</code> and <code>update.jl</code></a></li>
   <li><a href="#what-happens-each-timestep" id="toc-what-happens-each-timestep" class="nav-link" data-scroll-target="#what-happens-each-timestep">What Happens Each Timestep</a></li>
   <li><a href="#outputs" id="toc-outputs" class="nav-link" data-scroll-target="#outputs">Outputs</a></li>
@@ -342,18 +342,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/Mackerel</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/DVM</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/Diver</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/RedSnapper</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SouthAtlantic</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/FloridaKeys</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/USCaribbean</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   <span class="co"># one of 66 SEDAR stock examples</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   <span class="co"># one of 66 SEDAR stock examples</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Large inputs (ocean forcing) are downloaded automatically the first time an example needs them; see <a href="./examples.html">Examples and Example Data</a>.</p>
-<p><code>run_scenario.jl</code> activates the project, updates and installs packages if needed, and calls <code>setup_and_run_model</code> with <code>&lt;scenario&gt;/files.csv</code>. An optional second argument selects another manifest in the same directory (see the scenarios below).</p>
+<p><code>run_scenario.jl</code> activates the project, updates and installs packages if needed, and calls <code>setup_and_run_model</code> with <code>&lt;scenario&gt;/files.csv</code>. An optional second argument selects another manifest in the same directory (see below).</p>
 <p>Progress is printed once per step: date, number of agents, abundance, and each stage (<code>behave | energy | fish | mort | merge | resources</code>). Outputs are written every <code>output_dt</code> minutes after spin-up.</p>
 </section>
-<section id="scenarios-habitat-change-through-time" class="level3">
-<h3 class="anchored" data-anchor-id="scenarios-habitat-change-through-time">Scenarios: Habitat Change Through Time</h3>
-<p>Manifests in one directory can share every input except the one under study. In <code>examples/RedSnapper</code>, the three manifests differ only in the <code>structures</code> file:</p>
+<section id="scenarios-alternative-manifests" class="level3">
+<h3 class="anchored" data-anchor-id="scenarios-alternative-manifests">Scenarios: Alternative Manifests</h3>
+<p>Manifests in one directory can share every input except the one under study. To compare management or habitat scenarios for a stock, copy its <code>files.csv</code> and change one row, for example:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -363,57 +359,34 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <thead>
 <tr class="header">
 <th>Manifest</th>
-<th>Structures</th>
-<th>What happens</th>
+<th>Changed row</th>
+<th>What it tests</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>files.csv</code></td>
-<td><code>structures.csv</code></td>
-<td>Baseline: platforms and reefs with their install and removal dates</td>
+<td><code>files_no_closures.csv</code></td>
+<td><code>fishery_closures</code> → a copy with the seasonal and area closures removed</td>
+<td>Value of the closures</td>
 </tr>
 <tr class="even">
-<td><code>files_decom_removal.csv</code></td>
-<td><code>structures_decom_removal.csv</code></td>
-<td>All platforms in &lt; 100 m of water removed during 2020</td>
+<td><code>files_decom.csv</code></td>
+<td><code>structures</code> → a copy of <code>../data/structures.csv</code> with <code>removal_date</code> set for platforms (and <code>fate = reefed</code> for Rigs-to-Reefs)</td>
+<td>Platform decommissioning vs reefing</td>
 </tr>
 <tr class="odd">
-<td><code>files_decom_reefing.csv</code></td>
-<td><code>structures_decom_reefing.csv</code></td>
-<td>Same removals, toppled in place as reefs (Rigs-to-Reefs), plus new reefs on 2020-06-01</td>
+<td><code>files_coral_loss.csv</code></td>
+<td><code>benthic_raster</code> → a habitat raster with a <code>time</code> dimension and reduced <code>coral_reef</code> cover after an event</td>
+<td>Habitat loss</td>
+</tr>
+<tr class="even">
+<td><code>files_projection.csv</code></td>
+<td><code>ocean_forcing</code> → a mapping that points at climate-projection forcing</td>
+<td>Climate change</td>
 </tr>
 </tbody>
 </table>
-<p>When a feature’s install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to <code>Structures/structure_timeline.csv</code>. Afterwards, <code>examples/RedSnapper/compare_scenarios.jl</code> summarizes biomass, structure association and residence across scenarios.</p>
-<p>Other examples use the same pattern:</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Example</th>
-<th>Scenario manifests</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>SouthAtlantic</code></td>
-<td><code>files_descending_devices.csv</code> (lower release mortality), <code>files_expanded_closures.csv</code> (seasonal shelf bottom closure from 2019)</td>
-</tr>
-<tr class="even">
-<td><code>FloridaKeys</code></td>
-<td><code>files_no_reserves.csv</code> (no-take reserves removed), <code>files_coral_loss.csv</code> (habitat raster with 50 % coral loss from September 2023)</td>
-</tr>
-<tr class="odd">
-<td><code>USCaribbean</code></td>
-<td><code>files_no_spawning_closures.csv</code>, <code>files_expanded_protection.csv</code> (year-round aggregation closures, USVI parrotfish moratorium from 2019)</td>
-</tr>
-</tbody>
-</table>
-<p>The same pattern works for any change in inputs, such as fishing regulations, forcing (pointing <code>ocean_forcing</code> at a climate-projection mapping), or habitat.</p>
+<p>Give each manifest its own <code>res_dir</code>, then run, for example, <code>julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv</code>. When a structure’s install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to <code>Structures/structure_timeline.csv</code>.</p>
 <hr>
 </section>
 <section id="simulation.jl-and-update.jl" class="level3">

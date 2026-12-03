@@ -144,7 +144,7 @@ Processes and saves model output.
 - **`calibrate(config)`**: Adaptive ABC-SMC over parameters addressed as `file:selector:column` (e.g. `traits:Red Snapper:M`), with priors, emulator screening, short pre-calibration runs and replicates. Writes posterior summaries, particles, runnable best-fit scenarios and diagnostic plots.
 - **`evaluate_parameters(config, θ)`**: Runs one parameter set against every target (`julia run_calibration.jl <calibration.csv> --check`).
 - **Targets:** `length_at_age`, `maturity`, `weight_length`, `max_age`, `natural_mortality`, `index`, `landings`, `discards`, `length_comp`, `age_comp`, `center_of_gravity`, `depth_use`, `habitat_use`, `occupancy`, `diet`.
-- **Backends:** `serial`, `local` (Distributed workers, one GPU each) or `slurm` (job arrays). See [Calibration](https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/calibration.html) and `examples/RedSnapper/calibration`.
+- **Backends:** `serial`, `local` (Distributed workers, one GPU each) or `slurm` (job arrays). See [Calibration](https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/calibration.html) and the `calibration/` folder of every SEDAR stock example.
 
 ### Optional new inputs at a glance
 
@@ -158,7 +158,7 @@ Processes and saves model output.
 
 Traits are read **by column name**. Optional columns can be added or omitted, and a column such as `Max_age` is matched to `Max_Age` case-insensitively.
 
-See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drift, reef and platform association, and platform decommissioning vs. Rigs-to-Reefs scenarios.
+See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 forcing, larval drift, reef and platform association, and fisheries.
 
 ---
 
@@ -170,31 +170,27 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
     julia run_scenario.jl examples/Mackerel
     julia run_scenario.jl examples/DVM
     julia run_scenario.jl examples/Diver
-    julia run_scenario.jl examples/RedSnapper
+    julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper
     ```
-    An optional second argument selects another manifest in the same directory, for example `julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv`.
+    An optional second argument selects another manifest in the same directory, for example `julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv` after copying and editing `files.csv`.
 
     | Example | Focus |
     |---|---|
     | `SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock: 27 Gulf, 31 South Atlantic, 8 Caribbean (eastern Caribbean domain) stocks, incl. HMS sharks, menhaden, red drum, spiny lobster and queen conch; see `examples/SEDAR/STOCKS.md` |
-    | `RedSnapper` | Northern Gulf: currents, reefs and platforms, decommissioning vs Rigs-to-Reefs |
-    | `SouthAtlantic` | NC to the Florida Keys: red snapper discards, descending devices, MPAs, warming |
-    | `FloridaKeys` | Reef fisheries, no-take reserves, 2023 marine heatwave and coral loss |
-    | `USCaribbean` | PR/USVI EEZ: island-based fisheries, spawning-aggregation closures, connectivity |
     | `Mackerel`, `DVM`, `Diver` | King mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data shared in `GulfOfMexicoData`) |
 3.  **Or run from the Julia REPL:**
     ```julia
     using Pkg; Pkg.activate(".")
     using SwimmingIndividuals
-    setup_and_run_model("examples/RedSnapper/files.csv")
+    setup_and_run_model("examples/SEDAR/GulfOfMexico/RedSnapper/files.csv")
     ```
 4.  **Build your own scenario** by copying an example directory and editing its inputs (see [Model Inputs](https://mattwoodstock.github.io/SwimmingIndividuals.jl/inputs.html)). Real-world forcing and habitat can be downloaded with `fetch_ocean_data(...)` and `fetch_dbseabed(...)`.
 
 5.  **Example data are downloaded on demand.** Ocean-forcing files are not stored in git. The first run of an example downloads its data bundle from the GitHub Release (checksum verified), or rebuilds it from NOAA CEFI MOM6 if the download fails. Use `fetch_example_data("examples")` to fetch everything ahead of time. See [Examples and Example Data](https://mattwoodstock.github.io/SwimmingIndividuals.jl/examples.html).
 6.  **Calibrate to field data:**
     ```bash
-    julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv --check
-    julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv
+    julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv --check
+    julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv
     ```
 
 ### Repository layout

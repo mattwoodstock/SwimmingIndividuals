@@ -13,7 +13,7 @@ julia run_scenario.jl examples/Mackerel
 A second argument selects an alternative manifest in the same directory:
 
 ```bash
-julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv
+julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv
 ```
 
 From the Julia REPL, the equivalent is:
@@ -21,7 +21,7 @@ From the Julia REPL, the equivalent is:
 ```julia
 using Pkg; Pkg.activate(".")
 using SwimmingIndividuals
-setup_and_run_model("examples/RedSnapper/files.csv")
+setup_and_run_model("examples/SEDAR/GulfOfMexico/RedSnapper/files.csv")
 ```
 
 **GPU or CPU.** The model uses an NVIDIA GPU automatically whenever CUDA is functional, and otherwise the CPU (multi-threaded; start Julia with `-t auto` to use all cores). There is no setting to change. Every kernel is written with `KernelAbstractions.jl` and uses backend-neutral atomics (`Atomix.jl`), so results do not depend on the backend.

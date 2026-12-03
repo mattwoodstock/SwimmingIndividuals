@@ -6,7 +6,7 @@ Computation - Sequential Monte Carlo (ABC-SMC), accelerated by a Gaussian-proces
 emulator of the distance.
 
     using SwimmingIndividuals
-    SwimmingIndividuals.Calibration.calibrate("examples/RedSnapper/calibration/calibration.csv")
+    SwimmingIndividuals.Calibration.calibrate("examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv")
 
 Inputs (in a calibration folder):
   calibration.csv  settings (key,value)

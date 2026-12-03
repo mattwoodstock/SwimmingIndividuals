@@ -1,3 +1,0 @@
-FisheryName,Species,Role,SelectivityType,L50,Slope,L50_2,Slope_2,Quota,StartDay,EndDay,XMin,XMax,YMin,YMax,ZMin,ZMax,SlotMin,SlotMax,BagLimit,NVessel,QuotaMode,HarvestRate,QuotaMin,QuotaMax,Blim,Bthr
-Comm_IFQ_VerticalLine,Red Snapper,target,logistic,380,0.03,0,0,3200,0,365,-98,-81,24,31,10,200,330,10000,10000,300,fixed,0,0,0,0,0
-Rec_PrivateForHire,Red Snapper,target,logistic,400,0.03,0,0,3350,152,243,-98,-81,24,31,5,120,406,10000,2,3000,fixed,0,0,0,0,0

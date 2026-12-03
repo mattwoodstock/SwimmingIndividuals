@@ -1,6 +1,6 @@
 # Model Inputs
 
-`SwimmingIndividuals.jl` is configured entirely through input files. Each scenario lives in its own directory, for example `examples/Mackerel` or `examples/RedSnapper`. A manifest (`files.csv`) points to every other file. Rows marked *optional* switch on additional processes and can be omitted.
+`SwimmingIndividuals.jl` is configured entirely through input files. Each scenario lives in its own directory, for example `examples/Mackerel` or `examples/SEDAR/GulfOfMexico/RedSnapper`. A manifest (`files.csv`) points to every other file. Rows marked *optional* switch on additional processes and can be omitted.
 
 Complete, runnable sets of inputs are in `examples/`:
 
@@ -9,12 +9,9 @@ Complete, runnable sets of inputs are in `examples/`:
 | `examples/Mackerel` | King mackerel, monthly NetCDF environment, multiple fisheries with dynamic quotas |
 | `examples/DVM` | Strong and weak diel vertical migrators on 10 m layers |
 | `examples/Diver` | Air-breathing divers (dive / bottom / surface cycle) |
-| `examples/RedSnapper` | Northern Gulf: 3D MOM6 forcing, currents, dbSEABED sediments, reefs and platforms, platform-decommissioning scenarios |
-| `examples/SouthAtlantic` | NC to the Florida Keys: red snapper discards and release mortality, MPAs and spawning SMZs, warming (black sea bass) |
-| `examples/FloridaKeys` | Reef fisheries, no-take reserves, FWC reef-map habitat, 2023 marine heatwave and coral loss |
-| `examples/USCaribbean` | PR/USVI EEZ: island-based fisheries, seasonal spawning-aggregation closures, larval connectivity, lionfish |
+| `examples/SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock (Gulf, South Atlantic, Caribbean): 3D MOM6 forcing, currents, mapped habitat, reefs and platforms, fishery zones and closures, calibration targets ([Examples and Example Data](examples.md)) |
 
-All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver share the Gulf data in `examples/GulfOfMexicoData` (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). Every example's data can be rebuilt from public sources with the `data_prep/` scripts and `tools/data_prep/si_prep.py`.
+All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver (the manuscript examples) share the Gulf data in `examples/GulfOfMexicoData` (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). The SEDAR stocks of a region share `examples/SEDAR/<Region>/data`. Every example's data can be rebuilt from public sources with the `data_prep/` scripts and `tools/data_prep/si_prep.py`.
 
 ---
 
@@ -46,7 +43,7 @@ A two-column CSV (`File`, `Destination`). Destinations are relative to `scen_dir
 | `fishery_zones` | optional | Named zone masks (NetCDF), e.g. an EEZ, reserves, spawning sites |
 | `fishery_closures` | optional | Rules applying zones to fisheries through time (`closed` / `only`) |
 
-A directory may hold several manifests that share inputs, such as `files_decom_removal.csv`. Choose one with the second argument of `run_scenario.jl`.
+A directory may hold several manifests that share inputs, such as `files_no_closures.csv`. Choose one with the second argument of `run_scenario.jl`.
 
 ---
 

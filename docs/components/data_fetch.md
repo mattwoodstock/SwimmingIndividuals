@@ -16,9 +16,9 @@ Common keys: `lon_min`, `lon_max`, `lat_min`, `lat_max`, `depth_max`, `start_dat
 CEFI-specific keys: `region`, `experiment` (`hindcast`, `seasonal_reforecast`, `decadal_forecast`, `multi_decadal_outlook`, …), `frequency` (`monthly` for 3D, `daily` for 2D) and `release`. O₂ is converted from mol kg⁻¹ to mg L⁻¹.
 
 ```julia
-fetch_ocean_data("examples/RedSnapper/ocean_fetch.csv")         # CEFI MOM6 2019-2021
-fetch_ocean_data("examples/RedSnapper/ocean_fetch_hycom.csv")   # HYCOM
-fetch_ocean_data("examples/RedSnapper/ocean_fetch_glorys.csv")  # GLORYS
+fetch_ocean_data("examples/SEDAR/GulfOfMexico/data_prep/ocean_fetch.csv")         # CEFI MOM6 2019-2021
+fetch_ocean_data("examples/SEDAR/GulfOfMexico/data_prep/ocean_fetch_hycom.csv")   # HYCOM
+fetch_ocean_data("examples/SEDAR/GulfOfMexico/data_prep/ocean_fetch_glorys.csv")  # GLORYS
 ```
 
 ### Seabed Sediments: `fetch_dbseabed(config_csv)`

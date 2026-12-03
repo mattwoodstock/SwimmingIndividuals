@@ -2,8 +2,8 @@
 # Calibration Script (ABC-SMC + Gaussian-process emulator)
 # ===================================================================
 # Usage from the repository root:
-#   julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv
-#   julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv --check
+#   julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv
+#   julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv --check
 #
 # --check runs one simulation at the prior means and prints each target's
 # discrepancy, to validate a configuration before a full calibration.

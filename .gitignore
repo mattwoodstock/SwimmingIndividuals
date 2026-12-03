@@ -15,3 +15,4 @@ gmt.history
 examples/**/forcing/*.nc
 examples/RedSnapper/ocean_forcing_2019.nc
 examples/**/results/
+examples/SEDAR/*/data_prep/fetched/

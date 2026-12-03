@@ -1,6 +1,0 @@
-key,value
-bundle,RedSnapper-data-v1.tar.gz
-url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/RedSnapper-data-v1.tar.gz
-sha256,dc58bfa0a2a927f9c077ea901e29431c409c0856bfb1d5786aeaa39a0d4ba17b
-files,ocean_forcing_2019.nc
-build,python3 examples/RedSnapper/data_prep/build_example_forcing.py examples/RedSnapper/ocean_forcing_2019.nc

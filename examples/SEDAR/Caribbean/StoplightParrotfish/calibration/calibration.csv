@@ -16,7 +16,7 @@ backend,local
 workers,4
 threads,2
 gpus,
-slurm_template,
+slurm_template,../../../slurm_template.sh
 slurm_poll_seconds,60
 emulator,1
 emulator_pmin,0.05

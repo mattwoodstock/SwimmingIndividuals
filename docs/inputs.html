@@ -322,13 +322,9 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="model-inputs" class="level1">
 <h1>Model Inputs</h1>
-<p><code>SwimmingIndividuals.jl</code> is configured entirely through input files. Each scenario lives in its own directory, for example <code>examples/Mackerel</code> or <code>examples/RedSnapper</code>. A manifest (<code>files.csv</code>) points to every other file. Rows marked <em>optional</em> switch on additional processes and can be omitted.</p>
+<p><code>SwimmingIndividuals.jl</code> is configured entirely through input files. Each scenario lives in its own directory, for example <code>examples/Mackerel</code> or <code>examples/SEDAR/GulfOfMexico/RedSnapper</code>. A manifest (<code>files.csv</code>) points to every other file. Rows marked <em>optional</em> switch on additional processes and can be omitted.</p>
 <p>Complete, runnable sets of inputs are in <code>examples/</code>:</p>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Example</th>
@@ -349,24 +345,12 @@ ul.task-list li input[type="checkbox"] {
 <td>Air-breathing divers (dive / bottom / surface cycle)</td>
 </tr>
 <tr class="even">
-<td><code>examples/RedSnapper</code></td>
-<td>Northern Gulf: 3D MOM6 forcing, currents, dbSEABED sediments, reefs and platforms, platform-decommissioning scenarios</td>
-</tr>
-<tr class="odd">
-<td><code>examples/SouthAtlantic</code></td>
-<td>NC to the Florida Keys: red snapper discards and release mortality, MPAs and spawning SMZs, warming (black sea bass)</td>
-</tr>
-<tr class="even">
-<td><code>examples/FloridaKeys</code></td>
-<td>Reef fisheries, no-take reserves, FWC reef-map habitat, 2023 marine heatwave and coral loss</td>
-</tr>
-<tr class="odd">
-<td><code>examples/USCaribbean</code></td>
-<td>PR/USVI EEZ: island-based fisheries, seasonal spawning-aggregation closures, larval connectivity, lionfish</td>
+<td><code>examples/SEDAR/&lt;Region&gt;/&lt;Stock&gt;</code></td>
+<td>One example per SEDAR-assessed stock (Gulf, South Atlantic, Caribbean): 3D MOM6 forcing, currents, mapped habitat, reefs and platforms, fishery zones and closures, calibration targets (<a href="./examples.html">Examples and Example Data</a>)</td>
 </tr>
 </tbody>
 </table>
-<p>All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver share the Gulf data in <code>examples/GulfOfMexicoData</code> (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). Every example’s data can be rebuilt from public sources with the <code>data_prep/</code> scripts and <code>tools/data_prep/si_prep.py</code>.</p>
+<p>All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver (the manuscript examples) share the Gulf data in <code>examples/GulfOfMexicoData</code> (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). The SEDAR stocks of a region share <code>examples/SEDAR/&lt;Region&gt;/data</code>. Every example’s data can be rebuilt from public sources with the <code>data_prep/</code> scripts and <code>tools/data_prep/si_prep.py</code>.</p>
 <hr>
 <section id="the-file-manifest-files.csv" class="level2">
 <h2 class="anchored" data-anchor-id="the-file-manifest-files.csv">The File Manifest (<code>files.csv</code>)</h2>
@@ -487,7 +471,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 </tbody>
 </table>
-<p>A directory may hold several manifests that share inputs, such as <code>files_decom_removal.csv</code>. Choose one with the second argument of <code>run_scenario.jl</code>.</p>
+<p>A directory may hold several manifests that share inputs, such as <code>files_no_closures.csv</code>. Choose one with the second argument of <code>run_scenario.jl</code>.</p>
 <hr>
 </section>
 <section id="main-parameters-params.csv" class="level2">

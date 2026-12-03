@@ -1,5 +1,0 @@
-FisheryName,Species,Role,SelectivityType,L50,Slope,L50_2,Slope_2,Quota,StartDay,EndDay,XMin,XMax,YMin,YMax,ZMin,ZMax,SlotMin,SlotMax,BagLimit,NVessel,QuotaMode,HarvestRate,QuotaMin,QuotaMax,Blim,Bthr,DiscardMort_a,DiscardMort_b
-Comm_Yellowtail,Yellowtail Snapper,target,logistic,280,0.04,0,0,900,0,365,-83.2,-79.9,24.2,25.95,0,120,305,10000,10000,150,fixed,0,0,0,0,0,0.05,0.002
-Rec_Yellowtail,Yellowtail Snapper,target,logistic,260,0.04,0,0,900,0,365,-83.2,-79.9,24.2,25.95,0,60,305,10000,10,3000,fixed,0,0,0,0,0,0.05,0.002
-Comm_Mutton,Mutton Snapper,target,logistic,380,0.03,0,0,150,0,365,-83.2,-79.9,24.2,25.95,0,120,406,10000,10000,100,fixed,0,0,0,0,0,0.05,0.003
-Rec_Mutton,Mutton Snapper,target,logistic,380,0.03,0,0,250,0,365,-83.2,-79.9,24.2,25.95,0,60,457,10000,5,3000,fixed,0,0,0,0,0,0.05,0.003

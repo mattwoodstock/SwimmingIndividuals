@@ -19,11 +19,11 @@ editing the table:
 
     python3 examples/SEDAR/build_examples.py
 """
-import csv, os, re, shutil
+import csv, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EX = os.path.dirname(HERE)
-REGION_WEB = {"GulfOfMexico": "RedSnapper", "SouthAtlantic": "SouthAtlantic", "Caribbean": "USCaribbean"}
+REGIONS = ("GulfOfMexico", "SouthAtlantic", "Caribbean")
 REGION_NAME = {"GulfOfMexico": "Gulf of Mexico (Gulf of America)", "SouthAtlantic": "US South Atlantic",
                "Caribbean": "Eastern Caribbean (US Caribbean: Puerto Rico & USVI)"}
 COUNCIL = {"GulfOfMexico": "GMFMC", "SouthAtlantic": "SAFMC", "Caribbean": "CFMC"}
@@ -47,18 +47,15 @@ def fnum(x):
 
 # ------------------------------------------------------------------ regional food web
 def shared_web(region):
-    """Copy the resource groups of the region's existing example into <Region>/data/."""
-    src = os.path.join(EX, REGION_WEB[region]); dst = os.path.join(HERE, region, "data")
-    os.makedirs(dst, exist_ok=True)
-    for f in ("resource_traits.csv", "z_pool_distributions_day.csv", "z_pool_distributions_night.csv", "growth_seasonality.csv"):
-        shutil.copy(os.path.join(src, f), os.path.join(dst, f))
-    res = [r[0] for r in read(os.path.join(dst, "resource_traits.csv"))[1:]]
-    env = [r for r in read(os.path.join(src, "envi_pref.csv"))[1:] if r and r[0] in res]
-    for r in env:
-        r[1] = {"salinity": "salt-surf"}.get(r[1], r[1])
-    ben = [r for r in read(os.path.join(src, "benthic_pref.csv"))[1:] if r and r[0] in res]
-    ben_h = read(os.path.join(src, "benthic_pref.csv"))[0]
-    return res, env, ben, ben_h
+    """Resource groups shared by every stock of a region, read from <Region>/data/:
+    resource_traits.csv (+ z_pool / growth_seasonality files), resource_envi_pref.csv
+    and resource_benthic_pref.csv."""
+    d = os.path.join(HERE, region, "data")
+    res = [r[0] for r in read(os.path.join(d, "resource_traits.csv"))[1:]]
+    env = [r for r in read(os.path.join(d, "resource_envi_pref.csv"))[1:] if r and r[0] in res]
+    ben_all = read(os.path.join(d, "resource_benthic_pref.csv"))
+    ben = [r for r in ben_all[1:] if r and r[0] in res]
+    return res, env, ben, ben_all[0]
 
 # ------------------------------------------------------------------ species files
 TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass", "Min_Size", "Max_Size", "Max_Age",
@@ -187,7 +184,7 @@ def calibration(s, d, region):
         f.write(f"scenario,examples/SEDAR/{region}/{folder(s['stock'])}/files.csv\nparameters,parameters.csv\ntargets,targets.csv\n"
                 "output_dir,results\nn_particles,48\nn_generations,6\nalpha,0.5\nmin_acceptance,0.02\nepsilon_target,0\n"
                 "replicates,1\nnts_schedule,1460;2920;4380\nstart_year,2014\noutput_dt,43200\nbackend,local\nworkers,4\n"
-                "threads,2\ngpus,\nslurm_template,\nslurm_poll_seconds,60\nemulator,1\nemulator_pmin,0.05\n"
+                "threads,2\ngpus,\nslurm_template,../../../slurm_template.sh\nslurm_poll_seconds,60\nemulator,1\nemulator_pmin,0.05\n"
                 "emulator_max_points,600\nkeep_outputs,0\nseed,42\nmax_simulations,3000\n")
     st = s["stock"]; M = float(s["m"])
     p = [[f"traits:{st}:M", "M_background", "lognormal", f"{math.log(M):.3f}", 0.4, fnum(M / 4), fnum(min(2.5, M * 4)), 1],
@@ -216,9 +213,17 @@ def calibration(s, d, region):
                 f"Replace them with the data of {s['assessment']}.\n\n"
                 "The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the "
                 "assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` "
-                "and `data/length_comp.csv` (column layouts in docs/components/calibration.md).\n\n"
+                "and `data/length_comp.csv` (column layouts in docs/components/calibration.md). "
+                "To test identifiability first, write synthetic versions of these files from a run at known "
+                "parameter values (a twin experiment) and switch them on:\n\n"
+                "```bash\n"
+                f"julia --project examples/SEDAR/make_synthetic_targets.jl examples/SEDAR/{region}/{folder(st)}/calibration/calibration.csv --enable\n"
+                "```\n\n"
+                "Check one run, then calibrate (set `backend` in `calibration.csv` to `serial`, `local` or `slurm`; "
+                "the SLURM job template is `examples/SEDAR/slurm_template.sh`):\n\n"
                 "```bash\n"
                 f"julia run_calibration.jl examples/SEDAR/{region}/{folder(st)}/calibration/calibration.csv --check\n"
+                f"julia run_calibration.jl examples/SEDAR/{region}/{folder(st)}/calibration/calibration.csv\n"
                 "```\n")
 
 def readme(s, d, region):
@@ -250,7 +255,7 @@ def readme(s, d, region):
 def main():
     rows = list(csv.DictReader(open(os.path.join(HERE, "species_table.csv"), encoding="utf-8")))
     index = {}
-    for region in REGION_WEB:
+    for region in REGIONS:
         data = os.path.join(HERE, region, "data")
         g = {r[0]: r[1] for r in read(os.path.join(data, "grid.csv"))[1:]}
         bounds = (g["xllcorner"], g["xurcorner"], g["yllcorner"], g["yulcorner"])

@@ -7,11 +7,7 @@ title: "Examples and Example Data"
 | Example | Focus |
 |---|---|
 | `examples/SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below) |
-| `examples/RedSnapper` | Northern Gulf red snapper: currents, reefs and platforms, decommissioning vs Rigs-to-Reefs |
-| `examples/SouthAtlantic` | North Carolina to the Florida Keys: red snapper discards, descending devices, MPAs |
-| `examples/FloridaKeys` | Reef fisheries, no-take reserves, 2023 marine heatwave and coral loss |
-| `examples/USCaribbean` | Puerto Rico and USVI: island fisheries and spawning-aggregation closures |
-| `examples/Mackerel`, `examples/DVM`, `examples/Diver` | King mackerel fisheries; diel vertical migration; air-breathing divers |
+| `examples/Mackerel`, `examples/DVM`, `examples/Diver` | Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in `examples/GulfOfMexicoData`) |
 
 Run any of them from the repository root:
 
@@ -41,7 +37,7 @@ The Caribbean domain extends well beyond the US EEZ, from Hispaniola and the Mon
     * *Caribbean:* NOAA NCCOS habitat maps for Puerto Rico and the USVI, UNEP-WCMC coral reefs, and a bathymetry-based proxy (rugged shelf → hard bottom) where nothing is mapped.
 * **Preferences by mode.** Pelagic species (mackerels, cobia, menhaden, sharks) have no habitat preference. Demersal species have juvenile and adult preferences.
 * **Fisheries.** Each harvested stock has a commercial and a recreational fleet with a biomass-linked harvest rate (`QuotaMode = rate`) and the minimum size as the retention limit. Prohibited species (goliath grouper, dusky and sandbar sharks) have a bycatch fleet with release mortality only.
-* **Calibration.** Each example has a `calibration/` folder with life-history targets (growth, maturity, natural mortality, maximum age) and switched-off placeholders for survey indices, landings and length compositions.
+* **Calibration.** Each example has a `calibration/` folder with life-history targets (growth, maturity, natural mortality, maximum age) and switched-off placeholders for survey indices, landings and length compositions. `examples/SEDAR/make_synthetic_targets.jl` fills those placeholders with synthetic data from a run at known parameter values (a twin experiment), and `examples/SEDAR/slurm_template.sh` is the job template for `backend = slurm`.
 
 ::: {.callout-warning}
 The life-history values in `examples/SEDAR/species_table.csv` are **approximate demonstration values** compiled from the general literature. Check each one against the cited SEDAR assessment before research use. Edit the table, then regenerate every example with `python3 examples/SEDAR/build_examples.py`. Management areas are approximate coordinate boxes, and the Gulf platform and artificial-reef positions are synthetic (see `import_boem_platforms` for real BOEM data).

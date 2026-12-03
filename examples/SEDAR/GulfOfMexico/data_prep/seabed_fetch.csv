@@ -1,0 +1,9 @@
+key,value
+region,gomex
+base_url,https://csdms.colorado.edu/pub/data/dbSEABED
+cache_dir,fetched/dbseabed
+grid,../data/grid.csv
+output,fetched/benthic_habitat_dbseabed.nc
+keep_layers,coral_reef
+rock_type,hard_bottom
+min_cover,0.005

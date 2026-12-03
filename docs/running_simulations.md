@@ -6,40 +6,27 @@
 julia run_scenario.jl examples/Mackerel
 julia run_scenario.jl examples/DVM
 julia run_scenario.jl examples/Diver
-julia run_scenario.jl examples/RedSnapper
-julia run_scenario.jl examples/SouthAtlantic
-julia run_scenario.jl examples/FloridaKeys
-julia run_scenario.jl examples/USCaribbean
 julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   # one of 66 SEDAR stock examples
 ```
 
 Large inputs (ocean forcing) are downloaded automatically the first time an example needs them; see [Examples and Example Data](examples.md).
 
-`run_scenario.jl` activates the project, updates and installs packages if needed, and calls `setup_and_run_model` with `<scenario>/files.csv`. An optional second argument selects another manifest in the same directory (see the scenarios below).
+`run_scenario.jl` activates the project, updates and installs packages if needed, and calls `setup_and_run_model` with `<scenario>/files.csv`. An optional second argument selects another manifest in the same directory (see below).
 
 Progress is printed once per step: date, number of agents, abundance, and each stage (`behave | energy | fish | mort | merge | resources`). Outputs are written every `output_dt` minutes after spin-up.
 
-### Scenarios: Habitat Change Through Time
+### Scenarios: Alternative Manifests
 
-Manifests in one directory can share every input except the one under study. In `examples/RedSnapper`, the three manifests differ only in the `structures` file:
+Manifests in one directory can share every input except the one under study. To compare management or habitat scenarios for a stock, copy its `files.csv` and change one row, for example:
 
-| Manifest | Structures | What happens |
+| Manifest | Changed row | What it tests |
 |---|---|---|
-| `files.csv` | `structures.csv` | Baseline: platforms and reefs with their install and removal dates |
-| `files_decom_removal.csv` | `structures_decom_removal.csv` | All platforms in < 100 m of water removed during 2020 |
-| `files_decom_reefing.csv` | `structures_decom_reefing.csv` | Same removals, toppled in place as reefs (Rigs-to-Reefs), plus new reefs on 2020-06-01 |
+| `files_no_closures.csv` | `fishery_closures` → a copy with the seasonal and area closures removed | Value of the closures |
+| `files_decom.csv` | `structures` → a copy of `../data/structures.csv` with `removal_date` set for platforms (and `fate = reefed` for Rigs-to-Reefs) | Platform decommissioning vs reefing |
+| `files_coral_loss.csv` | `benthic_raster` → a habitat raster with a `time` dimension and reduced `coral_reef` cover after an event | Habitat loss |
+| `files_projection.csv` | `ocean_forcing` → a mapping that points at climate-projection forcing | Climate change |
 
-When a feature's install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to `Structures/structure_timeline.csv`. Afterwards, `examples/RedSnapper/compare_scenarios.jl` summarizes biomass, structure association and residence across scenarios.
-
-Other examples use the same pattern:
-
-| Example | Scenario manifests |
-|---|---|
-| `SouthAtlantic` | `files_descending_devices.csv` (lower release mortality), `files_expanded_closures.csv` (seasonal shelf bottom closure from 2019) |
-| `FloridaKeys` | `files_no_reserves.csv` (no-take reserves removed), `files_coral_loss.csv` (habitat raster with 50 % coral loss from September 2023) |
-| `USCaribbean` | `files_no_spawning_closures.csv`, `files_expanded_protection.csv` (year-round aggregation closures, USVI parrotfish moratorium from 2019) |
-
-The same pattern works for any change in inputs, such as fishing regulations, forcing (pointing `ocean_forcing` at a climate-projection mapping), or habitat.
+Give each manifest its own `res_dir`, then run, for example, `julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv`. When a structure's install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to `Structures/structure_timeline.csv`.
 
 ---
 
