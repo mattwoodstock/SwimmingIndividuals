@@ -2,17 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.32">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>inputs – SwimmingIndividuals.jl</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -32,14 +38,15 @@ ul.task-list li input[type="checkbox"] {
 <meta name="quarto:offset" content="./">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-7016574eaf5912ada4bf01e17e700265.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-271d439915ff8213ba6643907c845fdc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -71,19 +78,18 @@ ul.task-list li input[type="checkbox"] {
 
 </head>
 
-<body class="nav-sidebar docked nav-fixed quarto-light">
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="./index.html">
     <span class="navbar-title">SwimmingIndividuals.jl</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -97,15 +103,16 @@ ul.task-list li input[type="checkbox"] {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./inputs.html">Model Inputs</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./inputs.html">Model Inputs</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
@@ -116,7 +123,7 @@ ul.task-list li input[type="checkbox"] {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
         <div class="mt-2 flex-shrink-0 align-items-center">
         <div class="sidebar-search">
         <div id="quarto-search" class="" title="Search"></div>
@@ -150,17 +157,38 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false">
- <span class="menu-text">Model Components</span></a>
-          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="false" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="false">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Model Components</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./components/environment.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Environmental Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./components/ocean_forcing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3D Ocean Forcing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./components/data_fetch.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Downloads</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./components/benthic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Benthic Habitat &amp; Structure</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./components/advection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Advection by Currents</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -220,7 +248,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./components/utilities.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Model Utilities &amp; Helpers</span></a>
+ <span class="menu-text">Utilities</span></a>
   </div>
 </li>
       </ul>
@@ -231,7 +259,7 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
@@ -239,93 +267,301 @@ ul.task-list li input[type="checkbox"] {
   <ul class="collapse">
   <li><a href="#the-file-manifest-files.csv" id="toc-the-file-manifest-files.csv" class="nav-link" data-scroll-target="#the-file-manifest-files.csv">The File Manifest (<code>files.csv</code>)</a></li>
   <li><a href="#main-parameters-params.csv" id="toc-main-parameters-params.csv" class="nav-link" data-scroll-target="#main-parameters-params.csv">Main Parameters (<code>params.csv</code>)</a></li>
-  <li><a href="#trait-files-focal_trait.csv-resource_trait.csv" id="toc-trait-files-focal_trait.csv-resource_trait.csv" class="nav-link" data-scroll-target="#trait-files-focal_trait.csv-resource_trait.csv">Trait Files (<code>focal_trait.csv</code> &amp; <code>resource_trait.csv</code>)</a></li>
+  <li><a href="#model-grid-grid.csv" id="toc-model-grid-grid.csv" class="nav-link" data-scroll-target="#model-grid-grid.csv">Model Grid (<code>grid.csv</code>)</a></li>
+  <li><a href="#agent-traits-focal_trait.csv" id="toc-agent-traits-focal_trait.csv" class="nav-link" data-scroll-target="#agent-traits-focal_trait.csv">Agent Traits (<code>focal_trait.csv</code>)</a></li>
+  <li><a href="#resource-traits-resource_trait.csv" id="toc-resource-traits-resource_trait.csv" class="nav-link" data-scroll-target="#resource-traits-resource_trait.csv">Resource Traits (<code>resource_trait.csv</code>)</a></li>
+  <li><a href="#depth-distributions-z__distributions_daynight.csv" id="toc-depth-distributions-z__distributions_daynight.csv" class="nav-link" data-scroll-target="#depth-distributions-z__distributions_daynight.csv">Depth Distributions (<code>z_*_distributions_day/night.csv</code>)</a></li>
   <li><a href="#environmental-preferences-envi_pref.csv" id="toc-environmental-preferences-envi_pref.csv" class="nav-link" data-scroll-target="#environmental-preferences-envi_pref.csv">Environmental Preferences (<code>envi_pref.csv</code>)</a></li>
+  <li><a href="#reproduction-recruitment-and-resource-seasonality" id="toc-reproduction-recruitment-and-resource-seasonality" class="nav-link" data-scroll-target="#reproduction-recruitment-and-resource-seasonality">Reproduction, Recruitment and Resource Seasonality</a></li>
   <li><a href="#fishery-regulations-fisheries.csv" id="toc-fishery-regulations-fisheries.csv" class="nav-link" data-scroll-target="#fishery-regulations-fisheries.csv">Fishery Regulations (<code>fisheries.csv</code>)</a></li>
-  <li><a href="#environmental-data-environment.nc" id="toc-environmental-data-environment.nc" class="nav-link" data-scroll-target="#environmental-data-environment.nc">Environmental Data (<code>environment.nc</code>)</a></li>
+  <li><a href="#environment-sources" id="toc-environment-sources" class="nav-link" data-scroll-target="#environment-sources">Environment Sources</a>
+  <ul class="collapse">
+  <li><a href="#legacy-monthly-netcdf-environment" id="toc-legacy-monthly-netcdf-environment" class="nav-link" data-scroll-target="#legacy-monthly-netcdf-environment">Legacy monthly NetCDF (<code>environment</code>)</a></li>
+  <li><a href="#time-varying-asc-rasters-env_xml-env_dir" id="toc-time-varying-asc-rasters-env_xml-env_dir" class="nav-link" data-scroll-target="#time-varying-asc-rasters-env_xml-env_dir">Time-varying ASC rasters (<code>env_xml</code>, <code>env_dir</code>)</a></li>
+  <li><a href="#d-ocean-forcing-ocean_forcing" id="toc-d-ocean-forcing-ocean_forcing" class="nav-link" data-scroll-target="#d-ocean-forcing-ocean_forcing">3D ocean forcing (<code>ocean_forcing</code>)</a></li>
+  </ul></li>
+  <li><a href="#benthic-habitat-inputs" id="toc-benthic-habitat-inputs" class="nav-link" data-scroll-target="#benthic-habitat-inputs">Benthic Habitat Inputs</a>
+  <ul class="collapse">
+  <li><a href="#habitat-rasters-benthic_raster" id="toc-habitat-rasters-benthic_raster" class="nav-link" data-scroll-target="#habitat-rasters-benthic_raster">Habitat rasters (<code>benthic_raster</code>)</a></li>
+  <li><a href="#point-features-structures" id="toc-point-features-structures" class="nav-link" data-scroll-target="#point-features-structures">Point features (<code>structures</code>)</a></li>
+  <li><a href="#species-links-benthic_pref" id="toc-species-links-benthic_pref" class="nav-link" data-scroll-target="#species-links-benthic_pref">Species links (<code>benthic_pref</code>)</a></li>
+  </ul></li>
+  <li><a href="#data-download-configurations" id="toc-data-download-configurations" class="nav-link" data-scroll-target="#data-download-configurations">Data Download Configurations</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"></header>
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"></header>
 
 
 
 
 <section id="model-inputs" class="level1">
 <h1>Model Inputs</h1>
-<p>The <code>SwimmingIndividuals.jl</code> model is highly flexible and is configured through a series of user-provided input files. These files define everything from the biological traits of the species to the physical environment and the rules of the fisheries. All input files are expected to be located in the <code>/inputs</code> directory of the project.</p>
-<hr>
-<section id="the-file-manifest-files.csv" class="level2">
-<h2 class="anchored" data-anchor-id="the-file-manifest-files.csv">The File Manifest (<code>files.csv</code>)</h2>
-<p>This is the master file that tells the model where to find all other input data. It is a simple CSV with two columns that allows you to easily switch between different sets of input files without changing the main model code.</p>
+<p><code>SwimmingIndividuals.jl</code> is configured entirely through input files. Each scenario lives in its own directory, for example <code>examples/Mackerel</code> or <code>examples/RedSnapper</code>. A manifest (<code>files.csv</code>) points to every other file. Rows marked <em>optional</em> switch on additional processes and can be omitted.</p>
+<p>Complete, runnable sets of inputs are in <code>examples/</code>:</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 16%">
-<col style="width: 83%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Column</th>
+<th>Example</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>examples/Mackerel</code></td>
+<td>King mackerel, monthly NetCDF environment, multiple fisheries with dynamic quotas</td>
+</tr>
+<tr class="even">
+<td><code>examples/DVM</code></td>
+<td>Strong and weak diel vertical migrators on 10 m layers</td>
+</tr>
+<tr class="odd">
+<td><code>examples/Diver</code></td>
+<td>Air-breathing divers (dive / bottom / surface cycle)</td>
+</tr>
+<tr class="even">
+<td><code>examples/RedSnapper</code></td>
+<td>3D MOM6 ocean forcing, currents, dbSEABED sediments, reefs and platforms, habitat-change scenarios</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<section id="the-file-manifest-files.csv" class="level2">
+<h2 class="anchored" data-anchor-id="the-file-manifest-files.csv">The File Manifest (<code>files.csv</code>)</h2>
+<p>A two-column CSV (<code>File</code>, <code>Destination</code>). Destinations are relative to <code>scen_dir</code>.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><code>File</code> key</th>
+<th>Required</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>File</code></td>
-<td>A unique key for the data file (e.g., <code>focal_trait</code>).</td>
+<td><code>scen_dir</code></td>
+<td>yes</td>
+<td>Scenario directory (relative to the repository root)</td>
 </tr>
 <tr class="even">
-<td><code>Destination</code></td>
-<td>The relative path to the corresponding file.</td>
+<td><code>res_dir</code></td>
+<td>yes</td>
+<td>Output directory (created if needed)</td>
 </tr>
-</tbody>
-</table>
-<p><strong>Example File Manifest (<code>files.csv</code>):</strong></p>
-<table class="caption-top table">
-<thead>
-<tr class="header">
-<th>File</th>
-<th>Destination</th>
-</tr>
-</thead>
-<tbody>
 <tr class="odd">
 <td><code>focal_trait</code></td>
-<td><code>inputs/focal_trait.csv</code></td>
+<td>yes</td>
+<td>Agent species traits</td>
 </tr>
 <tr class="even">
 <td><code>resource_trait</code></td>
-<td><code>inputs/resource_trait.csv</code></td>
+<td>yes</td>
+<td>Resource group traits</td>
 </tr>
 <tr class="odd">
-<td><code>params</code></td>
-<td><code>inputs/params.csv</code></td>
+<td><code>focal_z_dist_day</code>, <code>focal_z_dist_night</code></td>
+<td>yes</td>
+<td>Agent depth distributions</td>
 </tr>
 <tr class="even">
+<td><code>resource_z_dist_day</code>, <code>resource_z_dist_night</code></td>
+<td>yes</td>
+<td>Resource depth distributions</td>
+</tr>
+<tr class="odd">
 <td><code>grid</code></td>
-<td><code>inputs/grid.csv</code></td>
+<td>yes</td>
+<td>Model grid</td>
+</tr>
+<tr class="even">
+<td><code>params</code></td>
+<td>yes</td>
+<td>Run parameters</td>
 </tr>
 <tr class="odd">
 <td><code>fisheries</code></td>
-<td><code>inputs/fisheries.csv</code></td>
+<td>yes</td>
+<td>Fishery definitions (may contain only the header)</td>
 </tr>
 <tr class="even">
+<td><code>envi_pref</code></td>
+<td>yes</td>
+<td>Habitat preference envelopes</td>
+</tr>
+<tr class="odd">
+<td><code>reproduction</code></td>
+<td>yes</td>
+<td>Monthly spawning fraction</td>
+</tr>
+<tr class="even">
+<td><code>growth_seasonality</code></td>
+<td>yes</td>
+<td>Monthly multipliers of resource growth</td>
+</tr>
+<tr class="odd">
 <td><code>environment</code></td>
-<td><code>inputs/environment.nc</code></td>
+<td>one of three</td>
+<td>Legacy monthly NetCDF environment</td>
+</tr>
+<tr class="even">
+<td><code>env_xml</code> (+ <code>env_dir</code>)</td>
+<td>one of three</td>
+<td>Time-varying ESRI <code>.asc</code> forcing</td>
+</tr>
+<tr class="odd">
+<td><code>ocean_forcing</code></td>
+<td>one of three</td>
+<td>3D date-indexed NetCDF forcing (<a href="./components/ocean_forcing.html">Ocean Forcing</a>); takes precedence</td>
+</tr>
+<tr class="even">
+<td><code>recruitment_env</code></td>
+<td>optional</td>
+<td>Environmental and density-dependent recruitment parameters</td>
+</tr>
+<tr class="odd">
+<td><code>benthic_raster</code></td>
+<td>optional</td>
+<td>Habitat cover rasters such as gravel, sand, mud, rock and coral (<a href="./components/benthic.html">Benthic Habitat</a>)</td>
+</tr>
+<tr class="even">
+<td><code>structures</code></td>
+<td>optional</td>
+<td>Dated point features such as platforms and artificial reefs</td>
+</tr>
+<tr class="odd">
+<td><code>benthic_pref</code></td>
+<td>optional</td>
+<td>Species links to habitat and structure types</td>
 </tr>
 </tbody>
 </table>
+<p>A directory may hold several manifests that share inputs, such as <code>files_decom_removal.csv</code>. Choose one with the second argument of <code>run_scenario.jl</code>.</p>
 <hr>
 </section>
 <section id="main-parameters-params.csv" class="level2">
 <h2 class="anchored" data-anchor-id="main-parameters-params.csv">Main Parameters (<code>params.csv</code>)</h2>
-<p>This file controls the high-level configuration of the simulation run.</p>
+<p>Columns are <code>Name,Value[,Description]</code>. All values are read as text and parsed, so mixed column types are fine.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 18%">
-<col style="width: 81%">
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>numspec</code></td>
+<td>yes</td>
+<td>Number of agent (focal) species</td>
+</tr>
+<tr class="even">
+<td><code>numresource</code></td>
+<td>yes</td>
+<td>Number of resource groups</td>
+</tr>
+<tr class="odd">
+<td><code>nts</code></td>
+<td>yes</td>
+<td>Number of timesteps, including spin-up</td>
+</tr>
+<tr class="even">
+<td><code>model_dt</code></td>
+<td>yes</td>
+<td>Timestep length (minutes). Use ≤ 360 for diel behavior and current-driven drift</td>
+</tr>
+<tr class="odd">
+<td><code>output_dt</code></td>
+<td>yes</td>
+<td>Minutes between saved outputs</td>
+</tr>
+<tr class="even">
+<td><code>spinup</code></td>
+<td>yes</td>
+<td>Minutes of spin-up before outputs are saved</td>
+</tr>
+<tr class="odd">
+<td><code>num_foraging_attempts</code></td>
+<td>yes</td>
+<td>Maximum foraging iterations per step</td>
+</tr>
+<tr class="even">
+<td><code>n_iter</code></td>
+<td>yes</td>
+<td>Number of replicate runs</td>
+</tr>
+<tr class="odd">
+<td><code>plt_diags</code></td>
+<td>yes</td>
+<td>1 = write diagnostic maps of environment and capacity</td>
+</tr>
+<tr class="even">
+<td><code>output_size_bins</code></td>
+<td>optional</td>
+<td>Size bins for population outputs (default 10)</td>
+</tr>
+<tr class="odd">
+<td><code>start_year</code>, <code>start_month</code>, <code>start_day</code></td>
+<td>optional</td>
+<td>Calendar date at the end of spin-up (default 2026-01-01)</td>
+</tr>
+<tr class="even">
+<td><code>seed</code></td>
+<td>optional</td>
+<td>RNG seed for reproducible runs</td>
+</tr>
+<tr class="odd">
+<td><code>maxN</code></td>
+<td>optional</td>
+<td>Initial agent storage per species (default 500000; it grows automatically)</td>
+</tr>
+<tr class="even">
+<td><code>merge_every</code></td>
+<td>optional</td>
+<td>Merge similar agents every N steps (default 1)</td>
+</tr>
+<tr class="odd">
+<td><code>checkpoint_every</code>, <code>restart</code></td>
+<td>optional</td>
+<td>Write checkpoints every N steps; resume from one</td>
+</tr>
+<tr class="even">
+<td><code>advection</code></td>
+<td>optional</td>
+<td>1 (default) = currents displace agents; 0 = off</td>
+</tr>
+<tr class="odd">
+<td><code>migration_perception</code></td>
+<td>optional</td>
+<td>1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species</td>
+</tr>
+<tr class="even">
+<td><code>ocean_time_interp</code></td>
+<td>optional</td>
+<td><code>nearest</code> (default) or <code>linear</code> blending between forcing records</td>
+</tr>
+</tbody>
+</table>
+<p>The computational backend is not a parameter. The model runs on the GPU whenever CUDA is functional and on the CPU otherwise, using the same kernels.</p>
+<hr>
+</section>
+<section id="model-grid-grid.csv" class="level2">
+<h2 class="anchored" data-anchor-id="model-grid-grid.csv">Model Grid (<code>grid.csv</code>)</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -335,48 +571,194 @@ ul.task-list li input[type="checkbox"] {
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>numspec</code></td>
-<td>Number of focal species to simulate.</td>
+<td><code>xllcorner</code>, <code>xurcorner</code></td>
+<td>Western and eastern longitude of the domain</td>
 </tr>
 <tr class="even">
-<td><code>numresource</code></td>
-<td>Number of resource species to simulate.</td>
+<td><code>yllcorner</code>, <code>yulcorner</code></td>
+<td>Southern and northern latitude</td>
 </tr>
 <tr class="odd">
-<td><code>nts</code></td>
-<td>Total number of timesteps for the simulation.</td>
+<td><code>cellsize</code></td>
+<td>Cell size (degrees)</td>
 </tr>
 <tr class="even">
-<td><code>model_dt</code></td>
-<td>Duration of a single timestep (minutes).</td>
+<td><code>lonres</code>, <code>latres</code></td>
+<td>Number of longitude and latitude cells</td>
 </tr>
 <tr class="odd">
-<td><code>output_dt</code></td>
-<td>Frequency (in timesteps) at which to save outputs.</td>
-</tr>
-<tr class="even">
-<td><code>architecture</code></td>
-<td>Computational backend to use (<code>CPU</code> or <code>GPU</code>).</td>
-</tr>
-<tr class="odd">
-<td><code>spinup</code></td>
-<td>Number of timesteps for model burn-in before output.</td>
-</tr>
-<tr class="even">
-<td><code>plt_diags</code></td>
-<td>Boolean (1 or 0) for generating diagnostic plots.</td>
+<td><code>depthmax</code>, <code>depthres</code></td>
+<td>Maximum depth (m) and number of equal-thickness depth layers</td>
 </tr>
 </tbody>
 </table>
+<p>Every gridded input (NetCDF, <code>.asc</code>, GeoTIFF, rasters) is regridded to this grid automatically.</p>
 <hr>
 </section>
-<section id="trait-files-focal_trait.csv-resource_trait.csv" class="level2">
-<h2 class="anchored" data-anchor-id="trait-files-focal_trait.csv-resource_trait.csv">Trait Files (<code>focal_trait.csv</code> &amp; <code>resource_trait.csv</code>)</h2>
-<p>These files contain all biological and behavioral parameters for the simulated species. Each row represents a species.</p>
+<section id="agent-traits-focal_trait.csv" class="level2">
+<h2 class="anchored" data-anchor-id="agent-traits-focal_trait.csv">Agent Traits (<code>focal_trait.csv</code>)</h2>
+<p>One row per species. Columns are matched <strong>by name</strong>, so their order does not matter and optional columns may be added or omitted. Names are matched case-insensitively, so <code>Max_age</code> is accepted for <code>Max_Age</code>.</p>
+<p><strong>Core columns</strong></p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 19%">
-<col style="width: 80%">
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SpeciesLong</code>, <code>SpeciesShort</code></td>
+<td>Names; <code>SpeciesLong</code> links all other files</td>
+</tr>
+<tr class="even">
+<td><code>Type</code></td>
+<td>Behavior: <code>non_mig</code>, <code>dvm_strong</code>, <code>dvm_weak</code>, <code>pelagic_diver</code></td>
+</tr>
+<tr class="odd">
+<td><code>Taxa</code>, <code>MR_type</code></td>
+<td>Respiration model selectors (<code>MR_type</code> 1 = standard fish, 2 = cetacean, 3 = deep-sea; <code>Taxa</code> selects the deep-sea coefficient set)</td>
+</tr>
+<tr class="even">
+<td><code>Biomass</code></td>
+<td>Initial biomass density (g m⁻²) over the domain</td>
+</tr>
+<tr class="odd">
+<td><code>Min_Size</code>, <code>Max_Size</code></td>
+<td>Initial length range (mm) and maximum length</td>
+</tr>
+<tr class="even">
+<td><code>LWR_a</code>, <code>LWR_b</code></td>
+<td>Weight (g) = a · L(cm)^b</td>
+</tr>
+<tr class="odd">
+<td><code>Swim_velo</code></td>
+<td>Cruising speed (body lengths s⁻¹); also used for the Reynolds number</td>
+</tr>
+<tr class="even">
+<td><code>Min_Prey</code>, <code>Max_Prey</code></td>
+<td>Prey length as a fraction of predator length</td>
+</tr>
+<tr class="odd">
+<td><code>Energy_density</code></td>
+<td>J g⁻¹ wet weight</td>
+</tr>
+<tr class="even">
+<td><code>Handling_Time</code>, <code>Max_Stomach_a</code>, <code>Max_Stomach_b</code></td>
+<td>Feeding: handling time and allometric stomach capacity</td>
+</tr>
+<tr class="odd">
+<td><code>Resp_a</code>, <code>Resp_b</code>, <code>Resp_q</code>, <code>Activity_Mult</code></td>
+<td>Respiration coefficients and active-metabolism multiplier</td>
+</tr>
+<tr class="even">
+<td><code>Sex_Ratio</code>, <code>L_mat</code>, <code>Hatch_Survival</code></td>
+<td>Reproduction: female fraction, length at maturity (mm), hatch survival</td>
+</tr>
+<tr class="odd">
+<td><code>Larval_Size</code>, <code>Larval_Duration</code></td>
+<td>Size at hatch (mm) and pelagic larval duration (days)</td>
+</tr>
+<tr class="even">
+<td><code>School_Size</code></td>
+<td>Maximum individuals represented by one agent</td>
+</tr>
+<tr class="odd">
+<td><code>Surface_Interval</code>, <code>Dive_Interval</code></td>
+<td>Divers: surface recovery and bottom time (minutes)</td>
+</tr>
+<tr class="even">
+<td><code>Dive_Min_Day</code>, <code>Dive_Max_Day</code>, <code>Dive_Min_Night</code>, <code>Dive_Max_Night</code></td>
+<td>Divers: dive-depth ranges (m)</td>
+</tr>
+<tr class="odd">
+<td><code>Max_Age</code></td>
+<td>Maximum age (years; default 25)</td>
+</tr>
+<tr class="even">
+<td><code>M</code></td>
+<td>Background natural mortality (yr⁻¹; default 0)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Optional columns (new processes)</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Move_Max_km_day</code></td>
+<td>60</td>
+<td>Cap on net horizontal displacement</td>
+</tr>
+<tr class="even">
+<td><code>Z_Reference</code></td>
+<td><code>surface</code></td>
+<td><code>bottom</code> = depth distributions are heights above the sea floor (demersal species)</td>
+</tr>
+<tr class="odd">
+<td><code>Advection</code></td>
+<td>1</td>
+<td>0 = this species is not moved by currents</td>
+</tr>
+<tr class="even">
+<td><code>Re50</code>, <code>Re_slope</code></td>
+<td>300, 2</td>
+<td>Reynolds number at which drift is 50 % passive, and steepness of the transition</td>
+</tr>
+<tr class="odd">
+<td><code>Larval_Depth</code></td>
+<td>off</td>
+<td>Depth (m) at which pre-recruit larvae drift</td>
+</tr>
+<tr class="even">
+<td><code>Forage_In_Transit</code></td>
+<td>1</td>
+<td>Feed while migrating or diving</td>
+</tr>
+<tr class="odd">
+<td><code>Transit_Forage_Frac</code></td>
+<td>0.5</td>
+<td>Fraction of the step available for feeding while in transit</td>
+</tr>
+<tr class="even">
+<td><code>Env_Limited_Migration</code></td>
+<td>0</td>
+<td>Stop migrations at temperature or oxygen limits</td>
+</tr>
+<tr class="odd">
+<td><code>Temp_Min</code>, <code>Temp_Max</code>, <code>O2_Min</code></td>
+<td>off</td>
+<td>Limits used by <code>Env_Limited_Migration</code> (O₂ in forcing units, e.g.&nbsp;mg L⁻¹)</td>
+</tr>
+<tr class="even">
+<td><code>Prey_Tracking</code>, <code>Prey_Tracking_Window_m</code></td>
+<td>0, 50</td>
+<td>Steer DVM and dive targets to the most prey-rich layer within ± the window</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="resource-traits-resource_trait.csv" class="level2">
+<h2 class="anchored" data-anchor-id="resource-traits-resource_trait.csv">Resource Traits (<code>resource_trait.csv</code>)</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -387,47 +769,47 @@ ul.task-list li input[type="checkbox"] {
 <tbody>
 <tr class="odd">
 <td><code>SpeciesLong</code></td>
-<td>Full name of the species.</td>
+<td>Group name</td>
 </tr>
 <tr class="even">
-<td><code>Biomass</code></td>
-<td>Initial biomass density.</td>
+<td><code>Min_Size</code>, <code>Max_Size</code></td>
+<td>Length range (mm)</td>
 </tr>
 <tr class="odd">
-<td><code>Max_Size</code></td>
-<td>Maximum length (mm) the species can attain.</td>
+<td><code>Biomass</code></td>
+<td>Carrying-capacity density used to scale the domain total</td>
 </tr>
 <tr class="even">
 <td><code>LWR_a</code>, <code>LWR_b</code></td>
-<td>Length-weight relationship parameters.</td>
+<td>Length–weight relationship</td>
 </tr>
 <tr class="odd">
-<td><code>MR_type</code></td>
-<td>Metabolic rate model (e.g., 1 for standard, 2 for cetacean).</td>
+<td><code>Growth</code>, <code>Z</code></td>
+<td>Annual logistic growth rate and background mortality</td>
 </tr>
 <tr class="even">
-<td><code>Swim_velo</code></td>
-<td>Swim speed parameter.</td>
+<td><code>Energy_density</code></td>
+<td>J g⁻¹</td>
 </tr>
 <tr class="odd">
-<td><code>Type</code></td>
-<td>Behavioral archetype (e.g., <code>dvm_strong</code>, <code>pelagic_diver</code>).</td>
-</tr>
-<tr class="even">
-<td>…</td>
-<td>(Many other parameters for bioenergetics, predation, and behavior.)</td>
+<td><code>Min_Prey</code>, <code>Max_Prey</code>, <code>Daily_Ration</code>, <code>Handling_Time</code></td>
+<td>Diffuse predation on agents (0 = not a predator)</td>
 </tr>
 </tbody>
 </table>
+</section>
+<section id="depth-distributions-z__distributions_daynight.csv" class="level2">
+<h2 class="anchored" data-anchor-id="depth-distributions-z__distributions_daynight.csv">Depth Distributions (<code>z_*_distributions_day/night.csv</code>)</h2>
+<p>Agent files have one row per species, and resource files one row per group, in trait-file order. Each row is a three-component normal mixture: <code>mu1..mu3</code>, <code>sigma1..sigma3</code> (m), and weights <code>lambda1</code>, <code>lambda2</code> (with <code>lambda3</code> = 1 − <code>lambda1</code> − <code>lambda2</code>). For <code>Z_Reference = bottom</code> species the values are heights above the sea floor. Resource biomass that would fall below the sea floor is moved into the wet layers of the same water column.</p>
 <hr>
 </section>
 <section id="environmental-preferences-envi_pref.csv" class="level2">
 <h2 class="anchored" data-anchor-id="environmental-preferences-envi_pref.csv">Environmental Preferences (<code>envi_pref.csv</code>)</h2>
-<p>Defines habitat suitability for each species based on environmental variables.</p>
+<p>A trapezoidal suitability per variable, multiplied across variables. Rows for species that are not modeled are ignored.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 16%">
-<col style="width: 83%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -438,39 +820,42 @@ ul.task-list li input[type="checkbox"] {
 <tbody>
 <tr class="odd">
 <td><code>species</code></td>
-<td>Species name (must match trait files).</td>
+<td>Name matching <code>SpeciesLong</code></td>
 </tr>
 <tr class="even">
 <td><code>variable</code></td>
-<td>Environmental variable (<code>temp-surf</code>, <code>bathymetry</code>, etc.).</td>
+<td>A 2D environmental layer (see below)</td>
 </tr>
 <tr class="odd">
-<td><code>pref_min</code></td>
-<td>Absolute minimum tolerated value.</td>
-</tr>
-<tr class="even">
-<td><code>opt_min</code></td>
-<td>Lower bound of optimal range.</td>
-</tr>
-<tr class="odd">
-<td><code>opt_max</code></td>
-<td>Upper bound of optimal range.</td>
-</tr>
-<tr class="even">
-<td><code>pref_max</code></td>
-<td>Absolute maximum tolerated value.</td>
+<td><code>pref_min</code>, <code>opt_min</code>, <code>opt_max</code>, <code>pref_max</code></td>
+<td>Zero suitability outside <code>pref_min</code>–<code>pref_max</code> and full suitability inside <code>opt_min</code>–<code>opt_max</code>, linear in between. Leave all four blank to ignore the row</td>
 </tr>
 </tbody>
 </table>
+<p>Available variable names depend on the environment source:</p>
+<ul>
+<li><strong>Legacy <code>environment.nc</code>:</strong> any 2D or 3D (lon, lat, month) variable in the file, such as <code>temp-surf</code>, <code>salinity</code> and <code>bathymetry</code>.</li>
+<li><strong>ASC forcing:</strong> the driver names in <code>environment.xml</code>, such as <code>tos</code>, <code>tob</code>, <code>sos</code> and <code>sob</code>, or their aliases (<code>temp-surf</code> → <code>tos</code>).</li>
+<li><strong>3D ocean forcing:</strong> every explicit 2D variable, every derived <code>&lt;var&gt;-surf</code> and <code>&lt;var&gt;-bottom</code> layer, and <code>bathymetry</code>. Aliases are accepted: <code>salinity</code> → <code>salt-surf</code>, <code>sst</code> → <code>temp-surf</code>, <code>tob</code> → <code>temp-bottom</code>, <code>btm_o2</code> → <code>o2-bottom</code>.</li>
+</ul>
+<hr>
+</section>
+<section id="reproduction-recruitment-and-resource-seasonality" class="level2">
+<h2 class="anchored" data-anchor-id="reproduction-recruitment-and-resource-seasonality">Reproduction, Recruitment and Resource Seasonality</h2>
+<ul>
+<li><strong><code>reproduction.csv</code>:</strong> <code>Species</code> plus 12 month columns (<code>Jan</code>… or <code>January</code>…) giving the fraction of reproductive energy spawned each month.</li>
+<li><strong><code>recruitment_env.csv</code></strong> (optional): <code>Species, T_opt, T_sd, sigma_R, dd_halfsat</code>. These set the thermal window for egg and larval survival, lognormal recruitment variability, and local density dependence (blank = automatic).</li>
+<li><strong><code>growth_seasonality.csv</code>:</strong> <code>Species</code> plus 12 full month names; multipliers of each resource group’s growth rate.</li>
+</ul>
 <hr>
 </section>
 <section id="fishery-regulations-fisheries.csv" class="level2">
 <h2 class="anchored" data-anchor-id="fishery-regulations-fisheries.csv">Fishery Regulations (<code>fisheries.csv</code>)</h2>
-<p>Defines fishing rules and quotas for the simulation.</p>
+<p>One row per fishery and species. A file containing only the header disables fishing.</p>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 20%">
-<col style="width: 79%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
@@ -481,82 +866,175 @@ ul.task-list li input[type="checkbox"] {
 <tbody>
 <tr class="odd">
 <td><code>FisheryName</code></td>
-<td>Name of the fishery.</td>
+<td>Fishery identifier (rows with the same name form one fleet)</td>
 </tr>
 <tr class="even">
-<td><code>Species</code></td>
-<td>Targeted species.</td>
+<td><code>Species</code>, <code>Role</code></td>
+<td>Species name and <code>target</code> or <code>bycatch</code></td>
 </tr>
 <tr class="odd">
-<td><code>Role</code></td>
-<td>Role of species (<code>target</code> or <code>bycatch</code>).</td>
+<td><code>SelectivityType</code></td>
+<td><code>logistic</code> (default), <code>knife_edge</code> or <code>dome_shaped</code></td>
 </tr>
 <tr class="even">
+<td><code>L50</code>, <code>Slope</code>, <code>L50_2</code>, <code>Slope_2</code></td>
+<td>Selectivity parameters (mm)</td>
+</tr>
+<tr class="odd">
 <td><code>Quota</code></td>
-<td>Total allowable catch (tonnes).</td>
-</tr>
-<tr class="odd">
-<td><code>StartDay</code>, <code>EndDay</code></td>
-<td>Fishing season boundaries.</td>
+<td>Annual quota (t)</td>
 </tr>
 <tr class="even">
-<td><code>L50</code>, <code>Slope</code></td>
-<td>Gear selectivity parameters.</td>
+<td><code>StartDay</code>, <code>EndDay</code></td>
+<td>Open season (day of year)</td>
 </tr>
 <tr class="odd">
-<td>…</td>
-<td>(Additional columns for area, size limits, etc.)</td>
+<td><code>XMin</code>, <code>XMax</code>, <code>YMin</code>, <code>YMax</code>, <code>ZMin</code>, <code>ZMax</code></td>
+<td>Fishing area (degrees) and depth range (m)</td>
+</tr>
+<tr class="even">
+<td><code>SlotMin</code>, <code>SlotMax</code></td>
+<td>Retained size slot (mm)</td>
+</tr>
+<tr class="odd">
+<td><code>BagLimit</code>, <code>NVessel</code></td>
+<td>Per-vessel daily bag and number of vessels</td>
+</tr>
+<tr class="even">
+<td><code>QuotaMode</code>, <code>HarvestRate</code>, <code>QuotaMin</code>, <code>QuotaMax</code>, <code>Blim</code>, <code>Bthr</code>, <code>Bref</code></td>
+<td>Optional biomass-linked quota rule (<code>rate</code>) with a hockey-stick harvest control rule</td>
 </tr>
 </tbody>
 </table>
 <hr>
 </section>
-<section id="environmental-data-environment.nc" class="level2">
-<h2 class="anchored" data-anchor-id="environmental-data-environment.nc">Environmental Data (<code>environment.nc</code>)</h2>
-<p>A NetCDF file containing spatial and temporal environmental variables for the model domain. It supports flexible dimensions and variable types.</p>
+<section id="environment-sources" class="level2">
+<h2 class="anchored" data-anchor-id="environment-sources">Environment Sources</h2>
+<section id="legacy-monthly-netcdf-environment" class="level3">
+<h3 class="anchored" data-anchor-id="legacy-monthly-netcdf-environment">Legacy monthly NetCDF (<code>environment</code>)</h3>
+<p>A file with <code>lon</code>, <code>lat</code>, <code>depth</code> and <code>time</code> (12 months). It contains a 4D <code>temp</code> (lon, lat, depth, month), a 3D <code>temp-surf</code>, any other 2D or 3D variables, and a static <code>bathymetry</code> (positive depth). Missing values are allowed. Temperature depth levels are interpolated to the top of each model layer, so <code>depthres</code> does not need to match the file.</p>
+</section>
+<section id="time-varying-asc-rasters-env_xml-env_dir" class="level3">
+<h3 class="anchored" data-anchor-id="time-varying-asc-rasters-env_xml-env_dir">Time-varying ASC rasters (<code>env_xml</code>, <code>env_dir</code>)</h3>
+<p>Monthly ESRI <code>.asc</code> files described by an XML file (see <code>examples/Mackerel/environment.xml</code>). If <code>env_dir</code> does not exist and an <code>environment</code> row is present, the NetCDF is used instead.</p>
+</section>
+<section id="d-ocean-forcing-ocean_forcing" class="level3">
+<h3 class="anchored" data-anchor-id="d-ocean-forcing-ocean_forcing">3D ocean forcing (<code>ocean_forcing</code>)</h3>
+<p>A mapping CSV links model variable names to NetCDF variables:</p>
+<pre class="text"><code>variable,file,nc_var,type,scale,offset
+temp,ocean_forcing_2019.nc,thetao,3d,1,0
+u,ocean_forcing_2019.nc,uo,3d,1,0
+v,ocean_forcing_2019.nc,vo,3d,1,0
+o2-bottom,ocean_forcing_2019.nc,btm_o2,2d,1,0
+bathymetry,ocean_forcing_2019.nc,deptho,static,1,0</code></pre>
+<ul>
+<li><code>file</code> may be a glob (<code>hycom/hycom_*.nc</code>) for a multi-file time series.</li>
+<li><code>type</code> is optional and is inferred from the variable’s dimensions if blank.</li>
+<li><code>scale</code> and <code>offset</code> convert units.</li>
+<li>Recognized names include <code>temp</code>, <code>salt</code>, <code>u</code>, <code>v</code>, <code>w</code>, <code>o2</code>, <code>npp</code> and <code>chl</code>; any other name is passed through as a habitat layer.</li>
+</ul>
+<p><code>fetch_ocean_data</code> writes these files for you. See <a href="./components/ocean_forcing.html">Ocean Forcing</a> and <a href="./components/data_fetch.html">Data Downloads</a>.</p>
+<hr>
+</section>
+</section>
+<section id="benthic-habitat-inputs" class="level2">
+<h2 class="anchored" data-anchor-id="benthic-habitat-inputs">Benthic Habitat Inputs</h2>
+<section id="habitat-rasters-benthic_raster" class="level3">
+<h3 class="anchored" data-anchor-id="habitat-rasters-benthic_raster">Habitat rasters (<code>benthic_raster</code>)</h3>
+<p>A NetCDF file with one 2D (lon, lat[, time]) variable per habitat type. Values are the fraction of each cell covered (0–1, or 0–100 %), on any regular or curvilinear lon/lat grid. Variables named <code>*_uncertainty</code>, or with the attribute <code>habitat_layer = 0</code>, are ignored. <code>fetch_dbseabed</code> builds <code>gravel</code>, <code>sand</code>, <code>mud</code> and <code>hard_bottom</code> layers from dbSEABED.</p>
+</section>
+<section id="point-features-structures" class="level3">
+<h3 class="anchored" data-anchor-id="point-features-structures">Point features (<code>structures</code>)</h3>
 <table class="caption-top table">
 <colgroup>
-<col style="width: 19%">
-<col style="width: 16%">
-<col style="width: 64%">
+<col style="width: 50%">
+<col style="width: 50%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Variable</th>
-<th>Dimensions</th>
+<th>Column</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>temp</code></td>
-<td>4D</td>
-<td>Full water column temperature grid.</td>
+<td><code>id</code>, <code>type</code></td>
+<td>Identifier and habitat type (e.g.&nbsp;<code>platform</code>, <code>artificial_reef</code>, <code>shipwreck</code>)</td>
 </tr>
 <tr class="even">
-<td><code>temp-surf</code></td>
-<td>3D</td>
-<td>Sea surface temperature.</td>
+<td><code>lon</code>, <code>lat</code></td>
+<td>Location</td>
 </tr>
 <tr class="odd">
-<td><code>salinity</code></td>
-<td>3D or 4D</td>
-<td>Salinity values.</td>
+<td><code>height_m</code>, <code>influence_radius_m</code>, <code>complexity</code></td>
+<td>Vertical relief, radius of the area occupied by associated fish, and relative habitat value</td>
 </tr>
 <tr class="even">
-<td><code>chl</code></td>
-<td>3D</td>
-<td>Surface chlorophyll concentration.</td>
+<td><code>install_date</code>, <code>removal_date</code></td>
+<td><code>yyyy-mm-dd</code>; blank = always present or never removed</td>
 </tr>
 <tr class="odd">
-<td><code>bathymetry</code></td>
-<td>2D</td>
-<td>Seafloor depth.</td>
+<td><code>fate</code>, <code>reef_type</code>, <code>reef_height_m</code></td>
+<td>After removal: <code>removed</code>, or <code>reefed</code> (Rigs-to-Reefs: becomes <code>reef_type</code> with the given height)</td>
+</tr>
+</tbody>
+</table>
+<p><code>import_boem_platforms</code> converts a BOEM platform export into this format.</p>
+</section>
+<section id="species-links-benthic_pref" class="level3">
+<h3 class="anchored" data-anchor-id="species-links-benthic_pref">Species links (<code>benthic_pref</code>)</h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>species</code>, <code>structure_type</code></td>
+<td>Agent species or resource group, and a raster or point habitat type</td>
+</tr>
+<tr class="even">
+<td><code>attraction</code></td>
+<td>Density on this habitat relative to the baseline bottom (0 = no preference, negative = avoidance)</td>
+</tr>
+<tr class="odd">
+<td><code>fidelity</code></td>
+<td>Daily probability that an associated agent stays</td>
+</tr>
+<tr class="even">
+<td><code>refuge</code></td>
+<td>Proportional reduction in predation vulnerability while associated</td>
+</tr>
+<tr class="odd">
+<td><code>height_band_m</code></td>
+<td>Association only within this height above the sea floor</td>
+</tr>
+<tr class="even">
+<td><code>min_length</code>, <code>max_length</code></td>
+<td>Size window (mm) for the row (ontogenetic habitat shifts)</td>
+</tr>
+<tr class="odd">
+<td><code>prey_boost</code></td>
+<td>Resource rows: multiplier on carrying capacity per unit habitat cover</td>
 </tr>
 </tbody>
 </table>
 <hr>
-<p>These input files form the backbone of your <code>SwimmingIndividuals.jl</code> simulation and allow extensive flexibility in configuring species traits, environmental drivers, and human impacts.</p>
+</section>
+</section>
+<section id="data-download-configurations" class="level2">
+<h2 class="anchored" data-anchor-id="data-download-configurations">Data Download Configurations</h2>
+<ul>
+<li><strong><code>ocean_fetch*.csv</code></strong> (<code>key,value</code>) for <code>fetch_ocean_data</code>: <code>source</code> (<code>cefi</code>, <code>hycom</code>, <code>glorys</code>, <code>opendap</code>), bounding box, <code>depth_max</code>, dates, <code>variables</code>, <code>output</code> and <code>forcing_csv</code>.</li>
+<li><strong><code>seabed_fetch.csv</code></strong> for <code>fetch_dbseabed</code>: <code>region</code>, <code>base_url</code>, <code>cache_dir</code>, <code>grid</code>, <code>output</code>, <code>keep_layers</code>, <code>rock_type</code> and <code>min_cover</code>.</li>
+</ul>
+<p>See <a href="./components/data_fetch.html">Data Downloads</a> for every key.</p>
 
 
 </section>
@@ -614,13 +1092,14 @@ ul.task-list li input[type="checkbox"] {
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
@@ -636,11 +1115,30 @@ ul.task-list li input[type="checkbox"] {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
         var filterRegex = new RegExp("https:\/\/mattwoodstock\.github\.io\/SwimmingIndividuals\.jl");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -654,10 +1152,72 @@ ul.task-list li input[type="checkbox"] {
             if (link.getAttribute("rel") === null) {
               link.setAttribute("rel", "noopener");
             }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
             // default icon
             link.classList.add("external");
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -671,6 +1231,7 @@ ul.task-list li input[type="checkbox"] {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -833,44 +1394,54 @@ ul.task-list li input[type="checkbox"] {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -969,11 +1540,14 @@ ul.task-list li input[type="checkbox"] {
     }
   });
   </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>© 2025 Matthew S. Woodstock et al.</p>
+<p>© 2025–2026 Matthew S. Woodstock et al.</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;

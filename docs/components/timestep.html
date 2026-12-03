@@ -2,17 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.32">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>timestep – SwimmingIndividuals.jl</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -32,14 +38,15 @@ ul.task-list li input[type="checkbox"] {
 <meta name="quarto:offset" content="../">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-7016574eaf5912ada4bf01e17e700265.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-271d439915ff8213ba6643907c845fdc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -71,19 +78,18 @@ ul.task-list li input[type="checkbox"] {
 
 </head>
 
-<body class="nav-sidebar docked nav-fixed quarto-light">
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../index.html">
     <span class="navbar-title">SwimmingIndividuals.jl</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -97,15 +103,16 @@ ul.task-list li input[type="checkbox"] {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/timestep.html">The Simulation Timestep</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/timestep.html">The Simulation Timestep</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
@@ -116,7 +123,7 @@ ul.task-list li input[type="checkbox"] {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
         <div class="mt-2 flex-shrink-0 align-items-center">
         <div class="sidebar-search">
         <div id="quarto-search" class="" title="Search"></div>
@@ -150,17 +157,38 @@ ul.task-list li input[type="checkbox"] {
 </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
- <span class="menu-text">Model Components</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Model Components</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../components/environment.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Environmental Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/ocean_forcing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3D Ocean Forcing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/data_fetch.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Downloads</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/benthic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Benthic Habitat &amp; Structure</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/advection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Advection by Currents</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -220,7 +248,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../components/utilities.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Model Utilities &amp; Helpers</span></a>
+ <span class="menu-text">Utilities</span></a>
   </div>
 </li>
       </ul>
@@ -231,151 +259,51 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-simulation-timestep" id="toc-the-simulation-timestep" class="nav-link active" data-scroll-target="#the-simulation-timestep">The Simulation Timestep</a>
-  <ul class="collapse">
-  <li><a href="#overview-of-timestep" id="toc-overview-of-timestep" class="nav-link" data-scroll-target="#overview-of-timestep">Overview of <code>TimeStep!</code></a></li>
-  <li><a href="#full-code-example" id="toc-full-code-example" class="nav-link" data-scroll-target="#full-code-example">Full Code Example</a></li>
-  </ul></li>
+  <li><a href="#the-simulation-timestep" id="toc-the-simulation-timestep" class="nav-link active" data-scroll-target="#the-simulation-timestep">The Simulation Timestep</a></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/timestep.html">The Simulation Timestep</a></li></ol></nav></header>
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/timestep.html">The Simulation Timestep</a></li></ol></nav></header>
 
 
 
 
 <section id="the-simulation-timestep" class="level2">
 <h2 class="anchored" data-anchor-id="the-simulation-timestep">The Simulation Timestep</h2>
-<p>The <code>timestep.jl</code> file contains the <code>TimeStep!</code> function, which is the heart of the simulation’s engine. This function is called once for every timestep and is responsible for orchestrating the entire sequence of events, from updating the environment to executing agent behaviors and saving the results.</p>
-<section id="overview-of-timestep" class="level3">
-<h3 class="anchored" data-anchor-id="overview-of-timestep">Overview of <code>TimeStep!</code></h3>
-<p>The function acts as a master conductor, ensuring that all sub-models are called in the correct logical order. At each step, it performs the following key tasks:</p>
+<p><code>TimeStep!(sim)</code> advances the model one step of <code>model_dt</code> minutes:</p>
 <ol type="1">
-<li><strong>Advance Time:</strong> It increments the model’s internal clock and calculates the current month and day of the year.</li>
-<li><strong>Update Environment:</strong> It checks if a new month has begun. If so, it calls <code>move_resources!</code> to redistribute the resource grids according to the new month’s habitat capacity. It also handles annual resets for fishery quotas.</li>
-<li><strong>Process Focal Species:</strong> It loops through each focal species and, for every living agent, executes the core sub-models in sequence:
+<li><strong>Clock.</strong> Advance time of day and the calendar (start date set by <code>start_year</code>, <code>start_month</code> and <code>start_day</code>; spin-up counts back from it).</li>
+<li><strong>Environment.</strong>
 <ul>
-<li><code>behavior()</code>: Determines the agent’s actions for the timestep.</li>
-<li><code>individual_temp!</code>: Allows the agent to sense its local temperature.</li>
-<li><code>energy!</code>: Calculates the agent’s full bioenergetics budget.</li>
-<li><code>fishing!</code>: Applies mortality from any active fisheries.</li>
-<li>The agent’s age is then incremented.</li>
+<li>3D ocean forcing: <code>update_ocean_forcing!</code> refreshes T, S, O₂ and currents, and the habitat capacity when the forcing record changes.</li>
+<li>Benthic habitat: <code>update_benthic!</code> applies installations, removals and Rigs-to-Reefs conversions.</li>
+<li>On a new month: <code>move_resources!</code>, and ASC forcing refresh (<code>update_environment_from_asc!</code>).</li>
+<li>At dawn and dusk: resource vertical migration.</li>
 </ul></li>
-<li><strong>Process Resources:</strong> It calls the functions that apply background predation, logistic growth, and natural mortality to the resource grids.</li>
-<li><strong>Save Outputs:</strong> It checks if the current timestep is a designated output step and, if so, calls the <code>timestep_results</code> and <code>fishery_results</code> functions to save the model state.</li>
-<li><strong>Reset Accumulators:</strong> It resets any per-timestep variables (like <code>ration</code> and <code>active</code> time) to zero in preparation for the next step.</li>
+<li><strong>Physics and habitat for all agents</strong> (including larvae): <code>benthic_affiliation!</code> (association, refuge, site-fidelity flags), then <code>advect!</code> (Reynolds-weighted drift).</li>
+<li><strong>Spatial index</strong> for prey search (<code>build_spatial_index!</code>).</li>
+<li><strong>Annual and daily resets</strong> (fishery quotas and catch, dynamic quotas, birth counters).</li>
+<li><strong>Per species, for agents past their larval stage:</strong>
+<ul>
+<li><code>behavior</code>: migration and dives, foraging, movement;</li>
+<li><code>individual_temp!</code>, then <code>energy!</code>: bioenergetics, growth, maturation, reproduction and recruitment;</li>
+<li><code>fishing!</code>;</li>
+<li><code>natural_mortality!</code>;</li>
+<li>agent merging every <code>merge_every</code> steps;</li>
+<li>then age is incremented for all agents.</li>
+</ul></li>
+<li><strong>Resources:</strong> diffuse predation on agents (scaled by refuge), resource mortality, and logistic growth (scaled by NPP where available).</li>
+<li><strong>Outputs</strong> every <code>output_dt</code> minutes after spin-up; checkpoints every <code>checkpoint_every</code> steps.</li>
+<li><strong>Reset</strong> per-step accumulators (rations, active time).</li>
 </ol>
-</section>
-<section id="full-code-example" class="level3">
-<h3 class="anchored" data-anchor-id="full-code-example">Full Code Example</h3>
-<p>```julia function TimeStep!(sim::MarineSimulation) # Get references to the main components of the simulation model = sim.model envi = model.environment fisheries = model.fishing outputs = sim.outputs species::Int64 = model.n_species arch = model.arch</p>
-<pre><code># Advance the model's internal clock
-model.iteration += 1
-model.t = (model.t + sim.ΔT) % 1440 # Time of day in minutes, resets at midnight
-
-# --- Update Date and Season ---
-# Calculate the current calendar day and month from the iteration number
-origin = DateTime(2025, 1, 1, 0, 0)
-elapsed_minutes = (model.iteration - 1) * sim.ΔT
-current_datetime = origin + Minute(round(Int, elapsed_minutes))
-current_date = Date(current_datetime)
-month_index = month(current_date)
-day_index = dayofyear(current_date)
-
-# If the month has changed, redistribute the resource grids
-if month_index != envi.ts
-    move_resources!(model, month_index)
-end
-
-# At the start of a new year, reset fishery quotas
-if day_index == 1
-    (fishery -&gt; (fishery.cumulative_catch = 0; fishery.cumulative_inds = 0)).(fisheries)
-end
-
-# Update the environment's current month
-envi.ts = month_index
-
-# Print the current date to the console for user feedback
-print(current_date)
-print(": ")
-
-# --- Main Agent Processing Loop ---
-# This loop iterates over each focal species defined in the model
-for spec in 1:species
-    species_data = model.individuals.animals[spec].data
-    species_chars = model.individuals.animals[spec].p
-
-    # Find all living agents for the current species
-    # This requires a copy from GPU to CPU to use `findall`
-    cpu_alive = Array(species_data.alive)
-    living::Vector{Int64} = findall(x -&gt; x == 1, cpu_alive)
-    
-    if !isempty(living)
-        # --- Calculate and print population summary statistics ---
-        model.abund[spec] = sum(Array(species_data.abundance[living]))
-        model.bioms[spec] = sum(Array(species_data.biomass_school[living]))
-        print(length(living))
-        print("  Abundance: ")
-        print(model.abund[spec])
-        print("  Mean Length: ")
-        println(mean(Array(species_data.length[living])))
-
-        # --- Execute Agent Sub-models ---
-        print("behave | ")
-        behavior(model, spec, living, outputs)
-
-        ind_temp = individual_temp!(model, spec)
-
-        print("energy | ")
-        energy!(model, spec, ind_temp, living)
-
-        print("fish | ")
-        if (model.iteration &gt; model.spinup)
-            fishing!(model, spec, day_index, outputs)
-        end
-    end
-    
-    # Age all individuals of the species by one timestep
-    species_data.age .+= (model.dt / 1440)
-end
-
-print("resources | ")
-# --- Update Resource Grids ---
-resource_predation!(model, outputs)
-resource_growth!(model)
-resource_mortality!(model)
-
-println("results | ")
-
-# --- Save Model Output ---
-# Check if the current timestep is an output step
-if (model.t % model.output_dt == 0)
-    timestep_results(sim)
-    if (model.iteration &gt; model.spinup)
-        fishery_results(sim)
-    end
-end
-
-# --- Reset Per-Timestep Accumulators ---
-# Reset variables like ration and active time to zero for all agents
-for spec in 1:species
-    model.individuals.animals[spec].data.ration .= 0.0
-    model.individuals.animals[spec].data.active .= 0.0
-end
-
-# Annual reset for fisheries
-if day_index == 365
-    (fishery -&gt; (fishery.cumulative_catch = 0; fishery.cumulative_inds = 0)).(fisheries)
-end</code></pre>
-<p>end</p>
+<p>Source: <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/timestep.jl"><code>src/timestep.jl</code></a></p>
 
 
-</section>
 </section>
 
 </main> <!-- /main -->
@@ -430,13 +358,14 @@ end</code></pre>
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
@@ -452,11 +381,30 @@ end</code></pre>
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
         var filterRegex = new RegExp("https:\/\/mattwoodstock\.github\.io\/SwimmingIndividuals\.jl");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -470,10 +418,72 @@ end</code></pre>
             if (link.getAttribute("rel") === null) {
               link.setAttribute("rel", "noopener");
             }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
             // default icon
             link.classList.add("external");
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -487,6 +497,7 @@ end</code></pre>
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -649,44 +660,54 @@ end</code></pre>
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -785,11 +806,14 @@ end</code></pre>
     }
   });
   </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>© 2025 Matthew S. Woodstock et al.</p>
+<p>© 2025–2026 Matthew S. Woodstock et al.</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;

@@ -2,58 +2,29 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.32">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>behavior – SwimmingIndividuals.jl</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -67,14 +38,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="quarto:offset" content="../">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-7016574eaf5912ada4bf01e17e700265.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-271d439915ff8213ba6643907c845fdc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -106,19 +78,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </head>
 
-<body class="nav-sidebar docked nav-fixed quarto-light">
+<body class="nav-sidebar docked nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../index.html">
     <span class="navbar-title">SwimmingIndividuals.jl</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -132,15 +103,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/behavior.html">Behavioral Commands</a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/behavior.html">Behavioral Commands</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
@@ -151,7 +123,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Section">
         <div class="mt-2 flex-shrink-0 align-items-center">
         <div class="sidebar-search">
         <div id="quarto-search" class="" title="Search"></div>
@@ -185,17 +157,38 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
- <span class="menu-text">Model Components</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Model Components</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../components/environment.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Environmental Factors</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/ocean_forcing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3D Ocean Forcing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/data_fetch.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Downloads</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/benthic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Benthic Habitat &amp; Structure</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../components/advection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Advection by Currents</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -255,7 +248,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../components/utilities.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">Model Utilities &amp; Helpers</span></a>
+ <span class="menu-text">Utilities</span></a>
   </div>
 </li>
       </ul>
@@ -266,226 +259,82 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
   <li><a href="#behavioral-commands" id="toc-behavioral-commands" class="nav-link active" data-scroll-target="#behavioral-commands">Behavioral Commands</a>
   <ul class="collapse">
-  <li><a href="#visual-range-calculation" id="toc-visual-range-calculation" class="nav-link" data-scroll-target="#visual-range-calculation">1. Visual Range Calculation</a></li>
-  <li><a href="#core-behavioral-functions" id="toc-core-behavioral-functions" class="nav-link" data-scroll-target="#core-behavioral-functions">2. Core Behavioral Functions</a></li>
-  <li><a href="#initialization-helpers" id="toc-initialization-helpers" class="nav-link" data-scroll-target="#initialization-helpers">3. Initialization Helpers</a></li>
+  <li><a href="#visual-range-update_visual_rangemodel-sp" id="toc-visual-range-update_visual_rangemodel-sp" class="nav-link" data-scroll-target="#visual-range-update_visual_rangemodel-sp">1. Visual Range: <code>update_visual_range!(model, sp)</code></a></li>
+  <li><a href="#behavior-dispatch-behaviormodel-sp-ind-outputs" id="toc-behavior-dispatch-behaviormodel-sp-ind-outputs" class="nav-link" data-scroll-target="#behavior-dispatch-behaviormodel-sp-ind-outputs">2. Behavior Dispatch: <code>behavior(model, sp, ind, outputs)</code></a></li>
+  <li><a href="#decision-and-foraging-decisionmodel-sp-ind-outputs-allow_move-time_frac" id="toc-decision-and-foraging-decisionmodel-sp-ind-outputs-allow_move-time_frac" class="nav-link" data-scroll-target="#decision-and-foraging-decisionmodel-sp-ind-outputs-allow_move-time_frac">3. Decision and Foraging: <code>decision(model, sp, ind, outputs; allow_move, time_frac)</code></a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/behavior.html">Behavioral Commands</a></li></ol></nav></header>
+<main class="content" id="quarto-document-content" tabindex="-1"><header id="title-block-header" class="quarto-title-block"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../components/environment.html">Model Components</a></li><li class="breadcrumb-item"><a href="../components/behavior.html">Behavioral Commands</a></li></ol></nav></header>
 
 
 
 
 <section id="behavioral-commands" class="level2">
 <h2 class="anchored" data-anchor-id="behavioral-commands">Behavioral Commands</h2>
-<p>The <code>behavior.jl</code> file is the “brain” of the agents. It contains the functions that govern how agents perceive their environment and how they make decisions. This module is called for every living agent at each timestep and is the entry point for all subsequent actions like predation and movement.</p>
-<section id="visual-range-calculation" class="level3">
-<h3 class="anchored" data-anchor-id="visual-range-calculation">1. Visual Range Calculation</h3>
-<p>An agent’s ability to see prey is not a fixed radius but is mechanistically determined by the physics of light in water. This system calculates the visual range for each agent in parallel on the GPU.</p>
-<section id="update_visual_rangemodel-sp" class="level4">
-<h4 class="anchored" data-anchor-id="update_visual_rangemodel-sp"><code>update_visual_range!(model, sp)</code></h4>
-<p>This is the launcher function that orchestrates the visual range calculation. It first determines the current surface light intensity using the <code>ipar_curve</code> helper function. It then prepares the necessary agent and trait data and calls the <code>visual_range_kernel!</code> to perform the calculation for all agents of a given species.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># GPU-Compliant Visual Range Calculation</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Kernel to calculate the visual range for prey for each agent in parallel.</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="pp">@kernel</span> <span class="kw">function</span> <span class="fu">visual_range_kernel!</span>(vis_out, length, depth, min_prey, max_prey, surface_irradiance)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    ind <span class="op">=</span> <span class="pp">@index</span>(Global)</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Constants for light attenuation and visual acuity</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    pred_contrast <span class="op">=</span> <span class="fl">0.3</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    salt <span class="op">=</span> <span class="fl">30.0</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    attenuation_coefficient <span class="op">=</span> <span class="fl">0.64</span> <span class="op">-</span> <span class="fl">0.016</span> <span class="op">*</span> salt</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Agent-specific properties</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    ind_length_m <span class="op">=</span> length[ind] <span class="op">/</span> <span class="fl">1000.0</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    rmax <span class="op">=</span> ind_length_m <span class="op">*</span> <span class="fl">30.0</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Simplified image size calculation for kernel</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    pred_image <span class="op">=</span> <span class="fl">0.75</span> <span class="op">*</span> (ind_length_m <span class="op">/</span> <span class="fl">0.01</span>) <span class="op">*</span> (ind_length_m <span class="op">/</span> <span class="fl">4.0</span>)</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    eye_sensitivity <span class="op">=</span> (rmax<span class="op">^</span><span class="fl">2</span>) <span class="op">/</span> (pred_image <span class="op">*</span> pred_contrast)</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Calculate light intensity at the agent's current depth</span></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    I_z <span class="op">=</span> surface_irradiance <span class="op">*</span> <span class="fu">exp</span>(<span class="op">-</span>attenuation_coefficient <span class="op">*</span> depth[ind])</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    prey_size_factor <span class="op">=</span> (min_prey <span class="op">+</span> max_prey) <span class="op">/</span> <span class="fl">2.0</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Final visual range calculation based on light, eye sensitivity, and prey size</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    r_sq <span class="op">=</span> (I_z <span class="op">*</span> ind_length_m<span class="op">^</span><span class="fl">2</span>) <span class="op">/</span> (pred_contrast <span class="op">*</span> eye_sensitivity <span class="op">*</span> prey_size_factor)</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> r_sq <span class="op">&gt;</span> <span class="fl">0</span> ? <span class="fu">sqrt</span>(r_sq) <span class="op">:</span> <span class="fl">0.0</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="pp">@inbounds</span> vis_out[ind] <span class="op">=</span> <span class="fu">clamp</span>(r, <span class="fl">0.0</span>, rmax)</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Launcher for the visual range kernel.</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">update_visual_range!</span>(model<span class="op">::</span><span class="dt">MarineModel</span>, sp<span class="op">::</span><span class="dt">Int</span>)</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    arch <span class="op">=</span> model.arch</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> model.individuals.animals[sp].data</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    p <span class="op">=</span> model.individuals.animals[sp].p</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    surface_irradiance <span class="op">=</span> <span class="fu">ipar_curve</span>(model.t)</span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    kernel! <span class="op">=</span> <span class="fu">visual_range_kernel!</span>(<span class="fu">device</span>(arch), <span class="fl">256</span>, (<span class="fu">length</span>(data.x),))</span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">kernel!</span>(</span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        data.vis_prey, data.length, data.z,</span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>        p.Min_Prey[<span class="fl">2</span>][sp], p.Max_Prey[<span class="fl">2</span>][sp],</span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>        surface_irradiance</span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    KernelAbstractions.<span class="fu">synchronize</span>(<span class="fu">device</span>(arch))</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p><code>behavior.jl</code> decides what each agent does during a step.</p>
+<section id="visual-range-update_visual_rangemodel-sp" class="level3">
+<h3 class="anchored" data-anchor-id="visual-range-update_visual_rangemodel-sp">1. Visual Range: <code>update_visual_range!(model, sp)</code></h3>
+<p>A kernel computes each agent’s prey-detection distance from its length, the size of the smallest acceptable prey, and light at its depth (surface irradiance attenuated with depth). Because it uses the agent’s current depth, perception changes as animals migrate.</p>
 </section>
+<section id="behavior-dispatch-behaviormodel-sp-ind-outputs" class="level3">
+<h3 class="anchored" data-anchor-id="behavior-dispatch-behaviormodel-sp-ind-outputs">2. Behavior Dispatch: <code>behavior(model, sp, ind, outputs)</code></h3>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><code>Type</code></th>
+<th>Movement</th>
+<th>Foraging</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>non_mig</code> (also demersal or reef species)</td>
+<td>Habitat-seeking horizontal movement</td>
+<td>Every step</td>
+</tr>
+<tr class="even">
+<td><code>dvm_strong</code> / <code>dvm_weak</code></td>
+<td><code>dvm_action!</code>: daily migration between day and night depths (weak migrators ascend only when hungry)</td>
+<td>Resting agents forage and move. Agents in transit forage if <code>Forage_In_Transit</code> = 1</td>
+</tr>
+<tr class="odd">
+<td><code>pelagic_diver</code></td>
+<td><code>dive_action!</code>: surface → descend → bottom phase → ascend</td>
+<td>At the surface (and move), in the bottom phase, and in transit if <code>Forage_In_Transit</code> = 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Perception during migration and dives</strong> (per species in <code>traits.csv</code>; all disabled for every species by <code>migration_perception = 0</code> in <code>params.csv</code>):</p>
+<ul>
+<li><code>Forage_In_Transit</code> (default 1): migrating or diving agents search for prey within their visual range at their current depth, with <code>Transit_Forage_Frac</code> of the step’s time. They make no horizontal habitat move that step.</li>
+<li><code>Env_Limited_Migration</code>: migrations stop at the sea floor and at layers outside <code>Temp_Min</code>–<code>Temp_Max</code> or below <code>O2_Min</code>.</li>
+<li><code>Prey_Tracking</code>: target depths move to the most prey-rich layer within ± <code>Prey_Tracking_Window_m</code>.</li>
+</ul>
 </section>
-<section id="core-behavioral-functions" class="level3">
-<h3 class="anchored" data-anchor-id="core-behavioral-functions">2. Core Behavioral Functions</h3>
-<p>These functions represent the high-level decision-making process for the agents.</p>
-<section id="behaviormodel-sp-ind-outputs" class="level4">
-<h4 class="anchored" data-anchor-id="behaviormodel-sp-ind-outputs">behavior(model, sp, ind, outputs)</h4>
-<p>This is the main behavioral dispatcher. It first calls update_visual_range! for the current species. It then checks the species’ behavioral archetype (e.g., “dvm_strong”, “pelagic_diver”) and routes the agents to the appropriate specialized movement function (dvm_action! or dive_action!). Crucially, it then calls the decision function for any agents that are not currently engaged in a specialized, overriding behavior (like migrating).</p>
-</section>
-<section id="decisionmodel-sp-ind-outputs" class="level4">
-<h4 class="anchored" data-anchor-id="decisionmodel-sp-ind-outputs">decision(model, sp, ind, outputs)</h4>
-<p>This is the core foraging logic. For a given subset of agents, it calculates a “feed trigger” based on their gut fullness. It then uses a probabilistic check to determine which of these agents will attempt to forage during the current timestep. For those agents that decide to eat, it orchestrates the full predation sequence by calling calculate_distances_prey!, resolve_consumption!, and apply_consumption!. Finally, it calls movement_toward_habitat! for all agents in the subset, allowing them to use any time remaining in the timestep to move towards better habitat.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Core Behavioral Functions</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Main behavioral dispatcher.</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">behavior</span>(model<span class="op">::</span><span class="dt">MarineModel</span>, sp<span class="op">::</span><span class="dt">Int</span>, ind<span class="op">::</span><span class="dt">Vector{Int}</span>, outputs<span class="op">::</span><span class="dt">MarineOutputs</span>)</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    behave_type <span class="op">=</span> model.individuals.animals[sp].p.<span class="dt">Type</span>[<span class="fl">2</span>][sp]</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    sp_dat <span class="op">=</span> model.individuals.animals[sp].data</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Update visual range for all agents of this species first</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">update_visual_range!</span>(model, sp)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> behave_type <span class="op">==</span> <span class="st">"dvm_strong"</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="fu">dvm_action!</span>(model, sp) <span class="co"># This kernel runs on all agents</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Find which agents are NOT migrating to pass them to the decision function</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        mig_status_cpu <span class="op">=</span> <span class="fu">Array</span>(sp_dat.mig_status)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        not_migrating_indices <span class="op">=</span> <span class="fu">findall</span>(x <span class="op">-&gt;</span> x <span class="op">&lt;=</span> <span class="fl">0.0</span>, mig_status_cpu)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="co"># Intersect with the list of currently living agents</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        decision_inds <span class="op">=</span> <span class="fu">intersect</span>(ind, not_migrating_indices)</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> !<span class="fu">isempty</span>(decision_inds)</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>            <span class="fu">decision</span>(model, sp, decision_inds, outputs)</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">end</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elseif</span> behave_type <span class="op">==</span> <span class="st">"dvm_weak"</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        <span class="fu">dvm_action!</span>(model, sp)</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="fu">decision</span>(model, sp, ind, outputs)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elseif</span> behave_type <span class="op">==</span> <span class="st">"pelagic_diver"</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        <span class="fu">dive_action!</span>(model, sp)</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="fu">decision</span>(model, sp, ind, outputs)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">elseif</span> behave_type <span class="op">==</span> <span class="st">"non_mig"</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        <span class="fu">decision</span>(model, sp, ind, outputs)</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="cn">nothing</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="co"># Core decision-making function for foraging and movement.</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">decision</span>(model<span class="op">::</span><span class="dt">MarineModel</span>, sp<span class="op">::</span><span class="dt">Int</span>, ind<span class="op">::</span><span class="dt">Vector{Int64}</span>, outputs<span class="op">::</span><span class="dt">MarineOutputs</span>)</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>    sp_dat <span class="op">=</span> model.individuals.animals[sp].data</span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>    arch <span class="op">=</span> model.arch</span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create views to work with the subset of individuals</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>    gut_fullness_view <span class="op">=</span> <span class="pp">@view</span> sp_dat.gut_fullness[ind]</span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>    biomass_school_view <span class="op">=</span> <span class="pp">@view</span> sp_dat.biomass_school[ind]</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>    max_fullness <span class="op">=</span> <span class="fl">0.2</span> <span class="op">.*</span> biomass_school_view</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>    feed_trigger <span class="op">=</span> gut_fullness_view <span class="op">./</span> max_fullness</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Generate random numbers on the correct device</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>    <span class="kw">local</span> val1</span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> arch isa GPU</span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>        val1 <span class="op">=</span> CUDA.<span class="fu">rand</span>(<span class="dt">Float32</span>, <span class="fu">length</span>(ind))</span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>        val1 <span class="op">=</span> <span class="fu">rand</span>(<span class="dt">Float32</span>, <span class="fu">length</span>(ind))</span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create a boolean mask on the GPU, copy it to CPU, then findall</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    eat_mask_gpu <span class="op">=</span> (feed_trigger <span class="op">.&lt;=</span> val1)</span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>    eat_mask_cpu <span class="op">=</span> <span class="fu">Array</span>(eat_mask_gpu)</span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>    to_eat_indices <span class="op">=</span> <span class="fu">findall</span>(eat_mask_cpu)</span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>    eating <span class="op">=</span> ind[to_eat_indices]</span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Create the 'time' vector on the correct device</span></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>    time <span class="op">=</span> <span class="fu">array_type</span>(arch)(<span class="fu">zeros</span>(<span class="dt">Float32</span>, <span class="fu">length</span>(sp_dat.alive)))</span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    time <span class="op">.=</span> <span class="fu">Float32</span>(model.dt <span class="op">*</span> <span class="fl">60.0</span>)</span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> !<span class="fu">isempty</span>(eating)</span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>        <span class="co"># --- Predation Sequence ---</span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>        <span class="fu">print</span>(<span class="st">"find prey | "</span>)</span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>        <span class="fu">calculate_distances_prey!</span>(model, sp, eating)</span>
-<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        <span class="fu">resolve_consumption!</span>(model, sp, eating)</span>
-<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>        </span>
-<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>        <span class="fu">print</span>(<span class="st">"eat | "</span>)</span>
-<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>        <span class="fu">apply_consumption!</span>(model, sp, time,outputs)</span>
-<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>    <span class="cf">end</span></span>
-<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="st">"move | "</span>)</span>
-<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>    <span class="fu">movement_toward_habitat!</span>(model, sp, time)</span>
-<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>    </span>
-<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="cn">nothing</span></span>
-<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
-</section>
-</section>
-<section id="initialization-helpers" class="level3">
-<h3 class="anchored" data-anchor-id="initialization-helpers">3. Initialization Helpers</h3>
-<p>These are CPU-based versions of the visual range calculation that are used only once, during the model initialization, to set the starting visual range for newly created agents.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># CPU-based Initialization Functions (used only during setup)</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># ===================================================================</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">visual_range_preds_init</span>(length,depth,min_pred,max_pred,ind)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    pred_contrast <span class="op">=</span> <span class="fu">fill</span>(<span class="fl">0.3</span>,ind)</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    salt <span class="op">=</span> <span class="fu">fill</span>(<span class="fl">30</span>, ind)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    attenuation_coefficient <span class="op">=</span> <span class="fl">0.64</span> <span class="op">.-</span> <span class="fl">0.016</span> <span class="op">.*</span> salt</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    ind_length <span class="op">=</span> length <span class="op">./</span> <span class="fl">1000</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    pred_length <span class="op">=</span> ind_length <span class="op">./</span> <span class="fl">0.01</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    pred_width <span class="op">=</span> pred_length <span class="op">./</span> <span class="fl">4</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    pred_image <span class="op">=</span> <span class="fl">0.75</span> <span class="op">.*</span> pred_length <span class="op">.*</span> pred_width</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    rmax <span class="op">=</span> ind_length <span class="op">.*</span> <span class="fl">30</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    eye_sensitivity <span class="op">=</span> (rmax<span class="op">.^</span><span class="fl">2</span>) <span class="op">./</span> (pred_image <span class="op">.*</span> pred_contrast)</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    surface_irradiance <span class="op">=</span> <span class="fu">ipar_curve</span>(<span class="fl">0</span>)</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    I_z <span class="op">=</span> surface_irradiance <span class="op">.*</span> <span class="fu">exp</span>.(<span class="op">-</span>attenuation_coefficient <span class="op">.*</span> depth)</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    pred_size_factor <span class="op">=</span> <span class="fl">1</span><span class="fu">+</span>((min_pred<span class="op">+</span>max_pred)<span class="op">/</span><span class="fl">2</span>)</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> <span class="fu">max</span>.(<span class="fl">1</span>,ind_length <span class="op">.*</span> <span class="fu">sqrt</span>.(I_z <span class="op">./</span> (pred_contrast <span class="op">.*</span> eye_sensitivity <span class="op">.*</span> pred_size_factor)))</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> r</span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> <span class="fu">visual_range_preys_init</span>(length,depth,min_prey,max_prey,ind)</span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    pred_contrast <span class="op">=</span> <span class="fu">fill</span>(<span class="fl">0.3</span>,ind)</span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    salt <span class="op">=</span> <span class="fu">fill</span>(<span class="fl">30</span>, ind)</span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    attenuation_coefficient <span class="op">=</span> <span class="fl">0.64</span> <span class="op">.-</span> <span class="fl">0.016</span> <span class="op">.*</span> salt</span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    ind_length <span class="op">=</span> length <span class="op">./</span> <span class="fl">1000</span></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    pred_length <span class="op">=</span> ind_length <span class="op">./</span> <span class="fl">0.01</span></span>
-<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    pred_width <span class="op">=</span> pred_length <span class="op">./</span> <span class="fl">4</span></span>
-<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    pred_image <span class="op">=</span> <span class="fl">0.75</span> <span class="op">.*</span> pred_length <span class="op">.*</span> pred_width</span>
-<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    rmax <span class="op">=</span> ind_length <span class="op">.*</span> <span class="fl">30</span></span>
-<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>    eye_sensitivity <span class="op">=</span> (rmax<span class="op">.^</span><span class="fl">2</span>) <span class="op">./</span> (pred_image <span class="op">.*</span> pred_contrast)</span>
-<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>    surface_irradiance <span class="op">=</span> <span class="fu">ipar_curve</span>(<span class="fl">0</span>)</span>
-<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>    I_z <span class="op">=</span> surface_irradiance <span class="op">.*</span> <span class="fu">exp</span>.(<span class="op">-</span>attenuation_coefficient <span class="op">.*</span> depth)</span>
-<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>    prey_size_factor <span class="op">=</span> (min_prey<span class="op">+</span>max_prey)<span class="op">/</span><span class="fl">2</span></span>
-<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> <span class="fu">min</span>.(<span class="fl">1</span>,ind_length <span class="op">.*</span> <span class="fu">sqrt</span>.(I_z <span class="op">./</span> (pred_contrast <span class="op">.*</span> eye_sensitivity <span class="op">.*</span> prey_size_factor)))</span>
-<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> r</span>
-<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<section id="decision-and-foraging-decisionmodel-sp-ind-outputs-allow_move-time_frac" class="level3">
+<h3 class="anchored" data-anchor-id="decision-and-foraging-decisionmodel-sp-ind-outputs-allow_move-time_frac">3. Decision and Foraging: <code>decision(model, sp, ind, outputs; allow_move, time_frac)</code></h3>
+<p>Hungry agents (gut fullness below a random threshold) repeat a three-step foraging cycle up to <code>num_foraging_attempts</code> times while they have time and stomach space (<a href="../components/predation.html">Predation</a>):</p>
+<ol type="1">
+<li>find the best prey;</li>
+<li>resolve competition for the same prey;</li>
+<li>apply consumption.</li>
+</ol>
+<p>The remaining time is then used for habitat-seeking movement (<code>movement_toward_habitat!</code>), unless <code>allow_move = false</code>. When currents are applied, pre-recruit larvae drift instead of seeking habitat.</p>
+<p>Source: <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/behavior.jl"><code>src/behavior.jl</code></a></p>
 
 
 </section>
@@ -543,13 +392,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
@@ -565,11 +415,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
         var filterRegex = new RegExp("https:\/\/mattwoodstock\.github\.io\/SwimmingIndividuals\.jl");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -583,10 +452,72 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             if (link.getAttribute("rel") === null) {
               link.setAttribute("rel", "noopener");
             }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
             // default icon
             link.classList.add("external");
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -600,6 +531,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -762,44 +694,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -898,11 +840,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     }
   });
   </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>© 2025 Matthew S. Woodstock et al.</p>
+<p>© 2025–2026 Matthew S. Woodstock et al.</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;
