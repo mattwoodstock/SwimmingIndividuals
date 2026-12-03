@@ -226,7 +226,8 @@ function fishery_results(sim::MarineSimulation)
     !isdir(fish_dir) && mkpath(fish_dir)
 
     name, quotas, catches_t, catches_ind = [], [], [], []
-    effort, cpue, mean_len, bycatch_t, bycatch_n = [], [], [], [], []  
+    effort, cpue, mean_len, bycatch_t, bycatch_n = [], [], [], [], []
+    discard_t, discard_n = [], []
 
     for fishery in sim.model.fishing
         push!(name, fishery.name)
@@ -240,12 +241,15 @@ function fishery_results(sim::MarineSimulation)
         push!(mean_len, fishery.mean_length_catch)
         push!(bycatch_t, fishery.bycatch_tonnage)
         push!(bycatch_n, fishery.bycatch_inds)
+        push!(discard_t, fishery.discard_tonnage)
+        push!(discard_n, fishery.discard_inds)
     end
 
     df = DataFrame(
         Name=name, Quota=quotas, Tonnage=catches_t, Individuals=catches_ind,
         Effort_Days=effort, CPUE_T_per_Day=cpue, Mean_Length_mm=mean_len,
-        Bycatch_Tonnage=bycatch_t, Bycatch_Individuals=bycatch_n
+        Bycatch_Tonnage=bycatch_t, Bycatch_Individuals=bycatch_n,
+        DeadDiscard_Tonnage=discard_t, DeadDiscard_Individuals=discard_n
     )    # Use the constructed path for writing the CSV file
     csv_path = joinpath(fish_dir, "FisheryResults_$run-$ts.csv")
     CSV.write(csv_path, df)

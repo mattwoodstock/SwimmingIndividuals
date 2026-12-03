@@ -44,6 +44,7 @@ function TimeStep!(sim::MarineSimulation)
     previous_date = Date(previous_datetime)
     
     month_index = month(current_date)
+    CURRENT_DATE[] = current_date        # used by date-aware modules (fishery closures)
     day_index = dayofyear(current_date)
 
     # --- 2. Environmental Dynamics ---
@@ -109,6 +110,8 @@ function TimeStep!(sim::MarineSimulation)
             fishery.effort_days = 0.0
             fishery.bycatch_tonnage = 0.0
             fishery.bycatch_inds = 0
+            fishery.discard_tonnage = 0.0
+            fishery.discard_inds = 0
         end
         # Biomass-linked quotas: recompute the new year's allowable catch from the
         # current target-species biomass (fixed-quota fisheries are unchanged).

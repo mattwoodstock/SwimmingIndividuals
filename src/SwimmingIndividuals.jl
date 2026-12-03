@@ -67,6 +67,7 @@ include("behavior.jl")    # Perception and decision-making logic
 include("movement.jl")    # Pathfinding and vertical migration
 include("predation.jl")   # Foraging and consumption resolution
 include("mortality.jl")   # Survival and dead agent management
+include("fishery_zones.jl") # Zone masks and time-varying spatial closures
 include("fisheries.jl")   # Fleet dynamics and harvest logic
 include("energy.jl")      # Metabolic costs and growth partitioning
 include("timestep.jl")    # Timestep orchestration

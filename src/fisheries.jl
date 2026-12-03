@@ -112,7 +112,10 @@ function load_fisheries(df::DataFrame, dt::Int32)
             0.0,  # bycatch_tonnage
             0,    # bycatch_inds
             Float32(g.Quota[1]),  # quota_base
-            Float32(colval("Bref", 0.0))  # b_ref (0 = auto-capture initial biomass)
+            Float32(colval("Bref", 0.0)),  # b_ref (0 = auto-capture initial biomass)
+            Float32(coalesce(colval("DiscardMort_a", 0.0), 0.0)),  # release mortality intercept
+            Float32(coalesce(colval("DiscardMort_b", 0.0), 0.0)),  # release mortality per m depth
+            0.0, 0                # discard_tonnage, discard_inds
         ))
     end
     return fisheries
@@ -133,12 +136,19 @@ end
     remaining_quota,
     remaining_bag_limit,
     sp_idx::Int32,
-    fishery_idx::Int32
+    fishery_idx::Int32,
+    allowed,
+    discard_biomass_per_fishery,
+    discard_inds_per_fishery
 )
     i = @index(Global)
 
     if alive[i] == 1.0f0
-        if fishery_params.area[1] <= x[i] <= fishery_params.area[2] &&
+        # spatial closures / zone restrictions (fishery_zones.jl): 1 = fishable
+        mx = pool_x[i]; my = pool_y[i]
+        open_here = (1 <= mx <= size(allowed, 1) && 1 <= my <= size(allowed, 2)) ? (allowed[mx, my] > 0.5f0) : true
+        if open_here &&
+           fishery_params.area[1] <= x[i] <= fishery_params.area[2] &&
            fishery_params.area[3] <= y[i] <= fishery_params.area[4]
 
             local selectivity::Float32
@@ -233,6 +243,26 @@ end
                             @atomic remaining_bag_limit[1] += inds_to_catch
                         end
                     end
+                elseif fishery_params.discard_a > 0.0f0 || fishery_params.discard_b > 0.0f0
+                    # --- Encountered outside the retained size slot: released ---
+                    # Depth-dependent release (barotrauma) mortality on the school.
+                    pdead = clamp(fishery_params.discard_a + fishery_params.discard_b * z[i], 0.0f0, 1.0f0)
+                    dead = floor(pdead * Float32(abundance[i]))
+                    if dead >= 1.0f0
+                        biomass_dead = dead * biomass_ind[i]
+                        px, py, pz = pool_x[i], pool_y[i], pool_z[i]
+                        size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
+                        @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_dead
+                        @atomic discard_biomass_per_fishery[fishery_idx] += biomass_dead
+                        @atomic discard_inds_per_fishery[fishery_idx] += dead
+                        proportion_removed = biomass_dead / biomass_school[i]
+                        @atomic energy[i] -= energy[i] * proportion_removed
+                        @atomic abundance[i] -= eltype(abundance)(dead)
+                        @atomic biomass_school[i] -= biomass_dead
+                        if abundance[i] <= 0
+                            alive[i] = 0.0f0
+                        end
+                    end
                 end
             end
         end
@@ -253,6 +283,8 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
     length_caught_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
     bycatch_biomass_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
     bycatch_inds_per_fishery = array_type(arch)(zeros(Int32, length(model.fishing)))
+    discard_biomass_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
+    discard_inds_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
 
     for (fishery_id, fishery) in enumerate(model.fishing)
         is_active_today = (fishery.season[1] <= day <= fishery.season[2] && fishery.cumulative_catch < fishery.quota)
@@ -282,8 +314,11 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
                     p2 = sel.p2,
                     p3 = sel.p3,
                     p4 = sel.p4,
-                    is_bycatch = Int8(is_bycatch_flag)
+                    is_bycatch = Int8(is_bycatch_flag),
+                    discard_a = fishery.discard_a,
+                    discard_b = fishery.discard_b
                 )
+                allowed = fishery_mask(model, fishery_id, fishery.name)
 
                 kernel! = fishing_kernel!(device(arch), 256, (length(spec_dat.x),))
                 
@@ -302,7 +337,10 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
                     remaining_quota_gpu,
                     remaining_bag_limit_gpu,
                     Int32(sp),
-                    Int32(fishery_id)
+                    Int32(fishery_id),
+                    allowed,
+                    discard_biomass_per_fishery,
+                    discard_inds_per_fishery
                 )
             end
         end
@@ -315,6 +353,8 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
     total_length_caught_cpu = Array(length_caught_per_fishery)
     total_bycatch_biomass_cpu = Array(bycatch_biomass_per_fishery)
     total_bycatch_inds_cpu = Array(bycatch_inds_per_fishery)
+    total_discard_biomass_cpu = Array(discard_biomass_per_fishery)
+    total_discard_inds_cpu = Array(discard_inds_per_fishery)
     
     for (fishery_id, fishery) in enumerate(model.fishing)
         biomass_caught_g = total_biomass_caught_cpu[fishery_id]
@@ -324,6 +364,8 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
         # Bycatch is logged separately and is not charged against the quota.
         fishery.bycatch_tonnage += total_bycatch_biomass_cpu[fishery_id] / 1e6
         fishery.bycatch_inds    += Int(total_bycatch_inds_cpu[fishery_id])
+        fishery.discard_tonnage += total_discard_biomass_cpu[fishery_id] / 1e6
+        fishery.discard_inds    += round(Int, total_discard_inds_cpu[fishery_id])
         
         if inds_caught > 0
             # 1. Calculate the mean length of the catch from this timestep's data.

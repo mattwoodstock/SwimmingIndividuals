@@ -188,6 +188,7 @@ function setup_and_run_model(config_filename="files.csv")
         inds, daily_birth_counters = generate_individuals(trait, arch, Nsp, B, maxN, depths, capacities, dt, envi, start_date)
         resources = initialize_resources(resource_trait, Nsp, Nresource, depths, capacities, arch)
         fishery_fleet = load_fisheries(fisheries_df, dt)
+        FISHERY_ZONES[] = load_fishery_zones(files, grid, arch)   # MPAs / seasonal closures (optional)
 
         # Pre-simulation summary
         init_abund = fill(0, Nsp)

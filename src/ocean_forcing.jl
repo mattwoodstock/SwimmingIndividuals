@@ -663,7 +663,13 @@ function bootstrap_environment_from_ocean(f::OceanForcing, files::DataFrame, gri
     for m in 1:12
         d = DateTime(year(start_date), m, 15)
         layers, f3 = ocean_layers_cpu(f, d)
-        temp_name !== nothing && (temp4[:, :, :, m] .= _finite_or(f3[temp_name], 20.0f0))
+        if temp_name !== nothing
+            if haskey(f3, temp_name)
+                temp4[:, :, :, m] .= _finite_or(f3[temp_name], 20.0f0)
+            else                                   # 2D (surface-only) temperature: broadcast over depth
+                temp4[:, :, :, m] .= reshape(_finite_or(layers[temp_name], _nanmean_f32(layers[temp_name])), nx, ny, 1)
+            end
+        end
         suitability_from_layers!(cap, layers, prefs_df, spec_names, m; ocean_mask=_ocean_mask(f, layers))
     end
 
@@ -674,7 +680,8 @@ function bootstrap_environment_from_ocean(f::OceanForcing, files::DataFrame, gri
         data[k] = array_type(arch)(_finite_or(A, 0.0f0))
     end
     for (k, L) in layers
-        data[k] = array_type(arch)(k == "bathymetry" ? L : L)
+        k == "temp" && continue        # a 2D temperature lives in the 4D "temp" array
+        data[k] = array_type(arch)(L)
     end
     if f.bathymetry !== nothing
         data["bathymetry"] = array_type(arch)(f.bathymetry)
@@ -735,6 +742,9 @@ function update_ocean_forcing!(model, dt::DateTime)
                 A0 = _finite_or(A0, fill_v); A1 = i1 == i0 ? A0 : _finite_or(A1, fill_v)
             else
                 A0 = A0[:, :, 1]; A1 = i1 == i0 ? A0 : A1[:, :, 1]
+                if name == "temp"
+                    A0 = _finite_or(A0, _nanmean_f32(A0)); A1 = i1 == i0 ? A0 : _finite_or(A1, _nanmean_f32(A1))
+                end
             end
             f.device_r0[name] = array_type(arch)(A0)
             f.device_r1[name] = i1 == i0 ? f.device_r0[name] : array_type(arch)(A1)
@@ -742,9 +752,13 @@ function update_ocean_forcing!(model, dt::DateTime)
             changed = true
         end
         r0 = f.device_r0[name]; r1 = f.device_r1[name]
-        if name == "temp" && v.kind == :d3
+        if name == "temp"
             dst = view(envi.data["temp"], :, :, :, m)
-            dst .= (1 - w) .* r0 .+ w .* r1
+            if v.kind == :d3
+                dst .= (1 - w) .* r0 .+ w .* r1
+            else                                   # 2D temperature broadcast over depth
+                dst .= reshape((1 - w) .* r0 .+ w .* r1, size(r0, 1), size(r0, 2), 1)
+            end
         else
             key = v.kind == :d3 ? name : name
             if !haskey(envi.data, key) || size(envi.data[key]) != size(r0)
@@ -843,3 +857,5 @@ function ocean_npp_multiplier(date::Date)
     i1 != i0 && (A = (1 - w) .* A .+ w .* _cached_record(f, name, i1)[:, :, 1])
     return map(x -> isfinite(x) ? clamp(Float32(x / _OCEAN_NPP_REF[]), 0.2f0, 5.0f0) : 1.0f0, A)
 end
+
+_nanmean_f32(A) = (v = filter(isfinite, vec(A)); isempty(v) ? 20.0f0 : Float32(sum(v) / length(v)))
