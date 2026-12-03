@@ -58,7 +58,7 @@ Written under `res_dir`:
 
 | Path | Content |
 |---|---|
-| `Individual/IndividualResults_<run>_<step>.csv` | One row per agent: species, ID, position (`X`, `Y`, `Z`), `Length`, `Abundance`, `Biomass`, `Biomass_init`, `Fullness`, rations, `Energy`, `Cost`, `Age`, `Generation`, `Reynolds`, `StructureAssoc` (fraction associated with structure), `Vulnerability` (predation multiplier after refuge) and `ResidenceDays` |
+| `Individual/IndividualResults_<run>_<step>.csv` | One row per agent: species, ID, position (`X`, `Y`, `Z`), `Length`, `Abundance`, `Biomass`, `Biomass_init`, `Fullness`, rations, `Energy`, `Cost`, `Age`, `Generation`, `Reynolds`, `StructureAssoc` (fraction associated with structure), `Vulnerability` (predation multiplier after refuge), `ResidenceDays` and `Mature` |
 | `Population/…` (HDF5) | Mortality rates (natural, predation, fishing, other) and diet matrices by size class and cell |
 | `Resource/…` | Resource biomass density by cell and depth |
 | `Fishery/FisheryResults_<run>-<step>.csv` | Catch, effort, quota use, bycatch and dead discards per fishery |

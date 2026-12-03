@@ -8,3 +8,4 @@ __pycache__/
 *.pyc
 # simulation outputs
 examples/*/results/
+examples/*/calibration/results/

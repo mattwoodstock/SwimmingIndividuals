@@ -20,6 +20,7 @@
 - **3D Ocean Forcing (new):** Date-indexed NetCDF drivers with full depth structure (temperature, salinity, O₂, currents, ...) at any cadence, regridded automatically from any source grid, with built-in downloaders for NOAA CEFI MOM6, HYCOM, GLORYS and generic OPeNDAP.
 - **Reynolds-Number Advection (new):** Agents (including larvae) drift with currents in proportion to how hydrodynamically passive they are, from Re = U·L/ν(T) computed from body size.
 - **Benthic Habitat (new):** Gravel, sand, mud and rock (from the dbSEABED sediment database), coral reef, artificial reefs, oil and gas platforms and other habitat, from rasters and point features that can be installed, removed or converted (Rigs-to-Reefs) through time. Habitat drives attraction, site fidelity, predation refuge and enhanced prey.
+- **Calibration to Field Data (new):** ABC-SMC with a Gaussian-process emulator fits any trait, fishery, habitat or run parameter to life-history data, survey indices, landings, compositions, spatial and diet patterns, running candidates on local workers/GPUs or as SLURM job arrays (`run_calibration.jl`).
 - **Environment-Aware Migration (new):** DVM and dive cycles respect the sea floor and thermal/O₂ limits, can track prey layers, and can forage in transit. Each is a per-species switch, with a global override.
 
 ---
@@ -139,6 +140,12 @@ Processes and saves model output.
 - **`benthic_affiliation!()`**: GPU kernel that sets each agent's structure association, predation vulnerability (refuge), site-fidelity stay flag and residence time. These are size-specific and depend on height above the bottom.
 - **`apply_prey_boost!()` / `mask_resources_below_seafloor!()`**: Reef prey subsidy, and keeping resources in wet layers.
 
+### `calibration/` (new submodule `SwimmingIndividuals.Calibration`)
+- **`calibrate(config)`**: Adaptive ABC-SMC over parameters addressed as `file:selector:column` (e.g. `traits:Red Snapper:M`), with priors, emulator screening, short pre-calibration runs and replicates. Writes posterior summaries, particles, runnable best-fit scenarios and diagnostic plots.
+- **`evaluate_parameters(config, θ)`**: Runs one parameter set against every target (`julia run_calibration.jl <calibration.csv> --check`).
+- **Targets:** `length_at_age`, `maturity`, `weight_length`, `max_age`, `natural_mortality`, `index`, `landings`, `discards`, `length_comp`, `age_comp`, `center_of_gravity`, `depth_use`, `habitat_use`, `occupancy`, `diet`.
+- **Backends:** `serial`, `local` (Distributed workers, one GPU each) or `slurm` (job arrays). See [Calibration](https://mattwoodstock.github.io/SwimmingIndividuals.jl/components/calibration.html) and `examples/RedSnapper/calibration`.
+
 ### Optional new inputs at a glance
 
 | File / column | Purpose |
@@ -181,5 +188,11 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
     setup_and_run_model("examples/RedSnapper/files.csv")
     ```
 4.  **Build your own scenario** by copying an example directory and editing its inputs (see [Model Inputs](https://mattwoodstock.github.io/SwimmingIndividuals.jl/inputs.html)). Real-world forcing and habitat can be downloaded with `fetch_ocean_data(...)` and `fetch_dbseabed(...)`.
+
+5.  **Calibrate to field data:**
+    ```bash
+    julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv --check
+    julia run_calibration.jl examples/RedSnapper/calibration/calibration.csv
+    ```
 
 The GPU is used automatically when CUDA is functional; otherwise the model runs on the CPU (start Julia with `-t auto` to use all cores).

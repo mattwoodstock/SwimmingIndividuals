@@ -31,7 +31,7 @@ These are the main functions called from the TimeStep! loop to save the results.
 
 ### Updates
 
-* Individual CSVs add `Reynolds`, `StructureAssoc`, `Vulnerability` and `ResidenceDays`.
+* Individual CSVs add `Reynolds`, `StructureAssoc`, `Vulnerability`, `ResidenceDays` and `Mature` (0/1, used by calibration maturity targets).
 * `Structures/structure_timeline.csv` records active features and mean cover by habitat type whenever the habitat changes.
 * See [Running Simulations](../running_simulations.md#outputs) for the full list of outputs.
 

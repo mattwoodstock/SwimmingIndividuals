@@ -74,6 +74,8 @@ include("timestep.jl")    # Timestep orchestration
 include("analysis.jl")    # Post-processing and data export
 include("update.jl")      # State updates and maintenance
 include("model.jl")       # High-level entry point (setup_and_run_model)
+include("calibration/Calibration.jl") # ABC-SMC calibration to field data (submodule)
+using .Calibration: calibrate, evaluate_parameters
 
 # --- 3. PUBLIC API EXPORTS ---
 # These functions and types are available to the user upon `using SwimmingIndividuals`
@@ -85,6 +87,11 @@ export
 
     # Primary Entry Point
     setup_and_run_model,
+
+    # Calibration to field data (ABC-SMC + GP emulator)
+    Calibration,
+    calibrate,
+    evaluate_parameters,
 
     # Component Launchers
     runSI,

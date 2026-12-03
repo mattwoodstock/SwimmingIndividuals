@@ -39,6 +39,9 @@ website:
           - href: components/mortality.md 
           - href: components/output.md
           - href: components/utilities.md
+      - section: "Calibration"
+        contents:
+          - href: components/calibration.md
 
   page-footer:
     right: "This page was built with [Quarto](https://quarto.org)."
