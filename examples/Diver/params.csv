@@ -9,3 +9,6 @@ output_size_bins,1,Number of size bins for species' outputs (only applies to arr
 n_iter,1,Number of model iterations to run
 num_foraging_attempts, 1, Number of foraging attempts to cycle through. Includes tradeoff between realism and performance
 plt_diags,1,0 = Do not plot diagnostics : 1 = plot diagnostics
+start_year,2019,Calendar year the simulation begins (matches the 2019 3D forcing)
+start_month,6,Start month
+start_day,1,Start day

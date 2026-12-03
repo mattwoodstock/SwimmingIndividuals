@@ -25,3 +25,11 @@ This GPU kernel is the core of the fishing model. Each thread handles a single a
 * The kernel uses backend-neutral atomics (`Atomix.jl`), so fishing runs on both CPU and GPU.
 
 Source: [`src/fisheries.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/fisheries.jl)
+
+### Zones, Closures, Release Mortality and Encounter Rate
+
+* **Zones and closures** (`fishery_zones.jl`): each fishery has a fishable mask for the day, built from its active `closed` and `only` rules. The fishing kernel skips agents in cells where that fishery is closed. The mask is rebuilt only when the set of active rules changes (dates, months).
+* **Release mortality:** fish encountered outside the retained size slot die with probability `DiscardMort_a + DiscardMort_b × depth`. They are counted in fishing mortality and in each fishery's `DeadDiscard_Tonnage` and `DeadDiscard_Individuals` outputs.
+* **Encounter rate:** `Encounter` scales the chance that a school meets the gear each step. A fleet that keeps nothing (slot above the maximum size) with a low encounter rate represents closed-season discards.
+
+Source: [`src/fishery_zones.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/fishery_zones.jl)

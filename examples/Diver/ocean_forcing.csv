@@ -1,0 +1,6 @@
+variable,file,nc_var,type,scale,offset
+temp,../GulfOfMexicoData/forcing/cefi_temp.nc,temp,3d,1,0
+o2,../GulfOfMexicoData/forcing/cefi_o2.nc,o2,3d,1,0
+temp-surf,../GulfOfMexicoData/forcing/cefi_temp-surf.nc,temp-surf,2d,1,0
+salt-surf,../GulfOfMexicoData/forcing/cefi_salt-surf.nc,salt-surf,2d,1,0
+bathymetry,../GulfOfMexicoData/bathymetry.nc,depth,static,1,0

@@ -92,8 +92,10 @@ Removes agents from the simulation.
 - **`natural_mortality!()`**: Applies each species' background natural mortality (`M`) to agents.
 - **`resource_mortality!()`**: Applies a continuous background mortality rate (`Z`) to all resource groups.
 
-### `fisheries.jl`
+### `fisheries.jl` and `fishery_zones.jl`
 Simulates the impact of human fishing activity.
+- **Zones and closures**: `fishery_zones` (NetCDF masks) and `fishery_closures` (rules: `closed` or `only`, with date ranges and seasonal months) give each fishery a daily fishable area. These represent reserves, EEZ limits and spawning closures.
+- **Release mortality and encounter rate**: optional `DiscardMort_a/_b` (P(death) = a + b × depth) and `Encounter` columns; dead discards are reported per fishery.
 - **`load_fisheries()`**: Reads a CSV file to create the `Fishery` objects with their specific regulations.
 - **`fishing_kernel!()`**: A GPU kernel that efficiently applies fishing pressure to all agents, checking them against all regulations (season, area, quota, size slot, gear selectivity).
 
@@ -164,6 +166,14 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
     julia run_scenario.jl examples/RedSnapper
     ```
     An optional second argument selects another manifest in the same directory, for example `julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv`.
+
+    | Example | Focus |
+    |---|---|
+    | `RedSnapper` | Northern Gulf: currents, reefs and platforms, decommissioning vs Rigs-to-Reefs |
+    | `SouthAtlantic` | NC to the Florida Keys: red snapper discards, descending devices, MPAs, warming |
+    | `FloridaKeys` | Reef fisheries, no-take reserves, 2023 marine heatwave and coral loss |
+    | `USCaribbean` | PR/USVI EEZ: island-based fisheries, spawning-aggregation closures, connectivity |
+    | `Mackerel`, `DVM`, `Diver` | King mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data shared in `GulfOfMexicoData`) |
 3.  **Or run from the Julia REPL:**
     ```julia
     using Pkg; Pkg.activate(".")

@@ -115,7 +115,8 @@ function load_fisheries(df::DataFrame, dt::Int32)
             Float32(colval("Bref", 0.0)),  # b_ref (0 = auto-capture initial biomass)
             Float32(coalesce(colval("DiscardMort_a", 0.0), 0.0)),  # release mortality intercept
             Float32(coalesce(colval("DiscardMort_b", 0.0), 0.0)),  # release mortality per m depth
-            0.0, 0                # discard_tonnage, discard_inds
+            0.0, 0,               # discard_tonnage, discard_inds
+            Float32(clamp(coalesce(colval("Encounter", 1.0), 1.0), 0.0, 1.0))  # daily encounter probability
         ))
     end
     return fisheries
@@ -177,7 +178,7 @@ end
                 selectivity = 0.0f0 # Default to zero if type is unknown
             end
 
-            if rand(Float32) < selectivity
+            if rand(Float32) < selectivity * fishery_params.encounter
                 if fishery_params.is_bycatch == Int8(1)
                     # --- Incidental bycatch ---
                     # Not subject to slot/bag/quota regulation. Removed from the
@@ -316,7 +317,9 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
                     p4 = sel.p4,
                     is_bycatch = Int8(is_bycatch_flag),
                     discard_a = fishery.discard_a,
-                    discard_b = fishery.discard_b
+                    discard_b = fishery.discard_b,
+                    # per-step encounter probability from the daily rate
+                    encounter = Float32(1 - (1 - fishery.encounter)^(model.dt / 1440))
                 )
                 allowed = fishery_mask(model, fishery_id, fishery.name)
 

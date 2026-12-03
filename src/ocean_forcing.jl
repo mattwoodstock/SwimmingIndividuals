@@ -469,10 +469,44 @@ function _read_regridded(f::OceanForcing, v::OceanVar, rec::Int)
     end
 end
 
+"""
+    fill_coastal!(A, wet; passes=25)
+
+Fill NaN values in wet model cells (e.g. nearshore cells that the ocean model
+treats as land at its coarser resolution) with the mean of their already-filled
+8 neighbours, sweeping outward up to `passes` cells. Applied to every layer of
+3D fields. Dry (land) cells are left as NaN.
+"""
+function fill_coastal!(A::AbstractArray{Float32}, wet::AbstractMatrix{Bool}; passes::Int=25)
+    nx, ny = size(wet)
+    for k in 1:(ndims(A) == 3 ? size(A, 3) : 1)
+        L = ndims(A) == 3 ? view(A, :, :, k) : A
+        any(isfinite, L) || continue
+        for _ in 1:passes
+            todo = Tuple{Int,Int,Float32}[]
+            @inbounds for j in 1:ny, i in 1:nx
+                (wet[i, j] && !isfinite(L[i, j])) || continue
+                s = 0.0f0; n = 0
+                for dj in -1:1, di in -1:1
+                    ii = i + di; jj = j + dj
+                    if 1 <= ii <= nx && 1 <= jj <= ny && isfinite(L[ii, jj])
+                        s += L[ii, jj]; n += 1
+                    end
+                end
+                n > 0 && push!(todo, (i, j, s / n))
+            end
+            isempty(todo) && break
+            for (i, j, v) in todo; L[i, j] = v; end
+        end
+    end
+    return A
+end
+
 function _cached_record(f::OceanForcing, name::String, rec::Int)
     key = (name, rec)
     haskey(f.cache, key) && return f.cache[key]
     A = _read_regridded(f, f.vars[name], rec)
+    f.bathymetry !== nothing && fill_coastal!(A, f.bathymetry .> 0)
     f.cache[key] = A; push!(f.cache_order, key)
     while length(f.cache_order) > f.cache_max
         old = popfirst!(f.cache_order); delete!(f.cache, old)

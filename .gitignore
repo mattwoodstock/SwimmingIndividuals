@@ -2,3 +2,9 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# Python caches from data_prep scripts
+__pycache__/
+*.pyc
+# simulation outputs
+examples/*/results/

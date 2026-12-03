@@ -125,6 +125,7 @@ mutable struct Fishery
     discard_b::Float32
     discard_tonnage::Float64   # dead discards this year (t)
     discard_inds::Int          # dead discards this year (individuals)
+    encounter::Float32         # daily probability that a school meets the gear (1 = every step, legacy)
 end
 
 # A flexible struct to hold any environmental data loaded from a NetCDF file

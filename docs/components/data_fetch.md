@@ -38,3 +38,18 @@ The GeoTIFFs are read by a built-in reader (`read_geotiff`) for single-band, str
 Converts a BOEM platform/structure export into `structures.csv`. Column names are matched loosely; height defaults to water depth. Use `fate = "reefed"` to model Rigs-to-Reefs.
 
 Source: [`src/ocean_fetch.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/ocean_fetch.jl), [`src/seabed.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/seabed.jl)
+
+### Example Data-Preparation Toolkit (`tools/data_prep/si_prep.py`)
+
+The bundled example inputs are built by Python scripts in each `examples/*/data_prep/` folder, using a shared toolkit:
+
+| Function | Data |
+|---|---|
+| `cefi_subset` | NOAA CEFI MOM6 hindcast subsets on the source grid (or box-averaged to the model grid). Written as int16-packed, compressed NetCDF with one record per chunk, so each step reads one small chunk. |
+| `etopo_bathymetry` | ETOPO 2022 15 arc-second depth on the model grid, with an ocean-fraction land mask |
+| `polygon_cover` | Habitat polygons (FWC Unified Florida Reef Tract Map, NOAA NCCOS PR/USVI maps, …) as fractional cover |
+| `sediments_from_usseabed` | USGS usSEABED gravel/sand/mud/rock samples, interpolated by inverse-distance weighting |
+| `dbseabed_layers` | dbSEABED Gulf of Mexico sediment grids (the same layers as `fetch_dbseabed`) |
+| `zone_masks`, `eez_from_usseabed_arcs` | Zone masks from boxes or polygons, including the US EEZ |
+
+**Why NetCDF:** with per-record chunking and packing, a step's read touches one compressed chunk, and only the current and next records are held in memory. Formats such as Zarr help mainly with cloud and parallel access to very large archives (the CEFI fetcher already reads that way).

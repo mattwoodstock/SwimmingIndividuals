@@ -9,7 +9,12 @@ Complete, runnable sets of inputs are in `examples/`:
 | `examples/Mackerel` | King mackerel, monthly NetCDF environment, multiple fisheries with dynamic quotas |
 | `examples/DVM` | Strong and weak diel vertical migrators on 10 m layers |
 | `examples/Diver` | Air-breathing divers (dive / bottom / surface cycle) |
-| `examples/RedSnapper` | 3D MOM6 ocean forcing, currents, dbSEABED sediments, reefs and platforms, habitat-change scenarios |
+| `examples/RedSnapper` | Northern Gulf: 3D MOM6 forcing, currents, dbSEABED sediments, reefs and platforms, platform-decommissioning scenarios |
+| `examples/SouthAtlantic` | NC to the Florida Keys: red snapper discards and release mortality, MPAs and spawning SMZs, warming (black sea bass) |
+| `examples/FloridaKeys` | Reef fisheries, no-take reserves, FWC reef-map habitat, 2023 marine heatwave and coral loss |
+| `examples/USCaribbean` | PR/USVI EEZ: island-based fisheries, seasonal spawning-aggregation closures, larval connectivity, lionfish |
+
+All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver share the Gulf data in `examples/GulfOfMexicoData` (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). Every example's data can be rebuilt from public sources with the `data_prep/` scripts and `tools/data_prep/si_prep.py`.
 
 ---
 
@@ -38,6 +43,8 @@ A two-column CSV (`File`, `Destination`). Destinations are relative to `scen_dir
 | `benthic_raster` | optional | Habitat cover rasters such as gravel, sand, mud, rock and coral ([Benthic Habitat](components/benthic.md)) |
 | `structures` | optional | Dated point features such as platforms and artificial reefs |
 | `benthic_pref` | optional | Species links to habitat and structure types |
+| `fishery_zones` | optional | Named zone masks (NetCDF), e.g. an EEZ, reserves, spawning sites |
+| `fishery_closures` | optional | Rules applying zones to fisheries through time (`closed` / `only`) |
 
 A directory may hold several manifests that share inputs, such as `files_decom_removal.csv`. Choose one with the second argument of `run_scenario.jl`.
 
@@ -188,6 +195,22 @@ One row per fishery and species. A file containing only the header disables fish
 | `SlotMin`, `SlotMax` | Retained size slot (mm) |
 | `BagLimit`, `NVessel` | Per-vessel daily bag and number of vessels |
 | `QuotaMode`, `HarvestRate`, `QuotaMin`, `QuotaMax`, `Blim`, `Bthr`, `Bref` | Optional biomass-linked quota rule (`rate`) with a hockey-stick harvest control rule |
+| `DiscardMort_a`, `DiscardMort_b` | Optional release mortality for fish encountered outside the retained slot: P(death) = a + b × depth (m). Dead discards are logged per fishery |
+| `Encounter` | Optional daily probability that a school meets the gear (default 1 = every step). Use values below 1 for fleets that only discard (e.g. closed-season encounters) |
+
+### Fishery Zones and Closures (`fishery_zones`, `fishery_closures`)
+
+`fishery_zones` is a NetCDF file with named 2D masks (1 = inside) on any lon/lat grid. `fishery_closures` applies them:
+
+| Column | Description |
+|---|---|
+| `fishery` | `FisheryName`, or `*` for all fisheries |
+| `zone` | A mask name in `fishery_zones` |
+| `rule` | `closed` (no fishing inside) or `only` (fishing only inside) |
+| `start_date`, `end_date` | `yyyy-mm-dd`; blank = open-ended |
+| `months` | Semicolon list for seasonal rules (e.g. `12;1;2`); blank = all months |
+
+All active rules for a fishery are combined. This represents marine reserves, EEZ or jurisdiction limits, seasonal spawning closures, and protections that begin partway through a run.
 
 ---
 
@@ -215,6 +238,8 @@ bathymetry,ocean_forcing_2019.nc,deptho,static,1,0
 ```
 
 * `file` may be a glob (`hycom/hycom_*.nc`) for a multi-file time series.
+* A 2D `temp` (surface temperature only) is accepted and applied to every depth layer.
+* Wet model cells that the ocean model treats as land (nearshore, high-resolution bathymetry) are filled from neighboring ocean cells.
 * `type` is optional and is inferred from the variable's dimensions if blank.
 * `scale` and `offset` convert units.
 * Recognized names include `temp`, `salt`, `u`, `v`, `w`, `o2`, `npp` and `chl`; any other name is passed through as a habitat layer.
