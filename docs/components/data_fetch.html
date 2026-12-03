@@ -303,6 +303,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#ocean-models-fetch_ocean_dataconfig_csv" id="toc-ocean-models-fetch_ocean_dataconfig_csv" class="nav-link" data-scroll-target="#ocean-models-fetch_ocean_dataconfig_csv">Ocean Models: <code>fetch_ocean_data(config_csv)</code></a></li>
   <li><a href="#seabed-sediments-fetch_dbseabedconfig_csv" id="toc-seabed-sediments-fetch_dbseabedconfig_csv" class="nav-link" data-scroll-target="#seabed-sediments-fetch_dbseabedconfig_csv">Seabed Sediments: <code>fetch_dbseabed(config_csv)</code></a></li>
   <li><a href="#oil-and-gas-platforms-import_boem_platformsboem_csv-out_csv-fate" id="toc-oil-and-gas-platforms-import_boem_platformsboem_csv-out_csv-fate" class="nav-link" data-scroll-target="#oil-and-gas-platforms-import_boem_platformsboem_csv-out_csv-fate">Oil and Gas Platforms: <code>import_boem_platforms(boem_csv, out_csv; fate)</code></a></li>
+  <li><a href="#example-data-preparation-toolkit-toolsdata_prepsi_prep.py" id="toc-example-data-preparation-toolkit-toolsdata_prepsi_prep.py" class="nav-link" data-scroll-target="#example-data-preparation-toolkit-toolsdata_prepsi_prep.py">Example Data-Preparation Toolkit (<code>tools/data_prep/si_prep.py</code>)</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -375,6 +376,49 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h3 class="anchored" data-anchor-id="oil-and-gas-platforms-import_boem_platformsboem_csv-out_csv-fate">Oil and Gas Platforms: <code>import_boem_platforms(boem_csv, out_csv; fate)</code></h3>
 <p>Converts a BOEM platform/structure export into <code>structures.csv</code>. Column names are matched loosely; height defaults to water depth. Use <code>fate = "reefed"</code> to model Rigs-to-Reefs.</p>
 <p>Source: <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/ocean_fetch.jl"><code>src/ocean_fetch.jl</code></a>, <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/seabed.jl"><code>src/seabed.jl</code></a></p>
+</section>
+<section id="example-data-preparation-toolkit-toolsdata_prepsi_prep.py" class="level3">
+<h3 class="anchored" data-anchor-id="example-data-preparation-toolkit-toolsdata_prepsi_prep.py">Example Data-Preparation Toolkit (<code>tools/data_prep/si_prep.py</code>)</h3>
+<p>The bundled example inputs are built by Python scripts in each <code>examples/*/data_prep/</code> folder, using a shared toolkit:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cefi_subset</code></td>
+<td>NOAA CEFI MOM6 hindcast subsets on the source grid (or box-averaged to the model grid). Written as int16-packed, compressed NetCDF with one record per chunk, so each step reads one small chunk.</td>
+</tr>
+<tr class="even">
+<td><code>etopo_bathymetry</code></td>
+<td>ETOPO 2022 15 arc-second depth on the model grid, with an ocean-fraction land mask</td>
+</tr>
+<tr class="odd">
+<td><code>polygon_cover</code></td>
+<td>Habitat polygons (FWC Unified Florida Reef Tract Map, NOAA NCCOS PR/USVI maps, …) as fractional cover</td>
+</tr>
+<tr class="even">
+<td><code>sediments_from_usseabed</code></td>
+<td>USGS usSEABED gravel/sand/mud/rock samples, interpolated by inverse-distance weighting</td>
+</tr>
+<tr class="odd">
+<td><code>dbseabed_layers</code></td>
+<td>dbSEABED Gulf of Mexico sediment grids (the same layers as <code>fetch_dbseabed</code>)</td>
+</tr>
+<tr class="even">
+<td><code>zone_masks</code>, <code>eez_from_usseabed_arcs</code></td>
+<td>Zone masks from boxes or polygons, including the US EEZ</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why NetCDF:</strong> with per-record chunking and packing, a step’s read touches one compressed chunk, and only the current and next records are held in memory. Formats such as Zarr help mainly with cloud and parallel access to very large archives (the CEFI fetcher already reads that way).</p>
 
 
 </section>

@@ -322,7 +322,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/Mackerel</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/DVM</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/Diver</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/RedSnapper</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/RedSnapper</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/SouthAtlantic</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/FloridaKeys</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/USCaribbean</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>run_scenario.jl</code> activates the project, updates and installs packages if needed, and calls <code>setup_and_run_model</code> with <code>&lt;scenario&gt;/files.csv</code>. An optional second argument selects another manifest in the same directory (see the scenarios below).</p>
 <p>Progress is printed once per step: date, number of agents, abundance, and each stage (<code>behave | energy | fish | mort | merge | resources</code>). Outputs are written every <code>output_dt</code> minutes after spin-up.</p>
 </section>
@@ -361,6 +364,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>When a feature’s install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to <code>Structures/structure_timeline.csv</code>. Afterwards, <code>examples/RedSnapper/compare_scenarios.jl</code> summarizes biomass, structure association and residence across scenarios.</p>
+<p>Other examples use the same pattern:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Example</th>
+<th>Scenario manifests</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SouthAtlantic</code></td>
+<td><code>files_descending_devices.csv</code> (lower release mortality), <code>files_expanded_closures.csv</code> (seasonal shelf bottom closure from 2019)</td>
+</tr>
+<tr class="even">
+<td><code>FloridaKeys</code></td>
+<td><code>files_no_reserves.csv</code> (no-take reserves removed), <code>files_coral_loss.csv</code> (habitat raster with 50 % coral loss from September 2023)</td>
+</tr>
+<tr class="odd">
+<td><code>USCaribbean</code></td>
+<td><code>files_no_spawning_closures.csv</code>, <code>files_expanded_protection.csv</code> (year-round aggregation closures, USVI parrotfish moratorium from 2019)</td>
+</tr>
+</tbody>
+</table>
 <p>The same pattern works for any change in inputs, such as fishing regulations, forcing (pointing <code>ocean_forcing</code> at a climate-projection mapping), or habitat.</p>
 <hr>
 </section>
@@ -406,7 +436,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td><code>Fishery/FisheryResults_&lt;run&gt;-&lt;step&gt;.csv</code></td>
-<td>Catch, effort, quota use and bycatch per fishery</td>
+<td>Catch, effort, quota use, bycatch and dead discards per fishery</td>
 </tr>
 <tr class="odd">
 <td><code>Checkpoint/</code></td>

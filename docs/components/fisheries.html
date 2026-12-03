@@ -268,6 +268,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#loading-fishery-regulations" id="toc-loading-fishery-regulations" class="nav-link" data-scroll-target="#loading-fishery-regulations">1. Loading Fishery Regulations</a></li>
   <li><a href="#applying-fishing-pressure" id="toc-applying-fishing-pressure" class="nav-link" data-scroll-target="#applying-fishing-pressure">2. Applying Fishing Pressure</a></li>
   <li><a href="#updates" id="toc-updates" class="nav-link" data-scroll-target="#updates">Updates</a></li>
+  <li><a href="#zones-closures-release-mortality-and-encounter-rate" id="toc-zones-closures-release-mortality-and-encounter-rate" class="nav-link" data-scroll-target="#zones-closures-release-mortality-and-encounter-rate">Zones, Closures, Release Mortality and Encounter Rate</a></li>
   </ul></li>
   </ul>
 </nav>
@@ -309,6 +310,15 @@ ul.task-list li input[type="checkbox"] {
 <li>The kernel uses backend-neutral atomics (<code>Atomix.jl</code>), so fishing runs on both CPU and GPU.</li>
 </ul>
 <p>Source: <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/fisheries.jl"><code>src/fisheries.jl</code></a></p>
+</section>
+<section id="zones-closures-release-mortality-and-encounter-rate" class="level3">
+<h3 class="anchored" data-anchor-id="zones-closures-release-mortality-and-encounter-rate">Zones, Closures, Release Mortality and Encounter Rate</h3>
+<ul>
+<li><strong>Zones and closures</strong> (<code>fishery_zones.jl</code>): each fishery has a fishable mask for the day, built from its active <code>closed</code> and <code>only</code> rules. The fishing kernel skips agents in cells where that fishery is closed. The mask is rebuilt only when the set of active rules changes (dates, months).</li>
+<li><strong>Release mortality:</strong> fish encountered outside the retained size slot die with probability <code>DiscardMort_a + DiscardMort_b × depth</code>. They are counted in fishing mortality and in each fishery’s <code>DeadDiscard_Tonnage</code> and <code>DeadDiscard_Individuals</code> outputs.</li>
+<li><strong>Encounter rate:</strong> <code>Encounter</code> scales the chance that a school meets the gear each step. A fleet that keeps nothing (slot above the maximum size) with a low encounter rate represents closed-season discards.</li>
+</ul>
+<p>Source: <a href="https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/fishery_zones.jl"><code>src/fishery_zones.jl</code></a></p>
 
 
 </section>

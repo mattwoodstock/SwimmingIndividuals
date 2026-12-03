@@ -273,7 +273,10 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#depth-distributions-z__distributions_daynight.csv" id="toc-depth-distributions-z__distributions_daynight.csv" class="nav-link" data-scroll-target="#depth-distributions-z__distributions_daynight.csv">Depth Distributions (<code>z_*_distributions_day/night.csv</code>)</a></li>
   <li><a href="#environmental-preferences-envi_pref.csv" id="toc-environmental-preferences-envi_pref.csv" class="nav-link" data-scroll-target="#environmental-preferences-envi_pref.csv">Environmental Preferences (<code>envi_pref.csv</code>)</a></li>
   <li><a href="#reproduction-recruitment-and-resource-seasonality" id="toc-reproduction-recruitment-and-resource-seasonality" class="nav-link" data-scroll-target="#reproduction-recruitment-and-resource-seasonality">Reproduction, Recruitment and Resource Seasonality</a></li>
-  <li><a href="#fishery-regulations-fisheries.csv" id="toc-fishery-regulations-fisheries.csv" class="nav-link" data-scroll-target="#fishery-regulations-fisheries.csv">Fishery Regulations (<code>fisheries.csv</code>)</a></li>
+  <li><a href="#fishery-regulations-fisheries.csv" id="toc-fishery-regulations-fisheries.csv" class="nav-link" data-scroll-target="#fishery-regulations-fisheries.csv">Fishery Regulations (<code>fisheries.csv</code>)</a>
+  <ul class="collapse">
+  <li><a href="#fishery-zones-and-closures-fishery_zones-fishery_closures" id="toc-fishery-zones-and-closures-fishery_zones-fishery_closures" class="nav-link" data-scroll-target="#fishery-zones-and-closures-fishery_zones-fishery_closures">Fishery Zones and Closures (<code>fishery_zones</code>, <code>fishery_closures</code>)</a></li>
+  </ul></li>
   <li><a href="#environment-sources" id="toc-environment-sources" class="nav-link" data-scroll-target="#environment-sources">Environment Sources</a>
   <ul class="collapse">
   <li><a href="#legacy-monthly-netcdf-environment" id="toc-legacy-monthly-netcdf-environment" class="nav-link" data-scroll-target="#legacy-monthly-netcdf-environment">Legacy monthly NetCDF (<code>environment</code>)</a></li>
@@ -327,10 +330,23 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="even">
 <td><code>examples/RedSnapper</code></td>
-<td>3D MOM6 ocean forcing, currents, dbSEABED sediments, reefs and platforms, habitat-change scenarios</td>
+<td>Northern Gulf: 3D MOM6 forcing, currents, dbSEABED sediments, reefs and platforms, platform-decommissioning scenarios</td>
+</tr>
+<tr class="odd">
+<td><code>examples/SouthAtlantic</code></td>
+<td>NC to the Florida Keys: red snapper discards and release mortality, MPAs and spawning SMZs, warming (black sea bass)</td>
+</tr>
+<tr class="even">
+<td><code>examples/FloridaKeys</code></td>
+<td>Reef fisheries, no-take reserves, FWC reef-map habitat, 2023 marine heatwave and coral loss</td>
+</tr>
+<tr class="odd">
+<td><code>examples/USCaribbean</code></td>
+<td>PR/USVI EEZ: island-based fisheries, seasonal spawning-aggregation closures, larval connectivity, lionfish</td>
 </tr>
 </tbody>
 </table>
+<p>All examples use the 3D ocean-forcing and benthic-habitat inputs. Mackerel, DVM and Diver share the Gulf data in <code>examples/GulfOfMexicoData</code> (MOM6 forcing, ETOPO bathymetry, dbSEABED habitat). Every example’s data can be rebuilt from public sources with the <code>data_prep/</code> scripts and <code>tools/data_prep/si_prep.py</code>.</p>
 <hr>
 <section id="the-file-manifest-files.csv" class="level2">
 <h2 class="anchored" data-anchor-id="the-file-manifest-files.csv">The File Manifest (<code>files.csv</code>)</h2>
@@ -438,6 +454,16 @@ ul.task-list li input[type="checkbox"] {
 <td><code>benthic_pref</code></td>
 <td>optional</td>
 <td>Species links to habitat and structure types</td>
+</tr>
+<tr class="even">
+<td><code>fishery_zones</code></td>
+<td>optional</td>
+<td>Named zone masks (NetCDF), e.g.&nbsp;an EEZ, reserves, spawning sites</td>
+</tr>
+<tr class="odd">
+<td><code>fishery_closures</code></td>
+<td>optional</td>
+<td>Rules applying zones to fisheries through time (<code>closed</code> / <code>only</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -904,9 +930,56 @@ ul.task-list li input[type="checkbox"] {
 <td><code>QuotaMode</code>, <code>HarvestRate</code>, <code>QuotaMin</code>, <code>QuotaMax</code>, <code>Blim</code>, <code>Bthr</code>, <code>Bref</code></td>
 <td>Optional biomass-linked quota rule (<code>rate</code>) with a hockey-stick harvest control rule</td>
 </tr>
+<tr class="odd">
+<td><code>DiscardMort_a</code>, <code>DiscardMort_b</code></td>
+<td>Optional release mortality for fish encountered outside the retained slot: P(death) = a + b × depth (m). Dead discards are logged per fishery</td>
+</tr>
+<tr class="even">
+<td><code>Encounter</code></td>
+<td>Optional daily probability that a school meets the gear (default 1 = every step). Use values below 1 for fleets that only discard (e.g.&nbsp;closed-season encounters)</td>
+</tr>
 </tbody>
 </table>
+<section id="fishery-zones-and-closures-fishery_zones-fishery_closures" class="level3">
+<h3 class="anchored" data-anchor-id="fishery-zones-and-closures-fishery_zones-fishery_closures">Fishery Zones and Closures (<code>fishery_zones</code>, <code>fishery_closures</code>)</h3>
+<p><code>fishery_zones</code> is a NetCDF file with named 2D masks (1 = inside) on any lon/lat grid. <code>fishery_closures</code> applies them:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>fishery</code></td>
+<td><code>FisheryName</code>, or <code>*</code> for all fisheries</td>
+</tr>
+<tr class="even">
+<td><code>zone</code></td>
+<td>A mask name in <code>fishery_zones</code></td>
+</tr>
+<tr class="odd">
+<td><code>rule</code></td>
+<td><code>closed</code> (no fishing inside) or <code>only</code> (fishing only inside)</td>
+</tr>
+<tr class="even">
+<td><code>start_date</code>, <code>end_date</code></td>
+<td><code>yyyy-mm-dd</code>; blank = open-ended</td>
+</tr>
+<tr class="odd">
+<td><code>months</code></td>
+<td>Semicolon list for seasonal rules (e.g.&nbsp;<code>12;1;2</code>); blank = all months</td>
+</tr>
+</tbody>
+</table>
+<p>All active rules for a fishery are combined. This represents marine reserves, EEZ or jurisdiction limits, seasonal spawning closures, and protections that begin partway through a run.</p>
 <hr>
+</section>
 </section>
 <section id="environment-sources" class="level2">
 <h2 class="anchored" data-anchor-id="environment-sources">Environment Sources</h2>
@@ -929,6 +1002,8 @@ o2-bottom,ocean_forcing_2019.nc,btm_o2,2d,1,0
 bathymetry,ocean_forcing_2019.nc,deptho,static,1,0</code></pre>
 <ul>
 <li><code>file</code> may be a glob (<code>hycom/hycom_*.nc</code>) for a multi-file time series.</li>
+<li>A 2D <code>temp</code> (surface temperature only) is accepted and applied to every depth layer.</li>
+<li>Wet model cells that the ocean model treats as land (nearshore, high-resolution bathymetry) are filled from neighboring ocean cells.</li>
 <li><code>type</code> is optional and is inferred from the variable’s dimensions if blank.</li>
 <li><code>scale</code> and <code>offset</code> convert units.</li>
 <li>Recognized names include <code>temp</code>, <code>salt</code>, <code>u</code>, <code>v</code>, <code>w</code>, <code>o2</code>, <code>npp</code> and <code>chl</code>; any other name is passed through as a habitat layer.</li>
