@@ -1,6 +1,6 @@
 # Calibration: Yellowtail Snapper (US South Atlantic)
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 450 mm FL, K = 0.20, t₀ = -1.3; L50 = 200 mm; M = 0.20 yr⁻¹; maximum age 28 y). Replace them with the data of SEDAR 64 (2020; SE US).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 423 mm FL, K = 0.207, t₀ = -1.636; L50 = 200 mm; M = 0.223 yr⁻¹; maximum age 20 y; sources: SEDAR 64/96: growth, LW, M, max age). Replace them with the age, length and maturity data of SEDAR 96 (2025; SE US) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

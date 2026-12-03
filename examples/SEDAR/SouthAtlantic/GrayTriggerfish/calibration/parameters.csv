@@ -1,5 +1,5 @@
 address,name,prior,p1,p2,lower,upper,log_scale
-traits:Gray Triggerfish:M,M_background,lognormal,-1.273,0.4,0.07,1.12,1
+traits:Gray Triggerfish:M,M_background,lognormal,-0.968,0.4,0.095,1.52,1
 traits:Gray Triggerfish:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
 traits:Gray Triggerfish:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
 benthic_pref:species=Gray Triggerfish&structure_type=artificial_reef&min_length=150:attraction,artificial_reef_attraction,loguniform,6,150,,,1

@@ -1,4 +1,4 @@
 address,name,prior,p1,p2,lower,upper,log_scale
-traits:Dusky Shark:M,M_background,lognormal,-2.526,0.4,0.02,0.32,1
+traits:Dusky Shark:M,M_background,lognormal,-2.718,0.4,0.0165,0.264,1
 traits:Dusky Shark:Hatch_Survival,hatch_survival,loguniform,0.1,0.9,,,1
 traits:Dusky Shark:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0

@@ -1,6 +1,6 @@
 # Calibration: Mutton Snapper (US South Atlantic)
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 860 mm FL, K = 0.16, t₀ = -0.6; L50 = 420 mm; M = 0.11 yr⁻¹; maximum age 40 y). Replace them with the data of SEDAR 79 (2023; Gulf & South Atlantic).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 847 mm FL, K = 0.163, t₀ = -1.115; L50 = 403 mm; M = 0.11 yr⁻¹; maximum age 42 y; sources: SEDAR 79: growth, M, max age, A50 -> L50, spawning; LW FishBase (Atlantic coast, n=445)). Replace them with the age, length and maturity data of SEDAR 79 (2023; Gulf & South Atlantic) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

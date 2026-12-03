@@ -1,6 +1,6 @@
 # Calibration: Goliath Grouper (Gulf of Mexico (Gulf of America))
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 2000 mm TL, K = 0.13, t₀ = -0.5; L50 = 1100 mm; M = 0.12 yr⁻¹; maximum age 37 y). Replace them with the data of SEDAR 47 (2016).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 2010 mm TL, K = 0.126, t₀ = -0.49; L50 = 1200 mm; M = 0.18 yr⁻¹; maximum age 37 y; sources: SEDAR 47: M, max age, female maturity, spawning; growth and LW FishBase (eastern Gulf)). Replace them with the age, length and maturity data of SEDAR 47 (2016) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

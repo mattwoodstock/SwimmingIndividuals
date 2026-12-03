@@ -5,4 +5,4 @@ natural_mortality,natural_mortality,Gag,,data/natural_mortality.csv,1,,1
 max_age,max_age,Gag,,data/max_age.csv,0.5,,1
 survey_index,index,Gag,,data/index.csv,2,metric=abundance,0
 landings,landings,,GAG_Commercial;GAG_Recreational,data/landings.csv,1,,0
-length_comp,length_comp,Gag,,data/length_comp.csv,1,sel_l50=488;n_eff=100,0
+length_comp,length_comp,Gag,,data/length_comp.csv,1,sel_l50=468.8;n_eff=100,0

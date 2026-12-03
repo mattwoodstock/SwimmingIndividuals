@@ -1,5 +1,5 @@
 address,name,prior,p1,p2,lower,upper,log_scale
-traits:Stoplight Parrotfish:M,M_background,lognormal,-0.693,0.4,0.125,2,1
+traits:Stoplight Parrotfish:M,M_background,lognormal,-1.309,0.4,0.0675,1.08,1
 traits:Stoplight Parrotfish:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
 traits:Stoplight Parrotfish:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
 benthic_pref:species=Stoplight Parrotfish&structure_type=coral_reef&min_length=100:attraction,coral_reef_attraction,loguniform,6,150,,,1

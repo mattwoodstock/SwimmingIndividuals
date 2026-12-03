@@ -1,6 +1,6 @@
 # Calibration: Spiny Lobster (Eastern Caribbean (US Caribbean: Puerto Rico & USVI))
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 190 mm CL, K = 0.20, t₀ = 0.0; L50 = 80 mm; M = 0.34 yr⁻¹; maximum age 20 y). Replace them with the data of SEDAR 57 (2019; PR/STT/STX).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 183 mm CL, K = 0.24, t₀ = 0.44; L50 = 91 mm; M = 0.34 yr⁻¹; maximum age 16 y; sources: SEDAR 57/91: growth (carapace length), M, max age, L50; LW SeaLifeBase (Cuba)). Replace them with the age, length and maturity data of SEDAR 91 (2025; PR/STT/STX) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

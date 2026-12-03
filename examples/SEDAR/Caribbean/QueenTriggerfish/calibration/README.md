@@ -1,6 +1,6 @@
 # Calibration: Queen Triggerfish (Eastern Caribbean (US Caribbean: Puerto Rico & USVI))
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 450 mm FL, K = 0.30, t₀ = -0.6; L50 = 200 mm; M = 0.30 yr⁻¹; maximum age 14 y). Replace them with the data of SEDAR 80 (2023).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 430 mm FL, K = 0.15, t₀ = -0.585; L50 = 212 mm; M = 0.18 yr⁻¹; maximum age 23 y; sources: SEDAR 80: growth, M, max age, L50; LW FishBase (US Caribbean 2013-2023, n=1457)). Replace them with the age, length and maturity data of SEDAR 80 (2022) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

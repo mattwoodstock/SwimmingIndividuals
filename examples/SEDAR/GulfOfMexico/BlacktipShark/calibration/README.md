@@ -1,6 +1,6 @@
 # Calibration: Blacktip Shark (Gulf of Mexico (Gulf of America))
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1600 mm TL, K = 0.21, t₀ = -1.5; L50 = 1250 mm; M = 0.15 yr⁻¹; maximum age 18 y). Replace them with the data of SEDAR 29 (2018 update; Gulf stock).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1562 mm FL, K = 0.162, t₀ = -2.928; L50 = 1192 mm; M = 0.15 yr⁻¹; maximum age 18 y; sources: SEDAR 29 update: growth, LW, female L50, max age (FL)). Replace them with the age, length and maturity data of SEDAR 29 (2018 update; Gulf stock) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

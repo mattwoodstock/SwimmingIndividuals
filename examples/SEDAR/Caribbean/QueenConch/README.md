@@ -1,11 +1,11 @@
 # Queen Conch (*Aliger gigas*) — Eastern Caribbean (US Caribbean: Puerto Rico & USVI)
 
-Stock assessment: **SEDAR 26 (2011) and CFMC conch evaluations** (CFMC). Group: invertebrate.
+Stock assessment: **SEDAR 14 (2007)** (CFMC). Group: invertebrate.
 
 | Input | Value |
 |---|---|
 | Maximum size / age | 300 mm SL / 30 y |
-| Growth (VB) | L∞ 250 mm, K 0.40 yr⁻¹, t₀ 0.0 |
+| Growth (VB) | L∞ 251 mm, K 0.47 yr⁻¹, t₀ 0.0 |
 | Length–weight | W(g) = 0.0700 · L(cm)^2.80 |
 | Maturity L50 / M | 180 mm / 0.30 yr⁻¹ |
 | Depth (optimum) | 0–60 m (2–25) |
@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 26 (2011) and CFMC conch evaluations** (CFMC). Group: 
 | Habitat (adult) | seagrass:10|sand:10|gravel:5 |
 | Fisheries | commercial + recreational, harvest rate F = 0.20 yr⁻¹, minimum size 229 mm |
 
-**All values are approximate demonstration values compiled from the general literature. Check every value against SEDAR 26 (2011) and CFMC conch evaluations before research use** (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 14: M; growth FishBase/SeaLifeBase (St. Croix, St. John; shell length). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 14 (2007) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every Caribbean stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

@@ -1,7 +1,7 @@
 species,structure_type,attraction,fidelity,refuge,height_band_m,min_length,max_length,prey_boost
-Silk Snapper,hard_bottom,3,0.95,0.5,30,0,200,
-Silk Snapper,hard_bottom,10,0.95,0.5,30,200,100000,
-Silk Snapper,gravel,3,0.95,0.5,30,200,100000,
+Silk Snapper,hard_bottom,3,0.95,0.5,30,0,227,
+Silk Snapper,hard_bottom,10,0.95,0.5,30,227,100000,
+Silk Snapper,gravel,3,0.95,0.5,30,227,100000,
 Turf Algae & Detritus,hard_bottom,3,,,,,,1.0
 Turf Algae & Detritus,coral_reef,2,,,,,,0.5
 Benthic Crustaceans,seagrass,3,,,,,,1.0

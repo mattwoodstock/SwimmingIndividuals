@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 49 (2016)** (GMFMC). Group: reef fish.
 | Habitat (adult) | hard_bottom:5|artificial_reef:30|platform:50 |
 | Fisheries | commercial + recreational, harvest rate F = 0.12 yr⁻¹, minimum size 0 mm |
 
-**All values are approximate demonstration values compiled from the general literature. Check every value against SEDAR 49 (2016) before research use** (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 49 has no life-history studies; values from FishBase and congeners (unchanged). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 49 (2016) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

@@ -1,4 +1,4 @@
 address,name,prior,p1,p2,lower,upper,log_scale
-traits:King Mackerel:M,M_background,lognormal,-1.833,0.4,0.04,0.64,1
+traits:King Mackerel:M,M_background,lognormal,-1.749,0.4,0.0435,0.696,1
 traits:King Mackerel:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
 traits:King Mackerel:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0

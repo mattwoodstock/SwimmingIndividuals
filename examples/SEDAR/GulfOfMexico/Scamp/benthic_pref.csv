@@ -1,10 +1,10 @@
 species,structure_type,attraction,fidelity,refuge,height_band_m,min_length,max_length,prey_boost
-Scamp,hard_bottom,5,0.95,0.5,30,0,250,
-Scamp,gravel,2,,,,0,250,
-Scamp,hard_bottom,10,0.95,0.5,30,250,100000,
-Scamp,coral_reef,10,0.95,0.5,30,250,100000,
-Scamp,artificial_reef,20,0.95,0.5,30,250,100000,
-Scamp,platform,15,0.95,0.5,30,250,100000,
+Scamp,hard_bottom,5,0.95,0.5,30,0,238,
+Scamp,gravel,2,,,,0,238,
+Scamp,hard_bottom,10,0.95,0.5,30,238,100000,
+Scamp,coral_reef,10,0.95,0.5,30,238,100000,
+Scamp,artificial_reef,20,0.95,0.5,30,238,100000,
+Scamp,platform,15,0.95,0.5,30,238,100000,
 Benthic Crustaceans,mud,1.0,,,,,,0.5
 Benthic Crustaceans,sand,0.3,,,,,,
 Benthic Crustaceans,hard_bottom,0.5,,,,,,0.5

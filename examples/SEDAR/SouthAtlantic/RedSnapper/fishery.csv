@@ -1,3 +1,3 @@
 FisheryName,Species,Role,SelectivityType,L50,Slope,L50_2,Slope_2,Quota,StartDay,EndDay,XMin,XMax,YMin,YMax,ZMin,ZMax,SlotMin,SlotMax,BagLimit,NVessel,QuotaMode,HarvestRate,QuotaMin,QuotaMax,Blim,Bthr,DiscardMort_a,DiscardMort_b,Encounter
-RS_Commercial,Red Snapper,target,logistic,406.4,0.03,0,0,1,0,365,-81.6,-74.5,24.3,36.6,0,250,508,100000,100000,300,rate,0.03,0,0,0,0,0.1,0.003,1
-RS_Recreational,Red Snapper,target,logistic,406.4,0.03,0,0,1,0,365,-81.6,-74.5,24.3,36.6,0,250,508,100000,2,5000,rate,0.03,0,0,0,0,0.1,0.003,1
+RS_Commercial,Red Snapper,target,logistic,446.4,0.03,0,0,1,0,365,-81.6,-74.5,24.3,36.6,0,250,558,100000,100000,300,rate,0.03,0,0,0,0,0.1,0.003,1
+RS_Recreational,Red Snapper,target,logistic,446.4,0.03,0,0,1,0,365,-81.6,-74.5,24.3,36.6,0,250,558,100000,2,5000,rate,0.03,0,0,0,0,0.1,0.003,1

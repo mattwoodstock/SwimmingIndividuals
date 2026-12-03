@@ -1,6 +1,6 @@
 species,structure_type,attraction,fidelity,refuge,height_band_m,min_length,max_length,prey_boost
-Golden Tilefish,mud,4,,,,0,300,
-Golden Tilefish,mud,10,,,,300,100000,
+Golden Tilefish,mud,4,,,,0,333,
+Golden Tilefish,mud,10,,,,333,100000,
 Benthic Crustaceans,mud,1.0,,,,,,0.5
 Benthic Crustaceans,sand,0.3,,,,,,
 Benthic Crustaceans,hard_bottom,0.5,,,,,,0.5

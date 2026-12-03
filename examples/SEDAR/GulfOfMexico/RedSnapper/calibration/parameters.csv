@@ -1,5 +1,5 @@
 address,name,prior,p1,p2,lower,upper,log_scale
-traits:Red Snapper:M,M_background,lognormal,-2.364,0.4,0.0235,0.376,1
+traits:Red Snapper:M,M_background,lognormal,-2.263,0.4,0.026,0.416,1
 traits:Red Snapper:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
 traits:Red Snapper:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
 benthic_pref:species=Red Snapper&structure_type=platform&min_length=180:attraction,platform_attraction,loguniform,30,750,,,1

@@ -1,6 +1,6 @@
 # Calibration: Scamp (US South Atlantic)
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 700 mm TL, K = 0.14, t₀ = -1.0; L50 = 330 mm; M = 0.15 yr⁻¹; maximum age 30 y). Replace them with the data of SEDAR 68 (2021).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 787 mm TL, K = 0.15, t₀ = -1.84; L50 = 330 mm; M = 0.155 yr⁻¹; maximum age 34 y; sources: SEDAR 68OA: Atlantic growth, M, max age (TL); LW from Gulf converted to TL). Replace them with the age, length and maturity data of SEDAR 68OA (2022) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

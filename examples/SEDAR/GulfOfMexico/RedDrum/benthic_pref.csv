@@ -1,9 +1,9 @@
 species,structure_type,attraction,fidelity,refuge,height_band_m,min_length,max_length,prey_boost
-Red Drum,seagrass,10,0.95,0.5,30,0,500,
-Red Drum,mangrove,10,0.95,0.5,30,0,500,
-Red Drum,sand,1,,,,0,500,
-Red Drum,sand,1,,,,500,100000,
-Red Drum,mud,1,,,,500,100000,
+Red Drum,seagrass,10,0.95,0.5,30,0,460,
+Red Drum,mangrove,10,0.95,0.5,30,0,460,
+Red Drum,sand,1,,,,0,460,
+Red Drum,sand,1,,,,460,100000,
+Red Drum,mud,1,,,,460,100000,
 Benthic Crustaceans,mud,1.0,,,,,,0.5
 Benthic Crustaceans,sand,0.3,,,,,,
 Benthic Crustaceans,hard_bottom,0.5,,,,,,0.5

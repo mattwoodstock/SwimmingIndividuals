@@ -1,6 +1,6 @@
 # Calibration: King Mackerel (US South Atlantic)
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1200 mm FL, K = 0.20, t₀ = -2.0; L50 = 650 mm; M = 0.16 yr⁻¹; maximum age 24 y). Replace them with the data of SEDAR 38 (2020 update; Atlantic migratory group).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1224 mm FL, K = 0.2039, t₀ = -2.295; L50 = 650 mm; M = 0.174 yr⁻¹; maximum age 24 y; sources: SEDAR 38: Atlantic female growth, M; LW from Gulf). Replace them with the age, length and maturity data of SEDAR 38 (2020 update; Atlantic migratory group) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

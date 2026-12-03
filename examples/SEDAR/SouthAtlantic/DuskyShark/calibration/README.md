@@ -1,6 +1,6 @@
 # Calibration: Dusky Shark (US South Atlantic)
 
-Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 3500 mm TL, K = 0.04, t₀ = -6.0; L50 = 2800 mm; M = 0.08 yr⁻¹; maximum age 42 y). Replace them with the data of SEDAR 21 (2016 update; Atlantic & Gulf stock).
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 3503 mm FL, K = 0.039, t₀ = -7.04; L50 = 2283 mm; M = 0.066 yr⁻¹; maximum age 40 y; sources: SEDAR 21 update: growth, LW, M, max age, A50 ~20 -> L50 (FL)). Replace them with the age, length and maturity data of SEDAR 21 (2016 update; Atlantic & Gulf stock) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

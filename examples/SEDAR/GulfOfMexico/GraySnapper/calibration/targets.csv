@@ -5,4 +5,4 @@ natural_mortality,natural_mortality,Gray Snapper,,data/natural_mortality.csv,1,,
 max_age,max_age,Gray Snapper,,data/max_age.csv,0.5,,1
 survey_index,index,Gray Snapper,,data/index.csv,2,metric=abundance,0
 landings,landings,,GS_Commercial;GS_Recreational,data/landings.csv,1,,0
-length_comp,length_comp,Gray Snapper,,data/length_comp.csv,1,sel_l50=203.2;n_eff=100,0
+length_comp,length_comp,Gray Snapper,,data/length_comp.csv,1,sel_l50=191.2;n_eff=100,0

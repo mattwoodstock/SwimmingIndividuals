@@ -12,10 +12,13 @@ Each stock is the only agent species; prey, competitors and predators are the
 region's resource groups. Every stock in a region shares the same environment
 and habitat, so results are comparable across stocks.
 
-species_table.csv is the single source of the life-history values. They are
-APPROXIMATE values compiled for demonstration and must be checked against the
-cited SEDAR assessment reports before research use. Re-run this script after
-editing the table:
+species_table.csv is the single source of the life-history values. Growth,
+length-weight, maturity, natural mortality, maximum age and spawning season come
+from the cited SEDAR assessment reports where they report them, and otherwise
+from FishBase/SeaLifeBase regional records (the `sources` column says which, per
+stock; SOURCES.md explains the conversions). Behavioural, habitat, depth,
+temperature and early-life values are literature-based approximations. Re-run
+this script after editing the table:
 
     python3 examples/SEDAR/build_examples.py
 """
@@ -207,10 +210,11 @@ def calibration(s, d, region):
           ["length_comp", "length_comp", st, "", "data/length_comp.csv", 1, f"sel_l50={fnum(0.8 * float(s['size_limit'] or s['lmat']))};n_eff=100", 0]])
     with open(os.path.join(c, "README.md"), "w") as f:
         f.write(f"# Calibration: {st} ({REGION_NAME[region]})\n\n"
-                f"Life-history targets (`data/*.csv`) are generated from the APPROXIMATE values in "
+                f"Life-history targets (`data/*.csv`) are generated from the values in "
                 f"`examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = {s['linf']} mm {s['basis']}, K = {s['k']}, "
-                f"t₀ = {s['t0']}; L50 = {s['lmat']} mm; M = {s['m']} yr⁻¹; maximum age {s['max_age']} y). "
-                f"Replace them with the data of {s['assessment']}.\n\n"
+                f"t₀ = {s['t0']}; L50 = {s['lmat']} mm; M = {s['m']} yr⁻¹; maximum age {s['max_age']} y; "
+                f"sources: {s['sources']}). Replace them with the age, length and maturity data of {s['assessment']} "
+                "where you have them.\n\n"
                 "The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the "
                 "assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` "
                 "and `data/length_comp.csv` (column layouts in docs/components/calibration.md). "
@@ -243,9 +247,10 @@ def readme(s, d, region):
                 f"| Habitat (juvenile < {s['juv_len'] or '-'} mm) | {s['hab_juv'] or 'none'} |\n"
                 f"| Habitat (adult) | {s['hab_adult'] or 'none (pelagic: no habitat preference)'} |\n"
                 f"| Fisheries | {'commercial + recreational, harvest rate F = ' + s['f_target'] + ' yr⁻¹, minimum size ' + (s['size_limit'] or 'none') + ' mm' if float(s['f_target']) > 0 else 'retention prohibited: bycatch with release mortality only'} |\n\n"
-                "**All values are approximate demonstration values compiled from the general literature. "
-                f"Check every value against {s['assessment']} before research use** (edit "
-                "`examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).\n\n"
+                f"**Sources.** {s['sources']}. Depth, temperature, habitat, early-life, movement and fishery "
+                "values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against "
+                f"{s['assessment']} before research use (edit `examples/SEDAR/species_table.csv` and re-run "
+                "`python3 examples/SEDAR/build_examples.py`).\n\n"
                 f"The environment, habitat, fishery zones and food web are shared by every {region} stock "
                 f"(`../data/`). Ocean forcing (NOAA CEFI MOM6, {YEARS[0]}–{YEARS[1]}) is downloaded automatically on first run.\n\n"
                 "```bash\n"
