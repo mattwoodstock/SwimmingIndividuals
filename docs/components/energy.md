@@ -20,8 +20,6 @@ For each living agent, the function performs the following key tasks:
 4.  **Apply Starvation:** If an agent's energy balance is negative, it is subject to starvation mortality, and its `alive` status is set to `0.0`.
 5.  **Trigger Reproduction:** After the main loop, it calls the `process_reproduction!` function (from `create.jl`) to handle the creation of new offspring from parents that have accumulated reproductive energy.
 
-### Full Code Example
-
 ```julia
 function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices)
     arch = model.arch
@@ -187,3 +185,12 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices)
 
     return nothing
 end
+
+### Updates
+
+* All agent fields are copied generically between device and host, so fields added to agents flow through energetics and reproduction unchanged.
+* `Max_Age` is optional (default 25 years) and acts as a terminal age.
+* Reproduction uses `recruitment_env.csv`: a thermal window for egg and larval survival, local density dependence and lognormal recruitment variability. New recruits start with no structure association and full predation vulnerability.
+* Temperature comes from `individual_temp!`, which is depth-resolved with 3D forcing.
+
+Source: [`src/energy.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/energy.jl)

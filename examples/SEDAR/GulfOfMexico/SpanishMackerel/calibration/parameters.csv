@@ -1,0 +1,4 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Spanish Mackerel:M,M_background,lognormal,-0.968,0.4,0.095,1.52,1
+traits:Spanish Mackerel:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Spanish Mackerel:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0

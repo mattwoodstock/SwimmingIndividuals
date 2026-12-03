@@ -1,0 +1,15 @@
+species,structure_type,attraction,fidelity,refuge,height_band_m,min_length,max_length,prey_boost
+Spiny Lobster,hard_bottom,20,0.99,0.5,2,0,50,
+Spiny Lobster,seagrass,5,0.99,0.5,2,0,50,
+Spiny Lobster,gravel,5,0.99,0.5,2,0,50,
+Spiny Lobster,coral_reef,30,0.99,0.5,2,50,100000,
+Spiny Lobster,hard_bottom,20,0.99,0.5,2,50,100000,
+Turf Algae & Detritus,hard_bottom,3,,,,,,1.0
+Turf Algae & Detritus,coral_reef,2,,,,,,0.5
+Benthic Crustaceans,seagrass,3,,,,,,1.0
+Benthic Crustaceans,hard_bottom,1,,,,,,0.5
+Demersal Forage Fishes,coral_reef,5,,,,,,1.5
+Demersal Forage Fishes,hard_bottom,2,,,,,,0.5
+Demersal Forage Fishes,seagrass,2,,,,,,0.5
+Lionfish (invasive),coral_reef,5,,,,,,
+Lionfish (invasive),hard_bottom,3,,,,,,

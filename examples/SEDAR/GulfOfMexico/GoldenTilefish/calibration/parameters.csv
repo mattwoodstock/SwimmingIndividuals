@@ -1,0 +1,5 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Golden Tilefish:M,M_background,lognormal,-2.040,0.4,0.0325,0.52,1
+traits:Golden Tilefish:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Golden Tilefish:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
+benthic_pref:species=Golden Tilefish&structure_type=mud&min_length=333:attraction,mud_attraction,loguniform,2,50,,,1

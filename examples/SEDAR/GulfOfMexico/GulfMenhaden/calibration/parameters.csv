@@ -1,0 +1,4 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Gulf Menhaden:M,M_background,lognormal,0.095,0.4,0.275,2.5,1
+traits:Gulf Menhaden:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Gulf Menhaden:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0

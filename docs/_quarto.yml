@@ -22,9 +22,14 @@ website:
       - href: inputs.md
       - href: model_setup.md
       - href: running_simulations.md
+      - href: examples.md
       - section: "Model Components"
         contents:
           - href: components/environment.md
+          - href: components/ocean_forcing.md
+          - href: components/data_fetch.md
+          - href: components/benthic.md
+          - href: components/advection.md
           - href: components/create.md 
           - href: components/timestep.md
           - href: components/behavior.md
@@ -35,10 +40,13 @@ website:
           - href: components/mortality.md 
           - href: components/output.md
           - href: components/utilities.md
+      - section: "Calibration"
+        contents:
+          - href: components/calibration.md
 
   page-footer:
     right: "This page was built with [Quarto](https://quarto.org)."
-    left: "&copy; 2025 Matthew S. Woodstock et al."
+    left: "&copy; 2025–2026 Matthew S. Woodstock et al."
 
 format:
   html:

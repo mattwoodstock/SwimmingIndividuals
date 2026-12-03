@@ -1,0 +1,5 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Queen Conch:M,M_background,lognormal,-1.204,0.4,0.075,1.2,1
+traits:Queen Conch:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Queen Conch:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
+benthic_pref:species=Queen Conch&structure_type=seagrass&min_length=150:attraction,seagrass_attraction,loguniform,2,50,,,1

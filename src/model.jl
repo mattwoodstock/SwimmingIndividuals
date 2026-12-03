@@ -40,6 +40,9 @@ function setup_and_run_model(config_filename="files.csv")
     
     # Because we just updated files.Destination, res_dir ALREADY has the full path.
     # We just need to extract it and make the directory.
+    # Fetch (or build) example data that are not stored in the repository
+    ensure_data!(files, scen_dir)
+
     res_dir_row = filter(row -> row.File == "res_dir", files)
     full_res_path = res_dir_row[1, :Destination] 
     mkpath(full_res_path)
@@ -74,6 +77,11 @@ function setup_and_run_model(config_filename="files.csv")
     
     # maxN is now configurable (param "maxN"); falls back to the historical default.
     maxN = Int64(parse(Int, string(_opt_param(params, "maxN", "500000"))))
+    # The spatial index stores per-cell pointers (cell_starts / cell_ends) in
+    # agent-length arrays, so agent storage must cover every grid cell (e.g. the
+    # DVM example has 131 x 53 x 100 = 694,300 cells > the 500,000 default).
+    n_grid_cells = prod(Int(grid[grid.Name .== n, :Value][1]) for n in ("lonres", "latres", "depthres"))
+    maxN = max(maxN, Int64(n_grid_cells))
     output_dt = Int32(max(1, round(output_dt_minutes / dt)))
 
     # --- Optional run controls (all default to previous behaviour if absent) ---
@@ -183,6 +191,7 @@ function setup_and_run_model(config_filename="files.csv")
         inds, daily_birth_counters = generate_individuals(trait, arch, Nsp, B, maxN, depths, capacities, dt, envi, start_date)
         resources = initialize_resources(resource_trait, Nsp, Nresource, depths, capacities, arch)
         fishery_fleet = load_fisheries(fisheries_df, dt)
+        FISHERY_ZONES[] = load_fishery_zones(files, grid, arch)   # MPAs / seasonal closures (optional)
 
         # Pre-simulation summary
         init_abund = fill(0, Nsp)

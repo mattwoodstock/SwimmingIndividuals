@@ -214,8 +214,9 @@ end
 function _raster_record(b::BenthicState, t::String, date::Date)
     recs = b.raster[t]; ts = b.raster_times[t]
     (isempty(ts) || length(recs) == 1) && return recs[1]
-    d = map_forcing_date(ts, DateTime(date))
-    k = argmin(abs.(Dates.value.(ts .- d)))
+    # Habitat states change as steps: use the most recent record on or before
+    # `date` (the first record before the series starts).
+    k = clamp(searchsortedlast(ts, DateTime(date)), 1, length(recs))
     return recs[k]
 end
 

@@ -1,0 +1,17 @@
+key,value
+source,cefi
+region,northwest_atlantic
+experiment,hindcast
+frequency,monthly
+release,r20250715
+lon_min,-98
+lon_max,-81
+lat_min,24
+lat_max,31
+depth_max,250
+start_date,2019-01-01
+end_date,2021-12-31
+variables,"temp,salt,u,v,o2,temp-bottom,o2-bottom,ssh,npp,bathymetry"
+output,fetched/cefi_nwa12_2019-2021.nc
+forcing_csv,fetched/ocean_forcing_cefi.csv
+overwrite,0

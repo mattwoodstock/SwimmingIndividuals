@@ -36,6 +36,8 @@ using HDF5
 using Serialization
 using Downloads
 using CodecZlib
+using SHA
+using Tar
 using JSON
 using Base64
 
@@ -67,12 +69,16 @@ include("behavior.jl")    # Perception and decision-making logic
 include("movement.jl")    # Pathfinding and vertical migration
 include("predation.jl")   # Foraging and consumption resolution
 include("mortality.jl")   # Survival and dead agent management
+include("fishery_zones.jl") # Zone masks and time-varying spatial closures
 include("fisheries.jl")   # Fleet dynamics and harvest logic
 include("energy.jl")      # Metabolic costs and growth partitioning
 include("timestep.jl")    # Timestep orchestration
 include("analysis.jl")    # Post-processing and data export
 include("update.jl")      # State updates and maintenance
+include("data_manager.jl")  # On-demand example data (download bundle / build from source)
 include("model.jl")       # High-level entry point (setup_and_run_model)
+include("calibration/Calibration.jl") # ABC-SMC calibration to field data (submodule)
+using .Calibration: calibrate, evaluate_parameters
 
 # --- 3. PUBLIC API EXPORTS ---
 # These functions and types are available to the user upon `using SwimmingIndividuals`
@@ -84,6 +90,12 @@ export
 
     # Primary Entry Point
     setup_and_run_model,
+    fetch_example_data,
+
+    # Calibration to field data (ABC-SMC + GP emulator)
+    Calibration,
+    calibrate,
+    evaluate_parameters,
 
     # Component Launchers
     runSI,

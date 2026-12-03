@@ -1,0 +1,6 @@
+key,value
+bundle,SEDAR-Caribbean-data-v1.tar.gz
+url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SEDAR-Caribbean-data-v1.tar.gz
+sha256,afeb74c3e1056bc1583fa396e2f259069fafb9fd72544e7d7f347f415e911a44
+files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt-surf.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
+build,python3 tools/data_prep/build_forcing.py examples/SEDAR/Caribbean/data

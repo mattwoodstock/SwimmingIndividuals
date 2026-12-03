@@ -1,0 +1,80 @@
+---
+title: "Examples and Example Data"
+---
+
+## Example scenarios
+
+| Example | Focus |
+|---|---|
+| `examples/SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below) |
+| `examples/Mackerel`, `examples/DVM`, `examples/Diver` | Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in `examples/GulfOfMexicoData`) |
+
+Run any of them from the repository root:
+
+```bash
+julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper
+```
+
+## SEDAR stock examples
+
+The Southeast Data, Assessment, and Review (SEDAR) process assesses the stocks of the Gulf, South Atlantic and Caribbean fishery management councils, the HMS sharks, and interstate stocks. `examples/SEDAR` holds one example per assessed stock:
+
+| Region | Domain | Stocks |
+|---|---|---|
+| `GulfOfMexico` | 98.0–80.4° W, 23.5–30.9° N | 27: reef fish (snappers, groupers, tilefish, amberjack, triggerfish, hogfish), coastal pelagics (cobia, king and Spanish mackerel), Gulf menhaden, red drum, 8 HMS sharks |
+| `SouthAtlantic` | 81.6–74.5° W, 24.3–36.6° N | 31: reef fish (incl. black sea bass, snowy grouper, blueline and golden tilefish, red porgy, wreckfish), mutton and yellowtail snapper, coastal pelagics, Atlantic menhaden, red drum, spiny lobster, 8 HMS sharks |
+| `Caribbean` | 75.0–58.0° W, 10.0–22.0° N | 8: spiny lobster, queen conch, queen triggerfish, yellowtail snapper, stoplight parrotfish, red hind, mutton and silk snapper |
+
+The Caribbean domain extends well beyond the US EEZ, from Hispaniola and the Mona Passage to the Lesser Antilles. This lets larvae from upstream sources reach Puerto Rico and the USVI. US fisheries are restricted to the US EEZ by a `fishery_closures` rule (`*,us_eez,only`).
+
+**Design.**
+
+* **One focal species per example.** Each stock is the only agent species. Its prey, competitors and predators are the region's resource groups, so every example runs quickly and can be calibrated on its own.
+* **Shared regional data.** All stocks in a region use the same grid, bathymetry, habitat, fishery zones, food web and ocean forcing, in `examples/SEDAR/<Region>/data/`. Results are therefore comparable across stocks.
+* **Habitat.**
+    * *Gulf:* dbSEABED sediments and rock, UNEP-WCMC coral reefs, the FWC Unified Florida Reef Tract Map, and platforms and artificial reefs.
+    * *South Atlantic:* usSEABED sediments and rock, UNEP-WCMC coral reefs, and the FWC map.
+    * *Caribbean:* NOAA NCCOS habitat maps for Puerto Rico and the USVI, UNEP-WCMC coral reefs, and a bathymetry-based proxy (rugged shelf → hard bottom) where nothing is mapped.
+* **Preferences by mode.** Pelagic species (mackerels, cobia, menhaden, sharks) have no habitat preference. Demersal species have juvenile and adult preferences.
+* **Fisheries.** Each harvested stock has a commercial and a recreational fleet with a biomass-linked harvest rate (`QuotaMode = rate`) and the minimum size as the retention limit. Prohibited species (goliath grouper, dusky and sandbar sharks) have a bycatch fleet with release mortality only.
+* **Calibration.** Each example has a `calibration/` folder with life-history targets (growth, maturity, natural mortality, maximum age) and switched-off placeholders for survey indices, landings and length compositions. `examples/SEDAR/make_synthetic_targets.jl` fills those placeholders with synthetic data from a run at known parameter values (a twin experiment), and `examples/SEDAR/slurm_template.sh` is the job template for `backend = slurm`.
+
+::: {.callout-warning}
+Growth, length–weight, maturity, natural mortality, maximum age and spawning season in `examples/SEDAR/species_table.csv` come from the cited SEDAR assessments, or from FishBase/SeaLifeBase regional records where an assessment does not report them. The `sources` column names the source of each stock's values, and `examples/SEDAR/SOURCES.md` lists the conversions. Depth, temperature, habitat, early-life and fishery values remain literature-based approximations; check them before research use. Edit the table, then regenerate every example with `python3 examples/SEDAR/build_examples.py`. Management areas are approximate coordinate boxes, and the Gulf platform and artificial-reef positions are synthetic (see `import_boem_platforms` for real BOEM data).
+:::
+
+`examples/SEDAR/STOCKS.md` lists every stock with its folder and assessment.
+
+## Example data on demand
+
+Ocean forcing is too large for the git repository (several hundred MB across the examples). These files are therefore not committed. A data directory that needs them carries a small `data_manifest.csv` instead:
+
+```text
+key,value
+bundle,SEDAR-GulfOfMexico-data-v1.tar.gz
+url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SEDAR-GulfOfMexico-data-v1.tar.gz
+sha256,<checksum>
+files,forcing/cefi_temp.nc;forcing/cefi_u.nc;...
+build,python3 tools/data_prep/build_forcing.py examples/SEDAR/GulfOfMexico/data
+```
+
+When a scenario starts, `setup_and_run_model` checks every input listed in `files.csv` and in the ocean-forcing mapping. If any are missing, it finds the nearest `data_manifest.csv` and does the following:
+
+1. **Download.** It downloads the prebuilt bundle from the GitHub Release, verifies the checksum, and unpacks it in place. This happens once; later runs use the local copy.
+2. **Build.** If the download fails, it runs the `build` command. This rebuilds the files from the original public source (NOAA CEFI MOM6 on AWS Open Data). It needs Python 3 with `tools/data_prep/requirements.txt` and network access.
+
+To fetch everything ahead of time (for example, before moving to a compute node without internet):
+
+```julia
+using SwimmingIndividuals
+fetch_example_data("examples")              # or a single directory, e.g. "examples/SEDAR/Caribbean"
+```
+
+| Environment variable | Effect |
+|---|---|
+| `SI_AUTO_DATA=0` | Never download or build automatically; stop with an error instead |
+| `SI_DATA_BUILD=0` | Download only; do not fall back to building from source |
+| `SI_DATA_MIRROR=<url>` | Try `<url>/<bundle>` before the release URL (e.g. a lab file server) |
+| `SI_PYTHON=<exe>` | Python used for builds |
+
+Habitat rasters, bathymetry and fishery zones are small and stay in the repository. The scripts that build them from their sources are in each example's `data_prep/` folder and in `examples/SEDAR/data_prep/build_region.py`. Maintainers can repackage the bundles with `python3 tools/data_prep/make_bundles.py <out_dir> <tag>`, which also rewrites the manifests.

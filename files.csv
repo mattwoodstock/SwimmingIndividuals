@@ -12,5 +12,8 @@ resource_z_dist_day,z_pool_distributions_day.csv
 fisheries,fishery.csv
 envi_pref,envi_pref.csv
 reproduction,reproduction.csv
-environment,environment.nc
 growth_seasonality,growth_seasonality.csv
+recruitment_env,recruitment_env.csv
+ocean_forcing,ocean_forcing.csv
+benthic_raster,../GulfOfMexicoData/benthic_habitat.nc
+benthic_pref,benthic_pref.csv

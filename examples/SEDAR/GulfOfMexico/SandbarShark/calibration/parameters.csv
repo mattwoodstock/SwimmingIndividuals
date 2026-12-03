@@ -1,0 +1,4 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Sandbar Shark:M,M_background,lognormal,-2.146,0.4,0.02925,0.468,1
+traits:Sandbar Shark:Hatch_Survival,hatch_survival,loguniform,0.1,0.9,,,1
+traits:Sandbar Shark:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0

@@ -43,6 +43,7 @@ function timestep_results(sim::MarineSimulation)
     # --- 1. Gather individual data for CSV output ---
     Sp, Ind, x, y, z, lengths, abundance, biomass, biomass_init, gut_fullness, ration_biomass, ration_energy, energy, cost, age, generation = [],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]
     reynolds, struct_assoc, vulnerability, residence = Float32[], Float32[], Float32[], Float32[]
+    mature = Float32[]
 
     for (species_index, animal) in enumerate(model.individuals.animals)
         spec_dat = animal.data
@@ -72,6 +73,7 @@ function timestep_results(sim::MarineSimulation)
         append!(struct_assoc, Array(spec_dat.struct_assoc)[alive_mask])
         append!(vulnerability, Array(spec_dat.vulnerability)[alive_mask])
         append!(residence, Array(spec_dat.residence)[alive_mask])
+        append!(mature, Array(spec_dat.mature)[alive_mask])
     end
     
     # Save individual data to CSV
@@ -82,7 +84,7 @@ function timestep_results(sim::MarineSimulation)
         Fullness = gut_fullness, Ration_b = ration_biomass, Ration_e = ration_energy, 
         Energy = energy, Cost = cost, Age = age, Generation = generation,
         Reynolds = reynolds, StructureAssoc = struct_assoc, Vulnerability = vulnerability,
-        ResidenceDays = residence
+        ResidenceDays = residence, Mature = mature
     )
     CSV.write(joinpath(individual_dir, "IndividualResults_$(run)_$(ts).csv"), ind_df)
 
@@ -226,7 +228,8 @@ function fishery_results(sim::MarineSimulation)
     !isdir(fish_dir) && mkpath(fish_dir)
 
     name, quotas, catches_t, catches_ind = [], [], [], []
-    effort, cpue, mean_len, bycatch_t, bycatch_n = [], [], [], [], []  
+    effort, cpue, mean_len, bycatch_t, bycatch_n = [], [], [], [], []
+    discard_t, discard_n = [], []
 
     for fishery in sim.model.fishing
         push!(name, fishery.name)
@@ -240,12 +243,15 @@ function fishery_results(sim::MarineSimulation)
         push!(mean_len, fishery.mean_length_catch)
         push!(bycatch_t, fishery.bycatch_tonnage)
         push!(bycatch_n, fishery.bycatch_inds)
+        push!(discard_t, fishery.discard_tonnage)
+        push!(discard_n, fishery.discard_inds)
     end
 
     df = DataFrame(
         Name=name, Quota=quotas, Tonnage=catches_t, Individuals=catches_ind,
         Effort_Days=effort, CPUE_T_per_Day=cpue, Mean_Length_mm=mean_len,
-        Bycatch_Tonnage=bycatch_t, Bycatch_Individuals=bycatch_n
+        Bycatch_Tonnage=bycatch_t, Bycatch_Individuals=bycatch_n,
+        DeadDiscard_Tonnage=discard_t, DeadDiscard_Individuals=discard_n
     )    # Use the constructed path for writing the CSV file
     csv_path = joinpath(fish_dir, "FisheryResults_$run-$ts.csv")
     CSV.write(csv_path, df)

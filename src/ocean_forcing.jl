@@ -469,10 +469,44 @@ function _read_regridded(f::OceanForcing, v::OceanVar, rec::Int)
     end
 end
 
+"""
+    fill_coastal!(A, wet; passes=25)
+
+Fill NaN values in wet model cells (e.g. nearshore cells that the ocean model
+treats as land at its coarser resolution) with the mean of their already-filled
+8 neighbours, sweeping outward up to `passes` cells. Applied to every layer of
+3D fields. Dry (land) cells are left as NaN.
+"""
+function fill_coastal!(A::AbstractArray{Float32}, wet::AbstractMatrix{Bool}; passes::Int=25)
+    nx, ny = size(wet)
+    for k in 1:(ndims(A) == 3 ? size(A, 3) : 1)
+        L = ndims(A) == 3 ? view(A, :, :, k) : A
+        any(isfinite, L) || continue
+        for _ in 1:passes
+            todo = Tuple{Int,Int,Float32}[]
+            @inbounds for j in 1:ny, i in 1:nx
+                (wet[i, j] && !isfinite(L[i, j])) || continue
+                s = 0.0f0; n = 0
+                for dj in -1:1, di in -1:1
+                    ii = i + di; jj = j + dj
+                    if 1 <= ii <= nx && 1 <= jj <= ny && isfinite(L[ii, jj])
+                        s += L[ii, jj]; n += 1
+                    end
+                end
+                n > 0 && push!(todo, (i, j, s / n))
+            end
+            isempty(todo) && break
+            for (i, j, v) in todo; L[i, j] = v; end
+        end
+    end
+    return A
+end
+
 function _cached_record(f::OceanForcing, name::String, rec::Int)
     key = (name, rec)
     haskey(f.cache, key) && return f.cache[key]
     A = _read_regridded(f, f.vars[name], rec)
+    f.bathymetry !== nothing && fill_coastal!(A, f.bathymetry .> 0)
     f.cache[key] = A; push!(f.cache_order, key)
     while length(f.cache_order) > f.cache_max
         old = popfirst!(f.cache_order); delete!(f.cache, old)
@@ -663,7 +697,13 @@ function bootstrap_environment_from_ocean(f::OceanForcing, files::DataFrame, gri
     for m in 1:12
         d = DateTime(year(start_date), m, 15)
         layers, f3 = ocean_layers_cpu(f, d)
-        temp_name !== nothing && (temp4[:, :, :, m] .= _finite_or(f3[temp_name], 20.0f0))
+        if temp_name !== nothing
+            if haskey(f3, temp_name)
+                temp4[:, :, :, m] .= _finite_or(f3[temp_name], 20.0f0)
+            else                                   # 2D (surface-only) temperature: broadcast over depth
+                temp4[:, :, :, m] .= reshape(_finite_or(layers[temp_name], _nanmean_f32(layers[temp_name])), nx, ny, 1)
+            end
+        end
         suitability_from_layers!(cap, layers, prefs_df, spec_names, m; ocean_mask=_ocean_mask(f, layers))
     end
 
@@ -674,7 +714,8 @@ function bootstrap_environment_from_ocean(f::OceanForcing, files::DataFrame, gri
         data[k] = array_type(arch)(_finite_or(A, 0.0f0))
     end
     for (k, L) in layers
-        data[k] = array_type(arch)(k == "bathymetry" ? L : L)
+        k == "temp" && continue        # a 2D temperature lives in the 4D "temp" array
+        data[k] = array_type(arch)(L)
     end
     if f.bathymetry !== nothing
         data["bathymetry"] = array_type(arch)(f.bathymetry)
@@ -735,6 +776,9 @@ function update_ocean_forcing!(model, dt::DateTime)
                 A0 = _finite_or(A0, fill_v); A1 = i1 == i0 ? A0 : _finite_or(A1, fill_v)
             else
                 A0 = A0[:, :, 1]; A1 = i1 == i0 ? A0 : A1[:, :, 1]
+                if name == "temp"
+                    A0 = _finite_or(A0, _nanmean_f32(A0)); A1 = i1 == i0 ? A0 : _finite_or(A1, _nanmean_f32(A1))
+                end
             end
             f.device_r0[name] = array_type(arch)(A0)
             f.device_r1[name] = i1 == i0 ? f.device_r0[name] : array_type(arch)(A1)
@@ -742,9 +786,13 @@ function update_ocean_forcing!(model, dt::DateTime)
             changed = true
         end
         r0 = f.device_r0[name]; r1 = f.device_r1[name]
-        if name == "temp" && v.kind == :d3
+        if name == "temp"
             dst = view(envi.data["temp"], :, :, :, m)
-            dst .= (1 - w) .* r0 .+ w .* r1
+            if v.kind == :d3
+                dst .= (1 - w) .* r0 .+ w .* r1
+            else                                   # 2D temperature broadcast over depth
+                dst .= reshape((1 - w) .* r0 .+ w .* r1, size(r0, 1), size(r0, 2), 1)
+            end
         else
             key = v.kind == :d3 ? name : name
             if !haskey(envi.data, key) || size(envi.data[key]) != size(r0)
@@ -843,3 +891,5 @@ function ocean_npp_multiplier(date::Date)
     i1 != i0 && (A = (1 - w) .* A .+ w .* _cached_record(f, name, i1)[:, :, 1])
     return map(x -> isfinite(x) ? clamp(Float32(x / _OCEAN_NPP_REF[]), 0.2f0, 5.0f0) : 1.0f0, A)
 end
+
+_nanmean_f32(A) = (v = filter(isfinite, vec(A)); isempty(v) ? 20.0f0 : Float32(sum(v) / length(v)))

@@ -1,0 +1,10 @@
+Name,Value,Description
+depthmax,600,Maximum modeled depth (m; positive)
+latres,74,Number of latitude grid cells
+lonres,176,Number of longitude grid cells
+depthres,30,Number of depth layers (20 m each)
+cellsize,0.1,Cell size (degrees)
+xurcorner,-80.4,Eastern (maximum) longitude
+xllcorner,-98.0,Western (minimum) longitude
+yulcorner,30.9,Northern (maximum) latitude
+yllcorner,23.5,Southern (minimum) latitude

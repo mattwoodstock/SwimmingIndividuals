@@ -1,0 +1,25 @@
+# Yellowtail Snapper (*Ocyurus chrysurus*) — US South Atlantic
+
+Stock assessment: **SEDAR 96 (2025; SE US)** (SAFMC). Group: reef fish.
+
+| Input | Value |
+|---|---|
+| Maximum size / age | 860 mm FL / 20 y |
+| Growth (VB) | L∞ 423 mm, K 0.207 yr⁻¹, t₀ -1.636 |
+| Length–weight | W(g) = 0.02574 · L(cm)^2.88 |
+| Maturity L50 / M | 200 mm / 0.223 yr⁻¹ |
+| Depth (optimum) | 2–70 m (10–40) |
+| Temperature (optimum; `temp-bottom`) | 18–32 °C (22–29) |
+| Spawning (Jan–Dec) | 0 0 0 0.6 1 1 1 0.6 0 0 0 0 |
+| Early life | 2.0 mm, 30 d, drift depth 10 m |
+| Habitat (juvenile < 120 mm) | seagrass:15|mangrove:10 |
+| Habitat (adult) | coral_reef:20|hard_bottom:8|artificial_reef:10 |
+| Fisheries | commercial + recreational, harvest rate F = 0.15 yr⁻¹, minimum size 305 mm |
+
+**Sources.** SEDAR 64/96: growth, LW, M, max age. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 96 (2025; SE US) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+
+The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+
+```bash
+julia run_scenario.jl examples/SEDAR/SouthAtlantic/YellowtailSnapper
+```

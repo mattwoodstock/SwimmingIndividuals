@@ -2,7 +2,7 @@
 # Automated Ocean-Model Data Retrieval (subset + local cache)
 # ===================================================================
 #
-#   fetch_ocean_data("examples/RedSnapper/ocean_fetch.csv")
+#   fetch_ocean_data("examples/SEDAR/GulfOfMexico/data_prep/ocean_fetch.csv")
 #
 # reads a key,value configuration, downloads ONLY the requested
 # region / depths / dates / variables from the chosen ocean model, writes one

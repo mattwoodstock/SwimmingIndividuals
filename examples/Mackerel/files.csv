@@ -13,5 +13,7 @@ fisheries,fishery.csv
 envi_pref,envi_pref.csv
 reproduction,reproduction.csv
 growth_seasonality,growth_seasonality.csv
-environment,environment.nc
 recruitment_env,recruitment_env.csv
+ocean_forcing,ocean_forcing.csv
+benthic_raster,../GulfOfMexicoData/benthic_habitat.nc
+benthic_pref,benthic_pref.csv
