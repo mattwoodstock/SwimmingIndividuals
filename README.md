@@ -2,22 +2,24 @@
 
 ![SwimmingIndividuals Schematic](full_SI_Schematic.png)
 
-**SwimmingIndividuals.jl** is a flexible, high-performance agent-based model (ABM) written in the Julia programming language. It is designed to simulate the life histories, behaviors, and population dynamics of marine organisms interacting with a dynamic environment and human systems like fisheries. The model is built for performance, with a dual CPU/GPU architecture that allows for the efficient simulation of millions of individual agents.
+**SwimmingIndividuals.jl** is a flexible, high-performance agent-based model (ABM) written in the Julia programming language. It is designed to simulate the life histories, behaviors, and population dynamics of marine organisms interacting with a dynamic environment and human systems like fisheries. The model is built for performance: the same kernels run on NVIDIA GPUs and multi-core CPUs, and the GPU is used automatically whenever CUDA is available, allowing efficient simulation of millions of individual agents.
+
+📘 **User guide:** <https://mattwoodstock.github.io/SwimmingIndividuals.jl> (sources in [`docs/`](docs/)).
 
 ---
 
 ## Key Features
 
 - **Individual-Based:** Emergent population dynamics arise from the bottom-up decisions of individual agents.
-- **Data-Driven Environment:** Initializes complex, time-varying habitats from standard NetCDF files.
+- **Data-Driven Environment:** Initializes complex, time-varying habitats from standard NetCDF, ESRI `.asc` and GeoTIFF files.
 - **Detailed Bioenergetics:** A "Wisconsin"-style bioenergetics model governs agent growth, reproduction, and starvation based on energy consumption.
 - **Flexible Behavior:** Supports multiple behavioral archetypes, including Diel Vertical Migration (DVM) and the dive cycles of air-breathing animals.
 - **Mechanistic Predation:** Combines a high-resolution, agent-on-agent predation model with a background functional response for diffuse predators.
 - **Fisheries Impact Module:** Simulates the effects of commercial and recreational fishing with detailed regulations (quotas, seasons, size limits).
-- **High-Performance Architecture:** Utilizes Julia's performance features and `KernelAbstractions.jl` to run efficiently on both multi-core CPUs and NVIDIA GPUs.
+- **High-Performance Architecture:** Utilizes Julia's performance features, `KernelAbstractions.jl` and backend-neutral atomics (`Atomix.jl`) to run the same kernels on multi-core CPUs and NVIDIA GPUs, selected automatically.
 - **3D Ocean Forcing (new):** Date-indexed NetCDF drivers with full depth structure (temperature, salinity, O₂, currents, ...) at any cadence, regridded automatically from any source grid, with built-in downloaders for NOAA CEFI MOM6, HYCOM, GLORYS and generic OPeNDAP.
 - **Reynolds-Number Advection (new):** Agents (including larvae) drift with currents in proportion to how hydrodynamically passive they are, from Re = U·L/ν(T) computed from body size.
-- **Benthic Structure (new):** Rock, coral reef, artificial reef, oil and gas platform and other habitat, from rasters and point features that can be installed, removed or converted (Rigs-to-Reefs) through time. Structure drives attraction, site fidelity, predation refuge and enhanced prey.
+- **Benthic Habitat (new):** Gravel, sand, mud and rock (from the dbSEABED sediment database), coral reef, artificial reefs, oil and gas platforms and other habitat, from rasters and point features that can be installed, removed or converted (Rigs-to-Reefs) through time. Habitat drives attraction, site fidelity, predation refuge and enhanced prey.
 - **Environment-Aware Migration (new):** DVM and dive cycles respect the sea floor and thermal/O₂ limits, can track prey layers, and can forage in transit. Each is a per-species switch, with a global override.
 
 ---
@@ -28,7 +30,7 @@ The model is organized into several modules, each responsible for a specific par
 
 ### `model.jl` (Main Script)
 This is the primary entry point for the simulation.
-- **`runSI()`**: The main function that initializes all components (environment, agents, fisheries), assembles the `MarineModel` object, and starts the simulation by calling `update!`.
+- **`setup_and_run_model(files_csv)`**: Reads the manifest, parameters and traits; selects GPU or CPU automatically; builds the environment (3D ocean forcing, ASC rasters or legacy NetCDF) and benthic habitat; creates agents, resources and fisheries; and runs each replicate. `run_scenario.jl` wraps it for the command line.
 
 ### `utilities.jl`
 Defines the core data structures used throughout the model.
@@ -36,7 +38,7 @@ Defines the core data structures used throughout the model.
 - **`MarineEnvironment`**: A flexible dictionary-based struct to hold environmental data grids.
 - **`MarineSimulation`**: A container that bundles the model state with run-specific parameters.
 - **`plankton`, `resource`**: Structs defining the properties of focal species and resource agents.
-- **Helper Functions**: Contains mathematical and spatial helpers like `haversine`, `lognormal_params_from_minmax`, and `get_cell_id`.
+- **Helper Functions**: Contains mathematical and spatial helpers like `lognormal_params_from_minmax`, `get_cell_id` and `gaussmix`, plus `trait_value` (optional trait columns) and `RUNTIME_FLAGS` (global behaviour switches).
 
 ### `create.jl`
 Handles the creation and reproduction of all agents.
@@ -44,13 +46,15 @@ Handles the creation and reproduction of all agents.
 - **`construct_individuals()`**: Defines the `StructArray` that holds all agent data, adding fields for state variables and the spatial index.
 - **`initialize_individuals()`**: Populates the agent `StructArray` with individuals until a target biomass is met, assigning properties based on statistical distributions.
 - **`initialize_resources()`**: Creates the resource patches as a `StructArray`, distributing their biomass based on habitat capacity.
-- **`process_reproduction!()`**: A GPU-compliant function that manages the "Gather, Compute, Update" pattern for creating new offspring from parents that have accumulated reproductive energy.
+- **`calculate_new_offspring_cpu()`**: Creates new offspring from parents that have accumulated reproductive energy, with temperature-dependent, density-dependent and stochastic recruitment.
+- **`merge_agents!()`**: Consolidates schools that share a cell, size bin and cohort, up to `School_Size`.
+- **`trait_namedtuple()`**: Stores species traits by column name, so optional columns can be added freely.
 
 ### `environment.jl`
 Manages the physical world of the simulation.
-- **`generate_environment!()`**: Loads all environmental data (e.g., `temp`, `salinity`, `bathymetry`) from a single `environment.nc` file into the `MarineEnvironment` struct, ensuring all data grids are on the correct CPU/GPU device.
+- **`generate_environment!()`**: Loads the legacy monthly `environment.nc` (e.g., `temp`, `salinity`, `bathymetry`) onto the CPU/GPU device. Missing values become NaN, and temperature depth levels are matched to the model's depth layers. 3D date-indexed forcing is handled by `ocean_forcing.jl`, and ASC rasters by `asc_environment.jl`.
 - **`initial_habitat_capacity()`**: Calculates a 4D `(lon, lat, month, species)` habitat suitability grid by comparing species' environmental preferences (from a CSV) to the environmental data.
-- **`individual_temp_kernel!()`**: A GPU kernel that efficiently finds the 3D temperature for every agent based on its grid location.
+- **`individual_temp!()`**: GPU/CPU kernels that find the 3D temperature for every agent based on its grid location.
 
 ![The user provides environmental parameters and preferences](surface_vars_jan.png)
 
@@ -59,19 +63,19 @@ Manages the physical world of the simulation.
 ### `simulation.jl` & `update.jl`
 The engine that drives the model forward in time.
 - **`MarineSimulation`**: Defines the simulation object.
-- **`update!(sim::MarineSimulation)`**: The main time-stepping loop. It iterates for the specified number of steps and calls `TimeStep!` at each iteration.
+- **`runSI(sim::MarineSimulation)`**: The main time-stepping loop. It iterates for the specified number of steps and calls `TimeStep!` at each iteration.
 - **`TimeStep!()`**: The master conductor. It orchestrates the precise sequence of events for a single timestep, including updating the environment, calling the agent behavior and energy modules, processing resources, and saving output.
 
 ### `behavior.jl`
 The "brain" of the agents, dictating their actions.
-- **`behavior()`**: The main dispatcher that routes agents to the correct behavioral logic based on their species' archetype (`dvm_strong`, `pelagic_diver`, etc.).
-- **`decision()`**: The core logic for non-migrating agents, determining whether to forage based on gut fullness. It orchestrates the `calculate_distances_prey!`, `resolve_consumption!`, and `apply_consumption!` sequence.
+- **`behavior()`**: The main dispatcher that routes agents to the correct behavioral logic based on their species' archetype (`non_mig`, `dvm_strong`, `dvm_weak`, `pelagic_diver`). Migrating and diving agents can forage in transit (`Forage_In_Transit`).
+- **`decision()`**: Determines whether an agent forages based on gut fullness, orchestrates the `calculate_distances_prey!`, `resolve_consumption!`, and `apply_consumption!` sequence, and then moves the agent toward better habitat.
 
 ### `movement.jl`
 Governs all agent motion.
-- **`dvm_action!()` / `dive_action!()`**: GPU kernels that manage the state-machine logic for Diel Vertical Migration and air-breathing diver behavior.
-- **`movement_toward_habitat!()`**: A CPU-based, multi-threaded function that moves agents toward higher-quality habitat using pathfinding algorithms. It uses a "Gather, Compute, Update" pattern to remain GPU-compliant.
-- **`move_resources()`**: Re-distributes all resource patches at the start of each month based on the new month's habitat capacity.
+- **`dvm_action!()` / `dive_action!()`**: GPU/CPU kernels that manage the state machines for Diel Vertical Migration and air-breathing dives. They respect the sea floor, optional temperature and O₂ limits, and optional prey tracking.
+- **`movement_toward_habitat!()`**: A CPU-based, multi-threaded function that moves agents toward higher-quality habitat using pathfinding, honoring site fidelity and bottom-referenced depths. It uses a "Gather, Compute, Update" pattern to remain GPU-compliant.
+- **`move_resources!()`**: Re-distributes resource biomass at the start of each month based on the new month's habitat capacity, keeping it above the sea floor and applying reef prey subsidies.
 
 ![King Mackerel Migration](animal_locations.gif)
 
@@ -81,12 +85,12 @@ Handles all foraging and consumption events.
 - **`find_best_prey_kernel!()`**: A high-performance GPU kernel that uses the spatial index to allow each predator to perform an efficient, localized search for the single best prey target in its neighborhood.
 - **`resolve_consumption!()`**: A CPU-based "referee" function that resolves conflicts when multiple predators target the same prey, deciding who successfully eats what.
 - **`apply_consumption_kernel!()`**: A GPU kernel that takes the results from the referee and applies the state changes (biomass loss, ration gain) to the agents.
-- **`resource_predation()`**: A CPU-based function that calculates and applies background mortality from diffuse resource predators using a Holling Type II functional response.
+- **`resource_predation!()`**: Calculates and applies mortality on agents from diffuse resource predators using a Holling Type II functional response, reduced by structure refuge.
 
 ### `mortality.jl`
 Removes agents from the simulation.
-- **`predation_mortality()`**: Applies mortality to a focal species agent after it has been consumed.
-- **`resource_mortality_kernel!()`**: A GPU kernel that applies a continuous background mortality rate (`Z`) to all resource patches.
+- **`natural_mortality!()`**: Applies each species' background natural mortality (`M`) to agents.
+- **`resource_mortality!()`**: Applies a continuous background mortality rate (`Z`) to all resource groups.
 
 ### `fisheries.jl`
 Simulates the impact of human fishing activity.
@@ -97,14 +101,14 @@ Simulates the impact of human fishing activity.
 
 ### `energy.jl`
 The bioenergetics engine that governs agent life history.
-- **`energy_kernel!()`**: A GPU kernel that calculates the full energy budget for every agent based on the "Wisconsin" model (`Consumption = Respiration + Waste + Growth + Reproduction`).
-- **`energy!()`**: The launcher function that prepares GPU-compatible trait data and calls the kernel. It also calls the `process_reproduction!` handler.
+- **`energy!()`**: Calculates the full energy budget for every agent based on the "Wisconsin" model (`Consumption = Respiration + Waste + Growth + Reproduction`) with a multi-threaded "Gather, Compute, Update" pass, then handles maturation, spawning and recruitment.
 
 ### `analysis.jl`
 Processes and saves model output.
 - **`timestep_results()`**: The main output function. It gathers data from the device and saves a high-resolution snapshot of all individual agents to a CSV file, and saves aggregated population data (mortality rates, diet compositions) to an HDF5 file.
 - **`fishery_results()`**: Saves a summary of the catch and quota status for each fishery to a CSV file.
-- **`instantaneous_mortality()` / `fishing_mortality()`**: GPU kernels that convert raw death counts into standard, instantaneous mortality rates (M and F).
+- **`fishing_mortality_kernel!()` / `starvation_mortality_kernel!()`**: GPU/CPU kernels that convert raw death counts into standard, instantaneous mortality rates.
+- **`save_checkpoint()` / `load_checkpoint!()`**: Write and resume restart files.
 
 ### `ocean_forcing.jl` (new)
 3D, date-indexed NetCDF forcing. Activated by a `files.csv` row `ocean_forcing` that points at a mapping CSV (`variable,file,nc_var,type,scale,offset`).
@@ -120,11 +124,15 @@ Processes and saves model output.
   - `opendap`: any THREDDS/OPeNDAP server.
 - **`import_boem_platforms()`**: Converts a BOEM platform export into `structures.csv`.
 
+### `seabed.jl` (new)
+- **`fetch_dbseabed(config.csv)`**: Downloads the dbSEABED gridded surficial-sediment products (gravel, sand, mud and exposed-rock percentages, with uncertainty grids) and writes model-grid `gravel`, `sand`, `mud` and `hard_bottom` cover layers. The four layers partition the sea floor, and other layers such as `coral_reef` are preserved.
+- **`read_geotiff(path)`**: A dependency-free reader for single-band GeoTIFFs (strips or tiles; uncompressed or Deflate).
+
 ### `advection.jl` (new)
 - **`advect!()`**: GPU kernel that computes each agent's Reynolds number from length, swimming speed (`Swim_velo`) and temperature-dependent seawater viscosity. It then displaces the agent by `[w(Re) + (1-w)·max(0, 1-U/|u|)]·u·dt`, where `w(Re) = 1/(1+(Re/Re50)^Re_slope)`. Land blocks movement (agents slide along the coast), and vertical `w` is used if available.
 
 ### `benthic.jl` (new)
-- **`load_benthic()` / `update_benthic!()`**: Builds per-type structure intensity from rasters (`benthic_raster`) and dated point features (`structures`), and recomputes it whenever features are installed, removed or reefed.
+- **`load_benthic()` / `update_benthic!()`**: Builds per-type habitat cover from rasters (`benthic_raster`, e.g. dbSEABED sediments) and dated point features (`structures`), and recomputes it whenever features are installed, removed or reefed. Raster variables named `*_uncertainty` are ignored.
 - **`compose_capacities!()`**: Every environment path writes an environment-only base capacity. This function multiplies it by `1 + Σ attraction·intensity`, so structure and environment stay consistent as either changes.
 - **`benthic_affiliation!()`**: GPU kernel that sets each agent's structure association, predation vulnerability (refuge), site-fidelity stay flag and residence time. These are size-specific and depend on height above the bottom.
 - **`apply_prey_boost!()` / `mask_resources_below_seafloor!()`**: Reef prey subsidy, and keeping resources in wet layers.
@@ -147,13 +155,21 @@ See `examples/RedSnapper` for a complete example: real MOM6 forcing, larval drif
 
 ## How to Run
 
-1.  **Install Julia:** Ensure you have the latest stable version of Julia installed.
-2.  **Instantiate Environment:** Open the Julia REPL in the project directory, install all dependencies (if necessary)
-3.  **Configure Inputs:**
-    * Place your `environment.nc` file in the `inputs/` directory.
-    * Ensure your `focal_trait.csv`, `resource_trait.csv`, `envi_pref.csv`, and other input files are correctly configured.
-4.  **Run a scenario:** `julia run_scenario.jl examples/RedSnapper` (an optional second argument selects another config, e.g. `files_decom_reefing.csv`). After pulling this version, run `julia --project -e 'using Pkg; Pkg.resolve(); Pkg.instantiate()'` once.
-5.  **Or run the model** from the Julia REPL:
-    ```julia
-    include("model.jl")
+1.  **Install Julia** (1.10 or newer).
+2.  **Run an example** from the repository root. The first run updates and installs the package environment automatically:
+    ```bash
+    julia run_scenario.jl examples/Mackerel
+    julia run_scenario.jl examples/DVM
+    julia run_scenario.jl examples/Diver
+    julia run_scenario.jl examples/RedSnapper
     ```
+    An optional second argument selects another manifest in the same directory, for example `julia run_scenario.jl examples/RedSnapper files_decom_reefing.csv`.
+3.  **Or run from the Julia REPL:**
+    ```julia
+    using Pkg; Pkg.activate(".")
+    using SwimmingIndividuals
+    setup_and_run_model("examples/RedSnapper/files.csv")
+    ```
+4.  **Build your own scenario** by copying an example directory and editing its inputs (see [Model Inputs](https://mattwoodstock.github.io/SwimmingIndividuals.jl/inputs.html)). Real-world forcing and habitat can be downloaded with `fetch_ocean_data(...)` and `fetch_dbseabed(...)`.
+
+The GPU is used automatically when CUDA is functional; otherwise the model runs on the CPU (start Julia with `-t auto` to use all cores).

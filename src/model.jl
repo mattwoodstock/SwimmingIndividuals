@@ -74,6 +74,11 @@ function setup_and_run_model(config_filename="files.csv")
     
     # maxN is now configurable (param "maxN"); falls back to the historical default.
     maxN = Int64(parse(Int, string(_opt_param(params, "maxN", "500000"))))
+    # The spatial index stores per-cell pointers (cell_starts / cell_ends) in
+    # agent-length arrays, so agent storage must cover every grid cell (e.g. the
+    # DVM example has 131 x 53 x 100 = 694,300 cells > the 500,000 default).
+    n_grid_cells = prod(Int(grid[grid.Name .== n, :Value][1]) for n in ("lonres", "latres", "depthres"))
+    maxN = max(maxN, Int64(n_grid_cells))
     output_dt = Int32(max(1, round(output_dt_minutes / dt)))
 
     # --- Optional run controls (all default to previous behaviour if absent) ---

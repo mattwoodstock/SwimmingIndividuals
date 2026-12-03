@@ -40,3 +40,9 @@ function resource_mortality!(model::MarineModel)
     kernel!(model.resources.biomass, trait_gpu, model.dt)
     KernelAbstractions.synchronize(device(arch))
 end
+
+### Agent Natural Mortality
+
+`natural_mortality!(model, sp)` removes individuals from each school at the species' annual instantaneous rate `M` (`traits.csv`; default 0 when the column is absent). Predation, fishing and starvation are modeled explicitly elsewhere.
+
+Source: [`src/mortality.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/mortality.jl)

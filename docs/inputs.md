@@ -1,109 +1,263 @@
 # Model Inputs
 
-The `SwimmingIndividuals.jl` model is highly flexible and is configured through a series of user-provided input files. These files define everything from the biological traits of the species to the physical environment and the rules of the fisheries. All input files are expected to be located in the `/inputs` directory of the project.
+`SwimmingIndividuals.jl` is configured entirely through input files. Each scenario lives in its own directory, for example `examples/Mackerel` or `examples/RedSnapper`. A manifest (`files.csv`) points to every other file. Rows marked *optional* switch on additional processes and can be omitted.
+
+Complete, runnable sets of inputs are in `examples/`:
+
+| Example | Shows |
+|---|---|
+| `examples/Mackerel` | King mackerel, monthly NetCDF environment, multiple fisheries with dynamic quotas |
+| `examples/DVM` | Strong and weak diel vertical migrators on 10 m layers |
+| `examples/Diver` | Air-breathing divers (dive / bottom / surface cycle) |
+| `examples/RedSnapper` | 3D MOM6 ocean forcing, currents, dbSEABED sediments, reefs and platforms, habitat-change scenarios |
 
 ---
 
 ## The File Manifest (`files.csv`)
 
-This is the master file that tells the model where to find all other input data. It is a simple CSV with two columns that allows you to easily switch between different sets of input files without changing the main model code.
+A two-column CSV (`File`, `Destination`). Destinations are relative to `scen_dir`.
 
-| Column     | Description                                               |
-|------------|-----------------------------------------------------------|
-| `File`     | A unique key for the data file (e.g., `focal_trait`).     |
-| `Destination` | The relative path to the corresponding file.           |
+| `File` key | Required | Description |
+|---|---|---|
+| `scen_dir` | yes | Scenario directory (relative to the repository root) |
+| `res_dir` | yes | Output directory (created if needed) |
+| `focal_trait` | yes | Agent species traits |
+| `resource_trait` | yes | Resource group traits |
+| `focal_z_dist_day`, `focal_z_dist_night` | yes | Agent depth distributions |
+| `resource_z_dist_day`, `resource_z_dist_night` | yes | Resource depth distributions |
+| `grid` | yes | Model grid |
+| `params` | yes | Run parameters |
+| `fisheries` | yes | Fishery definitions (may contain only the header) |
+| `envi_pref` | yes | Habitat preference envelopes |
+| `reproduction` | yes | Monthly spawning fraction |
+| `growth_seasonality` | yes | Monthly multipliers of resource growth |
+| `environment` | one of three | Legacy monthly NetCDF environment |
+| `env_xml` (+ `env_dir`) | one of three | Time-varying ESRI `.asc` forcing |
+| `ocean_forcing` | one of three | 3D date-indexed NetCDF forcing ([Ocean Forcing](components/ocean_forcing.md)); takes precedence |
+| `recruitment_env` | optional | Environmental and density-dependent recruitment parameters |
+| `benthic_raster` | optional | Habitat cover rasters such as gravel, sand, mud, rock and coral ([Benthic Habitat](components/benthic.md)) |
+| `structures` | optional | Dated point features such as platforms and artificial reefs |
+| `benthic_pref` | optional | Species links to habitat and structure types |
 
-**Example File Manifest (`files.csv`):**
-
-| File           | Destination                    |
-|----------------|--------------------------------|
-| `focal_trait`  | `inputs/focal_trait.csv`       |
-| `resource_trait` | `inputs/resource_trait.csv` |
-| `params`       | `inputs/params.csv`            |
-| `grid`         | `inputs/grid.csv`              |
-| `fisheries`    | `inputs/fisheries.csv`         |
-| `environment`  | `inputs/environment.nc`        |
+A directory may hold several manifests that share inputs, such as `files_decom_removal.csv`. Choose one with the second argument of `run_scenario.jl`.
 
 ---
 
 ## Main Parameters (`params.csv`)
 
-This file controls the high-level configuration of the simulation run.
+Columns are `Name,Value[,Description]`. All values are read as text and parsed, so mixed column types are fine.
 
-| Name        | Description                                               |
-|-------------|-----------------------------------------------------------|
-| `numspec`   | Number of focal species to simulate.                      |
-| `numresource` | Number of resource species to simulate.                |
-| `nts`       | Total number of timesteps for the simulation.            |
-| `model_dt`  | Duration of a single timestep (minutes).                 |
-| `output_dt` | Frequency (in timesteps) at which to save outputs.       |
-| `spinup`    | Number of timesteps for model burn-in before output.     |
-| `plt_diags` | Boolean (1 or 0) for generating diagnostic plots.         |
+| Name | Required | Description |
+|---|---|---|
+| `numspec` | yes | Number of agent (focal) species |
+| `numresource` | yes | Number of resource groups |
+| `nts` | yes | Number of timesteps, including spin-up |
+| `model_dt` | yes | Timestep length (minutes). Use ≤ 360 for diel behavior and current-driven drift |
+| `output_dt` | yes | Minutes between saved outputs |
+| `spinup` | yes | Minutes of spin-up before outputs are saved |
+| `num_foraging_attempts` | yes | Maximum foraging iterations per step |
+| `n_iter` | yes | Number of replicate runs |
+| `plt_diags` | yes | 1 = write diagnostic maps of environment and capacity |
+| `output_size_bins` | optional | Size bins for population outputs (default 10) |
+| `start_year`, `start_month`, `start_day` | optional | Calendar date at the end of spin-up (default 2026-01-01) |
+| `seed` | optional | RNG seed for reproducible runs |
+| `maxN` | optional | Initial agent storage per species (default 500000; it grows automatically) |
+| `merge_every` | optional | Merge similar agents every N steps (default 1) |
+| `checkpoint_every`, `restart` | optional | Write checkpoints every N steps; resume from one |
+| `advection` | optional | 1 (default) = currents displace agents; 0 = off |
+| `migration_perception` | optional | 1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species |
+| `ocean_time_interp` | optional | `nearest` (default) or `linear` blending between forcing records |
 
-The computational backend is not a parameter: the model runs on the GPU whenever CUDA is functional and on the CPU otherwise, using the same kernels.
+The computational backend is not a parameter. The model runs on the GPU whenever CUDA is functional and on the CPU otherwise, using the same kernels.
 
 ---
 
-## Trait Files (`focal_trait.csv` & `resource_trait.csv`)
+## Model Grid (`grid.csv`)
 
-These files contain all biological and behavioral parameters for the simulated species. Each row represents a species.
+| Name | Description |
+|---|---|
+| `xllcorner`, `xurcorner` | Western and eastern longitude of the domain |
+| `yllcorner`, `yulcorner` | Southern and northern latitude |
+| `cellsize` | Cell size (degrees) |
+| `lonres`, `latres` | Number of longitude and latitude cells |
+| `depthmax`, `depthres` | Maximum depth (m) and number of equal-thickness depth layers |
 
-| Column       | Description                                               |
-|--------------|-----------------------------------------------------------|
-| `SpeciesLong`| Full name of the species.                                 |
-| `Biomass`    | Initial biomass density.                                  |
-| `Max_Size`   | Maximum length (mm) the species can attain.              |
-| `LWR_a`, `LWR_b` | Length-weight relationship parameters.               |
-| `MR_type`    | Metabolic rate model (e.g., 1 for standard, 2 for cetacean). |
-| `Swim_velo`  | Swim speed parameter.                                     |
-| `Type`       | Behavioral archetype (e.g., `dvm_strong`, `pelagic_diver`). |
-| ...          | (Many other parameters for bioenergetics, predation, and behavior.) |
+Every gridded input (NetCDF, `.asc`, GeoTIFF, rasters) is regridded to this grid automatically.
+
+---
+
+## Agent Traits (`focal_trait.csv`)
+
+One row per species. Columns are matched **by name**, so their order does not matter and optional columns may be added or omitted. Names are matched case-insensitively, so `Max_age` is accepted for `Max_Age`.
+
+**Core columns**
+
+| Column | Description |
+|---|---|
+| `SpeciesLong`, `SpeciesShort` | Names; `SpeciesLong` links all other files |
+| `Type` | Behavior: `non_mig`, `dvm_strong`, `dvm_weak`, `pelagic_diver` |
+| `Taxa`, `MR_type` | Respiration model selectors (`MR_type` 1 = standard fish, 2 = cetacean, 3 = deep-sea; `Taxa` selects the deep-sea coefficient set) |
+| `Biomass` | Initial biomass density (g m⁻²) over the domain |
+| `Min_Size`, `Max_Size` | Initial length range (mm) and maximum length |
+| `LWR_a`, `LWR_b` | Weight (g) = a · L(cm)^b |
+| `Swim_velo` | Cruising speed (body lengths s⁻¹); also used for the Reynolds number |
+| `Min_Prey`, `Max_Prey` | Prey length as a fraction of predator length |
+| `Energy_density` | J g⁻¹ wet weight |
+| `Handling_Time`, `Max_Stomach_a`, `Max_Stomach_b` | Feeding: handling time and allometric stomach capacity |
+| `Resp_a`, `Resp_b`, `Resp_q`, `Activity_Mult` | Respiration coefficients and active-metabolism multiplier |
+| `Sex_Ratio`, `L_mat`, `Hatch_Survival` | Reproduction: female fraction, length at maturity (mm), hatch survival |
+| `Larval_Size`, `Larval_Duration` | Size at hatch (mm) and pelagic larval duration (days) |
+| `School_Size` | Maximum individuals represented by one agent |
+| `Surface_Interval`, `Dive_Interval` | Divers: surface recovery and bottom time (minutes) |
+| `Dive_Min_Day`, `Dive_Max_Day`, `Dive_Min_Night`, `Dive_Max_Night` | Divers: dive-depth ranges (m) |
+| `Max_Age` | Maximum age (years; default 25) |
+| `M` | Background natural mortality (yr⁻¹; default 0) |
+
+**Optional columns (new processes)**
+
+| Column | Default | Description |
+|---|---|---|
+| `Move_Max_km_day` | 60 | Cap on net horizontal displacement |
+| `Z_Reference` | `surface` | `bottom` = depth distributions are heights above the sea floor (demersal species) |
+| `Advection` | 1 | 0 = this species is not moved by currents |
+| `Re50`, `Re_slope` | 300, 2 | Reynolds number at which drift is 50 % passive, and steepness of the transition |
+| `Larval_Depth` | off | Depth (m) at which pre-recruit larvae drift |
+| `Forage_In_Transit` | 1 | Feed while migrating or diving |
+| `Transit_Forage_Frac` | 0.5 | Fraction of the step available for feeding while in transit |
+| `Env_Limited_Migration` | 0 | Stop migrations at temperature or oxygen limits |
+| `Temp_Min`, `Temp_Max`, `O2_Min` | off | Limits used by `Env_Limited_Migration` (O₂ in forcing units, e.g. mg L⁻¹) |
+| `Prey_Tracking`, `Prey_Tracking_Window_m` | 0, 50 | Steer DVM and dive targets to the most prey-rich layer within ± the window |
+
+## Resource Traits (`resource_trait.csv`)
+
+| Column | Description |
+|---|---|
+| `SpeciesLong` | Group name |
+| `Min_Size`, `Max_Size` | Length range (mm) |
+| `Biomass` | Carrying-capacity density used to scale the domain total |
+| `LWR_a`, `LWR_b` | Length–weight relationship |
+| `Growth`, `Z` | Annual logistic growth rate and background mortality |
+| `Energy_density` | J g⁻¹ |
+| `Min_Prey`, `Max_Prey`, `Daily_Ration`, `Handling_Time` | Diffuse predation on agents (0 = not a predator) |
+
+## Depth Distributions (`z_*_distributions_day/night.csv`)
+
+Agent files have one row per species, and resource files one row per group, in trait-file order. Each row is a three-component normal mixture: `mu1..mu3`, `sigma1..sigma3` (m), and weights `lambda1`, `lambda2` (with `lambda3` = 1 − `lambda1` − `lambda2`). For `Z_Reference = bottom` species the values are heights above the sea floor. Resource biomass that would fall below the sea floor is moved into the wet layers of the same water column.
 
 ---
 
 ## Environmental Preferences (`envi_pref.csv`)
 
-Defines habitat suitability for each species based on environmental variables.
+A trapezoidal suitability per variable, multiplied across variables. Rows for species that are not modeled are ignored.
 
-| Column     | Description                                               |
-|------------|-----------------------------------------------------------|
-| `species`  | Species name (must match trait files).                    |
-| `variable` | Environmental variable (`temp-surf`, `bathymetry`, etc.). |
-| `pref_min` | Absolute minimum tolerated value.                         |
-| `opt_min`  | Lower bound of optimal range.                             |
-| `opt_max`  | Upper bound of optimal range.                             |
-| `pref_max` | Absolute maximum tolerated value.                         |
+| Column | Description |
+|---|---|
+| `species` | Name matching `SpeciesLong` |
+| `variable` | A 2D environmental layer (see below) |
+| `pref_min`, `opt_min`, `opt_max`, `pref_max` | Zero suitability outside `pref_min`–`pref_max` and full suitability inside `opt_min`–`opt_max`, linear in between. Leave all four blank to ignore the row |
+
+Available variable names depend on the environment source:
+
+* **Legacy `environment.nc`:** any 2D or 3D (lon, lat, month) variable in the file, such as `temp-surf`, `salinity` and `bathymetry`.
+* **ASC forcing:** the driver names in `environment.xml`, such as `tos`, `tob`, `sos` and `sob`, or their aliases (`temp-surf` → `tos`).
+* **3D ocean forcing:** every explicit 2D variable, every derived `<var>-surf` and `<var>-bottom` layer, and `bathymetry`. Aliases are accepted: `salinity` → `salt-surf`, `sst` → `temp-surf`, `tob` → `temp-bottom`, `btm_o2` → `o2-bottom`.
+
+---
+
+## Reproduction, Recruitment and Resource Seasonality
+
+* **`reproduction.csv`:** `Species` plus 12 month columns (`Jan`… or `January`…) giving the fraction of reproductive energy spawned each month.
+* **`recruitment_env.csv`** (optional): `Species, T_opt, T_sd, sigma_R, dd_halfsat`. These set the thermal window for egg and larval survival, lognormal recruitment variability, and local density dependence (blank = automatic).
+* **`growth_seasonality.csv`:** `Species` plus 12 full month names; multipliers of each resource group's growth rate.
 
 ---
 
 ## Fishery Regulations (`fisheries.csv`)
 
-Defines fishing rules and quotas for the simulation.
+One row per fishery and species. A file containing only the header disables fishing.
 
-| Column        | Description                                               |
-|---------------|-----------------------------------------------------------|
-| `FisheryName` | Name of the fishery.                                      |
-| `Species`     | Targeted species.                                         |
-| `Role`        | Role of species (`target` or `bycatch`).                 |
-| `Quota`       | Total allowable catch (tonnes).                           |
-| `StartDay`, `EndDay` | Fishing season boundaries.                         |
-| `L50`, `Slope`| Gear selectivity parameters.                              |
-| ...           | (Additional columns for area, size limits, etc.)         |
-
----
-
-## Environmental Data (`environment.nc`)
-
-A NetCDF file containing spatial and temporal environmental variables for the model domain. It supports flexible dimensions and variable types.
-
-| Variable     | Dimensions | Description                                   |
-|--------------|------------|-----------------------------------------------|
-| `temp`       | 4D         | Full water column temperature grid.           |
-| `temp-surf`  | 3D         | Sea surface temperature.                      |
-| `salinity`   | 3D or 4D   | Salinity values.                              |
-| `chl`        | 3D         | Surface chlorophyll concentration.            |
-| `bathymetry` | 2D         | Seafloor depth.                               |
+| Column | Description |
+|---|---|
+| `FisheryName` | Fishery identifier (rows with the same name form one fleet) |
+| `Species`, `Role` | Species name and `target` or `bycatch` |
+| `SelectivityType` | `logistic` (default), `knife_edge` or `dome_shaped` |
+| `L50`, `Slope`, `L50_2`, `Slope_2` | Selectivity parameters (mm) |
+| `Quota` | Annual quota (t) |
+| `StartDay`, `EndDay` | Open season (day of year) |
+| `XMin`, `XMax`, `YMin`, `YMax`, `ZMin`, `ZMax` | Fishing area (degrees) and depth range (m) |
+| `SlotMin`, `SlotMax` | Retained size slot (mm) |
+| `BagLimit`, `NVessel` | Per-vessel daily bag and number of vessels |
+| `QuotaMode`, `HarvestRate`, `QuotaMin`, `QuotaMax`, `Blim`, `Bthr`, `Bref` | Optional biomass-linked quota rule (`rate`) with a hockey-stick harvest control rule |
 
 ---
 
-These input files form the backbone of your `SwimmingIndividuals.jl` simulation and allow extensive flexibility in configuring species traits, environmental drivers, and human impacts.
+## Environment Sources
+
+### Legacy monthly NetCDF (`environment`)
+
+A file with `lon`, `lat`, `depth` and `time` (12 months). It contains a 4D `temp` (lon, lat, depth, month), a 3D `temp-surf`, any other 2D or 3D variables, and a static `bathymetry` (positive depth). Missing values are allowed. Temperature depth levels are interpolated to the top of each model layer, so `depthres` does not need to match the file.
+
+### Time-varying ASC rasters (`env_xml`, `env_dir`)
+
+Monthly ESRI `.asc` files described by an XML file (see `examples/Mackerel/environment.xml`). If `env_dir` does not exist and an `environment` row is present, the NetCDF is used instead.
+
+### 3D ocean forcing (`ocean_forcing`)
+
+A mapping CSV links model variable names to NetCDF variables:
+
+```text
+variable,file,nc_var,type,scale,offset
+temp,ocean_forcing_2019.nc,thetao,3d,1,0
+u,ocean_forcing_2019.nc,uo,3d,1,0
+v,ocean_forcing_2019.nc,vo,3d,1,0
+o2-bottom,ocean_forcing_2019.nc,btm_o2,2d,1,0
+bathymetry,ocean_forcing_2019.nc,deptho,static,1,0
+```
+
+* `file` may be a glob (`hycom/hycom_*.nc`) for a multi-file time series.
+* `type` is optional and is inferred from the variable's dimensions if blank.
+* `scale` and `offset` convert units.
+* Recognized names include `temp`, `salt`, `u`, `v`, `w`, `o2`, `npp` and `chl`; any other name is passed through as a habitat layer.
+
+`fetch_ocean_data` writes these files for you. See [Ocean Forcing](components/ocean_forcing.md) and [Data Downloads](components/data_fetch.md).
+
+---
+
+## Benthic Habitat Inputs
+
+### Habitat rasters (`benthic_raster`)
+
+A NetCDF file with one 2D (lon, lat[, time]) variable per habitat type. Values are the fraction of each cell covered (0–1, or 0–100 %), on any regular or curvilinear lon/lat grid. Variables named `*_uncertainty`, or with the attribute `habitat_layer = 0`, are ignored. `fetch_dbseabed` builds `gravel`, `sand`, `mud` and `hard_bottom` layers from dbSEABED.
+
+### Point features (`structures`)
+
+| Column | Description |
+|---|---|
+| `id`, `type` | Identifier and habitat type (e.g. `platform`, `artificial_reef`, `shipwreck`) |
+| `lon`, `lat` | Location |
+| `height_m`, `influence_radius_m`, `complexity` | Vertical relief, radius of the area occupied by associated fish, and relative habitat value |
+| `install_date`, `removal_date` | `yyyy-mm-dd`; blank = always present or never removed |
+| `fate`, `reef_type`, `reef_height_m` | After removal: `removed`, or `reefed` (Rigs-to-Reefs: becomes `reef_type` with the given height) |
+
+`import_boem_platforms` converts a BOEM platform export into this format.
+
+### Species links (`benthic_pref`)
+
+| Column | Description |
+|---|---|
+| `species`, `structure_type` | Agent species or resource group, and a raster or point habitat type |
+| `attraction` | Density on this habitat relative to the baseline bottom (0 = no preference, negative = avoidance) |
+| `fidelity` | Daily probability that an associated agent stays |
+| `refuge` | Proportional reduction in predation vulnerability while associated |
+| `height_band_m` | Association only within this height above the sea floor |
+| `min_length`, `max_length` | Size window (mm) for the row (ontogenetic habitat shifts) |
+| `prey_boost` | Resource rows: multiplier on carrying capacity per unit habitat cover |
+
+---
+
+## Data Download Configurations
+
+* **`ocean_fetch*.csv`** (`key,value`) for `fetch_ocean_data`: `source` (`cefi`, `hycom`, `glorys`, `opendap`), bounding box, `depth_max`, dates, `variables`, `output` and `forcing_csv`.
+* **`seabed_fetch.csv`** for `fetch_dbseabed`: `region`, `base_url`, `cache_dir`, `grid`, `output`, `keep_layers`, `rock_type` and `min_cover`.
+
+See [Data Downloads](components/data_fetch.md) for every key.

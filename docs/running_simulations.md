@@ -1,73 +1,58 @@
 ## Running Simulations
 
-Once the model components are initialized, the simulation is ready to be run. The core logic for managing and executing the time-stepping loop is handled by the `simulation.jl` and `update.jl` files. These files define the main simulation object and the function that drives the model forward in time.
+### Running an Example
 
-### `simulation.jl`: Defining the Simulation State
-
-This file defines the primary data structures that hold the simulation's state and its outputs.
-
-* **`MarineOutputs`**: This struct is a container for all the large, multi-dimensional arrays that store the results of the simulation, such as mortality rates and consumption grids. Defining these in a separate struct keeps the main model object cleaner and easier to manage. The fields are defined as `AbstractArray` to ensure they are compatible with both standard CPU `Array`s and `CUDA.CuArray`s for GPU execution.
-
-* **`MarineSimulation`**: This is the main "runner" object for a single simulation experiment. It bundles the complete `MarineModel` state with run-specific parameters like the timestep duration (`ΔT`), the total number of iterations, and the `MarineOutputs` container.
-
-```julia
-# In simulation.jl
-
-# ===================================================================
-# Data Structures for Simulation and Output
-# ===================================================================
-
-"""
-    MarineOutputs
-A mutable struct to hold all the data generated during a simulation run.
-The fields are defined as `AbstractArray` to be compatible with both
-CPU `Array`s and GPU `CuArray`s.
-"""
-mutable struct MarineOutputs
-    mortalities::AbstractArray{Int64,5}
-    Fmort::AbstractArray{Int64,5}
-    consumption::AbstractArray{Float64,5}
-    abundance::AbstractArray{Float64,4}
-end
-
-
-"""
-    MarineSimulation
-The main "runner" object for a single simulation experiment. It bundles
-the model state with run-specific parameters
-"""
-mutable struct MarineSimulation
-    model::MarineModel
-    ΔT::Float64
-    iterations::Int64
-    run::Int64
-    outputs::MarineOutputs
-end
+```bash
+julia run_scenario.jl examples/Mackerel
+julia run_scenario.jl examples/DVM
+julia run_scenario.jl examples/Diver
+julia run_scenario.jl examples/RedSnapper
 ```
 
-### update.jl: The Main Driver
-This file contains the primary function that executes the simulation.
+`run_scenario.jl` activates the project, updates and installs packages if needed, and calls `setup_and_run_model` with `<scenario>/files.csv`. An optional second argument selects another manifest in the same directory (see the scenarios below).
 
-#### runSI(sim::MarineSimulation): This function is the main entry point for starting a simulation run. It takes a fully configured MarineSimulation object and executes the main time-stepping loop by calling the TimeStep! function for the specified number of iterations. It also prints messages to the console to indicate the start and completion of the run.
+Progress is printed once per step: date, number of agents, abundance, and each stage (`behave | energy | fish | mort | merge | resources`). Outputs are written every `output_dt` minutes after spin-up.
 
-```julia
-# In update.jl
+### Scenarios: Habitat Change Through Time
 
-# ===================================================================
-# Main Simulation Driver
-# ===================================================================
+Manifests in one directory can share every input except the one under study. In `examples/RedSnapper`, the three manifests differ only in the `structures` file:
 
-"""
-    runSI(sim::MarineSimulation)
+| Manifest | Structures | What happens |
+|---|---|---|
+| `files.csv` | `structures.csv` | Baseline: platforms and reefs with their install and removal dates |
+| `files_decom_removal.csv` | `structures_decom_removal.csv` | All platforms in < 100 m of water removed during 2020 |
+| `files_decom_reefing.csv` | `structures_decom_reefing.csv` | Same removals, toppled in place as reefs (Rigs-to-Reefs), plus new reefs on 2020-06-01 |
 
-A simple wrapper function to start the simulation. This can be used as the
-main entry point in your `model.jl` script.
-"""
-function runSI(sim::MarineSimulation)
-    println("✅ Model Initialized. Starting simulation run...")
-    for i in 1:sim.iterations
-        TimeStep!(sim)
-    end
-    println("✅ Simulation run complete.")
-end
-```
+When a feature's install or removal date passes, the model recomputes habitat capacity and resource redistribution and logs the change to `Structures/structure_timeline.csv`. Afterwards, `examples/RedSnapper/compare_scenarios.jl` summarizes biomass, structure association and residence across scenarios.
+
+The same pattern works for any change in inputs, such as fishing regulations, forcing (pointing `ocean_forcing` at a climate-projection mapping), or habitat.
+
+---
+
+### `simulation.jl` and `update.jl`
+
+* **`MarineOutputs`** holds the gridded output arrays (mortality by source, consumption by predator and prey size class) as device arrays.
+* **`MarineSimulation`** bundles the `MarineModel`, the timestep length (`ΔT`), the number of iterations, the replicate number and the outputs.
+* **`runSI(sim)`** calls `TimeStep!` `nts` times, writing checkpoints every `checkpoint_every` steps if requested.
+
+### What Happens Each Timestep
+
+See [The Simulation Timestep](components/timestep.md) for the full ordering.
+
+---
+
+### Outputs
+
+Written under `res_dir`:
+
+| Path | Content |
+|---|---|
+| `Individual/IndividualResults_<run>_<step>.csv` | One row per agent: species, ID, position (`X`, `Y`, `Z`), `Length`, `Abundance`, `Biomass`, `Biomass_init`, `Fullness`, rations, `Energy`, `Cost`, `Age`, `Generation`, `Reynolds`, `StructureAssoc` (fraction associated with structure), `Vulnerability` (predation multiplier after refuge) and `ResidenceDays` |
+| `Population/…` (HDF5) | Mortality rates (natural, predation, fishing, other) and diet matrices by size class and cell |
+| `Resource/…` | Resource biomass density by cell and depth |
+| `Fishery/FisheryResults_<run>-<step>.csv` | Catch, effort, quota use and bycatch per fishery |
+| `Checkpoint/` | Restart files when `checkpoint_every > 0` |
+| `Structures/structure_timeline.csv` | Active features and mean cover by habitat type at each habitat change |
+| `diags/` | Environment and capacity maps when `plt_diags = 1` |
+
+Source: [`src/timestep.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/timestep.jl), [`src/analysis.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/analysis.jl)
