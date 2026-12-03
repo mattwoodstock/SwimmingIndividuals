@@ -68,6 +68,13 @@ Columns are `Name,Value[,Description]`. All values are read as text and parsed, 
 | `maxN` | optional | Initial agent storage per species (default 500000; it grows automatically) |
 | `merge_every` | optional | Merge similar agents every N steps (default 1) |
 | `checkpoint_every`, `restart` | optional | Write checkpoints every N steps; resume from one |
+| `init_population` | optional | Starting size/age structure: `lognormal` (default) or `equilibrium` (stable age structure under M and von Bertalanffy growth, full reserves, mature fish ready to spawn). See [Population Start-up](components/startup.md) |
+| `starvation` | optional | `school` (default: the whole school dies when its reserve is exhausted) or `graded` (only the fraction set by the energy deficit dies) |
+| `natural_mortality` | optional | `total` (default: trait `M` applied in full) or `residual` (`M` minus the predation, starvation and max-age mortality the model simulates) |
+| `residual_m_floor`, `residual_m_window_days` | optional | Residual mode: minimum applied M as a fraction of `M` (default 0) and averaging window of the explicit mortality (default 30 days) |
+| `spinup_biomass` | optional | `none` (default), `rescale` (rescale each species to its `Biomass` at the end of the spin-up) or `nudge` (also every `spinup_nudge_days`, default 30, during the spin-up) |
+| `diet_output` | optional | `spatial` (default: diet matrix by cell, depth, species and size; lon × lat × depth × species² × bins² values) or `none` (not recorded; saves memory on large grids) |
+| `mortality_budget` | optional | N > 0 = write `MortalityBudget.csv` (deaths and births by cause) every N days |
 | `advection` | optional | 1 (default) = currents displace agents; 0 = off |
 | `migration_perception` | optional | 1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species |
 | `ocean_time_interp` | optional | `nearest` (default) or `linear` blending between forcing records |
@@ -131,6 +138,9 @@ One row per species. Columns are matched **by name**, so their order does not ma
 | `Env_Limited_Migration` | 0 | Stop migrations at temperature or oxygen limits |
 | `Temp_Min`, `Temp_Max`, `O2_Min` | off | Limits used by `Env_Limited_Migration` (O₂ in forcing units, e.g. mg L⁻¹) |
 | `Prey_Tracking`, `Prey_Tracking_Window_m` | 0, 50 | Steer DVM and dive targets to the most prey-rich layer within ± the window |
+| `Linf`, `K`, `t0` | from `Max_Size`, `Max_Age` | von Bertalanffy growth (mm, yr⁻¹, yr) used by `init_population = equilibrium` |
+| `Length_CV` | 0.1 | Spread of length at age in the equilibrium start |
+| `Init_GSI` | 0.05 | Equilibrium start: gonad energy of mature fish as a fraction of body energy |
 
 ## Resource Traits (`resource_trait.csv`)
 

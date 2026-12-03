@@ -53,6 +53,7 @@ Written under `res_dir`:
 | `Resource/…` | Resource biomass density by cell and depth |
 | `Fishery/FisheryResults_<run>-<step>.csv` | Catch, effort, quota use, bycatch and dead discards per fishery |
 | `Checkpoint/` | Restart files when `checkpoint_every > 0` |
+| `MortalityBudget.csv` | With `mortality_budget = 1`: per output interval and species, abundance and the numbers (larvae, post-larval) and biomass removed by natural M, starvation, maximum age, predation by agents, predation by resources and fishing, and recruits added |
 | `Structures/structure_timeline.csv` | Active features and mean cover by habitat type at each habitat change |
 | `diags/` | Environment and capacity maps when `plt_diags = 1` |
 

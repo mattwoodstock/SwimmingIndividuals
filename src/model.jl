@@ -102,6 +102,33 @@ function setup_and_run_model(config_filename="files.csv")
     RUNTIME_CONFIG[:merge_every]      = Int(parse(Int, string(_opt_param(params, "merge_every", "1"))))
     RUNTIME_CONFIG[:checkpoint_every] = Int(parse(Int, string(_opt_param(params, "checkpoint_every", "0"))))
     restart_requested = string(_opt_param(params, "restart", "0")) in ("1", "true", "TRUE")
+    # Starvation: "school" (default, previous behaviour: the whole school dies when its
+    # reserve is exhausted) or "graded" (only the fraction set by the deficit dies).
+    RUNTIME_CONFIG[:graded_starvation] = lowercase(string(_opt_param(params, "starvation", "school"))) == "graded" ? 1 : 0
+    # Initial population structure (create.jl): "lognormal" (default) or "equilibrium".
+    INIT_POPULATION[] = Symbol(lowercase(string(_opt_param(params, "init_population", "lognormal"))))
+    INIT_POPULATION[] in (:lognormal, :equilibrium) || error("init_population must be lognormal or equilibrium")
+    # Spin-up biomass control (spinup.jl): "none" (default), "rescale" or "nudge".
+    SPINUP_BIOMASS[] = Symbol(lowercase(string(_opt_param(params, "spinup_biomass", "none"))))
+    SPINUP_BIOMASS[] in (:none, :rescale, :nudge) || error("spinup_biomass must be none, rescale or nudge")
+    SPINUP_NUDGE_DAYS[] = parse(Int, string(_opt_param(params, "spinup_nudge_days", "30")))
+    # Natural mortality (diagnostics.jl): "total" (default: trait M applied in full) or
+    # "residual" (M minus the predation/starvation/max-age mortality simulated explicitly).
+    nm_mode = lowercase(string(_opt_param(params, "natural_mortality", "total")))
+    nm_mode in ("total", "residual") || error("natural_mortality must be total or residual")
+    init_residual_m!(Nsp, nm_mode == "residual",
+                     parse(Float64, string(_opt_param(params, "residual_m_floor", "0"))),
+                     parse(Float64, string(_opt_param(params, "residual_m_window_days", "30"))))
+    # Spatial diet matrix output (output.jl): "spatial" (default) or "none".
+    DIET_OUTPUT[] = lowercase(string(_opt_param(params, "diet_output", "spatial"))) != "none"
+    # Mortality budget by cause (diagnostics.jl): off unless mortality_budget = 1.
+    mb = parse(Int, string(_opt_param(params, "mortality_budget", "0")))
+    if mb > 0
+        BUDGET_EVERY_DAYS[] = mb
+        init_mortality_budget!(Nsp)
+    else
+        MORT_BUDGET[] = nothing
+    end
 
     # Behaviour switches (see RUNTIME_FLAGS in utilities.jl). Both default ON;
     # advection only acts when the environment provides currents (u, v).

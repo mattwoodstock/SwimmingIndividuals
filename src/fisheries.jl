@@ -185,7 +185,7 @@ end
                     # population and logged to the separate bycatch accumulators
                     inds_to_catch = abundance[i]
                     if inds_to_catch > 0
-                        biomass_of_catch = inds_to_catch * biomass_ind[i]
+                        biomass_of_catch = min(inds_to_catch * biomass_ind[i], biomass_school[i])
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]
                         size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
 
@@ -211,7 +211,7 @@ end
                         bag_before = @atomic remaining_bag_limit[1] -= inds_to_catch
 
                         if bag_before >= inds_to_catch
-                            biomass_of_catch = inds_to_catch * biomass_ind[i]
+                            biomass_of_catch = min(inds_to_catch * biomass_ind[i], biomass_school[i])
 
                             # Check quota
                             quota_before = @atomic remaining_quota[1] -= biomass_of_catch
@@ -250,7 +250,7 @@ end
                     pdead = clamp(fishery_params.discard_a + fishery_params.discard_b * z[i], 0.0f0, 1.0f0)
                     dead = floor(pdead * Float32(abundance[i]))
                     if dead >= 1.0f0
-                        biomass_dead = dead * biomass_ind[i]
+                        biomass_dead = min(dead * biomass_ind[i], biomass_school[i])
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]
                         size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
                         @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_dead

@@ -318,14 +318,30 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             # --- Digested Ration: retained for output, reset end-of-timestep ---
             # ===================================================================
 
-            # --- Starvation check ---
+            # --- Starvation ---
+            # params.csv `starvation,graded`: an exhausted reserve kills the fraction of
+            # the school given by the energy deficit relative to the full reserve
+            # capacity, and the survivors carry on with an empty reserve. A school in
+            # persistent deficit therefore dies off over about as long as it took to
+            # drain its reserve. Default (`school`): the whole school dies at once.
             if my_energy < 0.0
-                data_cpu.alive[ind] = 0.0
+                if RUNTIME_CONFIG[:graded_starvation] == 1 && my_abundance > 1 && reserve_cap > 0.0
+                    frac = clamp(-my_energy / reserve_cap, 0.0, 1.0)
+                    n_dead = min(my_abundance, Int64(floor(my_abundance * frac + rand())))
+                else
+                    n_dead = my_abundance
+                end
+                if n_dead >= my_abundance
+                    data_cpu.alive[ind] = 0.0
+                else
+                    data_cpu.abundance[ind] = my_abundance - n_dead
+                    data_cpu.biomass_school[ind] *= (my_abundance - n_dead) / my_abundance
+                    data_cpu.energy[ind] = 0.0
+                end
                 x = data_cpu.pool_x[ind]; y = data_cpu.pool_y[ind]; z = data_cpu.pool_z[ind]
                 size_bin = find_species_size_bin(data_cpu.length[ind], sp, size_bin_thresholds_cpu)
-                # Smort_cpu gets accumulated school biomass (my_weight_ind * my_abundance) instead of individual weight
                 if size_bin > 0 && 1 <= x <= size(smort_cpu,1) && 1 <= y <= size(smort_cpu,2) && 1 <= z <= size(smort_cpu,3)
-                    smort_cpu[x, y, z, sp, size_bin] += (my_weight_ind * my_abundance)
+                    smort_cpu[x, y, z, sp, size_bin] += (my_weight_ind * n_dead)
                 end
             end
 

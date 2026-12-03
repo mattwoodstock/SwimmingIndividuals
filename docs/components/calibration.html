@@ -240,6 +240,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="../components/startup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Population Start-up</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="../components/timestep.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The Simulation Timestep</span></a>
   </div>
@@ -370,7 +376,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><strong>Stopping.</strong> The calibration stops after <code>n_generations</code>, when ε ≤ <code>epsilon_target</code>, when the acceptance rate falls below <code>min_acceptance</code>, or after <code>max_simulations</code> runs.</li>
 </ol>
 <p><strong>Emulator screening.</strong> From generation 1 onward, a GP with an ARD squared-exponential kernel is fitted to log(distance) over every simulation so far (inputs are the parameters mapped to [0, 1] by their prior CDF). A candidate is simulated only if the emulator gives P(distance ≤ ε) ≥ <code>emulator_pmin</code>. This skips runs that are almost certain to be rejected. The emulator never accepts a particle: every accepted particle has a real simulated distance, so screening saves compute without changing what ABC accepts. Set <code>emulator,0</code> to turn it off.</p>
-<p><strong>Short runs and overrides.</strong> Each candidate is a lightweight copy of the base scenario (<code>runs/g&lt;k&gt;/sim&lt;n&gt;/</code>). It contains only the CSVs with edited values plus a <code>files.csv</code> that points at every other input in place. The run-control settings are also overridden in each copy: <code>nts</code>, <code>start_year</code>, <code>output_dt</code>, <code>n_iter</code> (= <code>replicates</code>), seed, and no diagnostics or checkpoints. With <code>nts_schedule</code> (e.g.&nbsp;<code>1460;2920;4380</code>), early generations use shorter runs as a pre-calibration and later generations use the full length. Each time the run length changes, the tolerance is re-anchored to the new distance scale. Use the base scenario’s <code>spinup</code> to discard a burn-in before outputs are compared.</p>
+<p><strong>Short runs and overrides.</strong> Each candidate is a lightweight copy of the base scenario (<code>runs/g&lt;k&gt;/sim&lt;n&gt;/</code>). It contains only the CSVs with edited values plus a <code>files.csv</code> that points at every other input in place. The run-control settings are also overridden in each copy: <code>nts</code>, <code>start_year</code>, <code>output_dt</code>, <code>n_iter</code> (= <code>replicates</code>), seed, and no diagnostics or checkpoints. With <code>nts_schedule</code> (e.g.&nbsp;<code>2920;4380;5840</code>: 1-year spin-up plus 1, 2 and 3 years), early generations use shorter runs as a pre-calibration and later generations use the full length. Each time the run length changes, the tolerance is re-anchored to the new distance scale. Use the base scenario’s <code>spinup</code> to discard a burn-in before outputs are compared.</p>
 </section>
 <section id="inputs" class="level2">
 <h2 class="anchored" data-anchor-id="inputs">Inputs</h2>
