@@ -1,0 +1,19 @@
+species,variable,pref_min,opt_min,opt_max,pref_max
+Red Hind,temp-bottom,18,22,29,32
+Red Hind,bathymetry,1,5,100,200
+Red Hind,o2-bottom,2,3.5,100,101
+Stoplight Parrotfish,temp-bottom,20,24,30,33
+Stoplight Parrotfish,bathymetry,0.5,1,30,60
+Turf Algae & Detritus,bathymetry,0,0.5,40,80
+Copepods & Small Zoop.,temp-surf,20,24,31,34
+Krill & Large Zooplankton,temp-surf,18,22,30,33
+Clupeids & Sardines,temp-surf,20,24,31,34
+Clupeids & Sardines,bathymetry,0,1,60,150
+Benthic Crustaceans,bathymetry,0,0.5,100,250
+Demersal Forage Fishes,bathymetry,0,0.5,80,200
+Cephalopods,temp-surf,20,23,31,34
+Jacks & Barracuda,temp-surf,21,24,31,34
+Lionfish (invasive),temp-bottom,16,20,31,33
+Lionfish (invasive),bathymetry,1,5,150,300
+Reef Sharks,temp-surf,21,24,32,35
+Reef Sharks,bathymetry,0,1,150,400

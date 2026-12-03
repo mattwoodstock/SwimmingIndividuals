@@ -1,0 +1,14 @@
+fishery,zone,rule,start_date,end_date,months
+*,us_eez,only,,,
+PR_RedHind,puerto_rico,only,,,
+STTSTJ_RedHind,st_thomas_st_john,only,,,
+STX_RedHind,st_croix,only,,,
+PR_Parrotfish,puerto_rico,only,,,
+STTSTJ_Parrotfish,st_thomas_st_john,only,,,
+STX_Parrotfish,st_croix,only,,,
+*,hind_bank_mcd,closed,,,
+*,bajo_de_sico,closed,,,12;1;2
+*,abrir_la_sierra,closed,,,12;1;2
+*,tourmaline_bank,closed,,,12;1;2
+*,grammanik_bank,closed,,,2;3;4
+*,lang_bank,closed,,,12;1;2
