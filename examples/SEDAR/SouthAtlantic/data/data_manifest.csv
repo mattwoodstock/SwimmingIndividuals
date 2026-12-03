@@ -1,0 +1,6 @@
+key,value
+bundle,SEDAR-SouthAtlantic-data-v1.tar.gz
+url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SEDAR-SouthAtlantic-data-v1.tar.gz
+sha256,ebaecabf0193d9a423eecc7b4676d17165032b32a101c51635cde858bd819ad2
+files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt-surf.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
+build,python3 tools/data_prep/build_forcing.py examples/SEDAR/SouthAtlantic/data

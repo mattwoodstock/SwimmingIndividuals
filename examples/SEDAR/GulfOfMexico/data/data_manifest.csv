@@ -1,0 +1,6 @@
+key,value
+bundle,SEDAR-GulfOfMexico-data-v1.tar.gz
+url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SEDAR-GulfOfMexico-data-v1.tar.gz
+sha256,a738e1d8f0f03f25a7b707e18f8d6ae5d371dc0a3ae480b72b4b89b7ddcc166a
+files,forcing/cefi_o2-bottom.nc;forcing/cefi_o2.nc;forcing/cefi_salt-surf.nc;forcing/cefi_temp-bottom.nc;forcing/cefi_temp.nc;forcing/cefi_u.nc;forcing/cefi_v.nc
+build,python3 tools/data_prep/build_forcing.py examples/SEDAR/GulfOfMexico/data
