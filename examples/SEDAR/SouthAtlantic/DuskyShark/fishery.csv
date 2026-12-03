@@ -1,2 +1,2 @@
 FisheryName,Species,Role,SelectivityType,L50,Slope,L50_2,Slope_2,Quota,StartDay,EndDay,XMin,XMax,YMin,YMax,ZMin,ZMax,SlotMin,SlotMax,BagLimit,NVessel,QuotaMode,HarvestRate,QuotaMin,QuotaMax,Blim,Bthr,DiscardMort_a,DiscardMort_b,Encounter
-DUS_Bycatch,Dusky Shark,target,logistic,1826.4,0.03,0,0,1000000.0,0,365,-81.6,-74.5,24.3,36.6,0,400,100000,100000,0,1000,fixed,0,0,0,0,0,0.2,0.0,0.02
+DUS_Bycatch,Dusky Shark,target,logistic,1826.4,0.03,0,0,1000000.0,0,365,-81.6,-74.5,24.3,36.6,0,400,100000,100000,0,1000,fixed,0,0,0,0,0,0.2,0.0,0.000411

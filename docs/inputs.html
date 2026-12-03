@@ -205,6 +205,12 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./components/startup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Population Start-up</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./components/timestep.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The Simulation Timestep</span></a>
   </div>
@@ -478,11 +484,6 @@ ul.task-list li input[type="checkbox"] {
 <h2 class="anchored" data-anchor-id="main-parameters-params.csv">Main Parameters (<code>params.csv</code>)</h2>
 <p>Columns are <code>Name,Value[,Description]</code>. All values are read as text and parsed, so mixed column types are fine.</p>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Name</th>
@@ -567,16 +568,51 @@ ul.task-list li input[type="checkbox"] {
 <td>Write checkpoints every N steps; resume from one</td>
 </tr>
 <tr class="even">
+<td><code>init_population</code></td>
+<td>optional</td>
+<td>Starting size/age structure: <code>lognormal</code> (default) or <code>equilibrium</code> (stable age structure under M and von Bertalanffy growth, full reserves, mature fish ready to spawn). See <a href="./components/startup.html">Population Start-up</a></td>
+</tr>
+<tr class="odd">
+<td><code>starvation</code></td>
+<td>optional</td>
+<td><code>school</code> (default: the whole school dies when its reserve is exhausted) or <code>graded</code> (only the fraction set by the energy deficit dies)</td>
+</tr>
+<tr class="even">
+<td><code>natural_mortality</code></td>
+<td>optional</td>
+<td><code>total</code> (default: trait <code>M</code> applied in full) or <code>residual</code> (<code>M</code> minus the predation, starvation and max-age mortality the model simulates)</td>
+</tr>
+<tr class="odd">
+<td><code>residual_m_floor</code>, <code>residual_m_window_days</code></td>
+<td>optional</td>
+<td>Residual mode: minimum applied M as a fraction of <code>M</code> (default 0) and averaging window of the explicit mortality (default 30 days)</td>
+</tr>
+<tr class="even">
+<td><code>spinup_biomass</code></td>
+<td>optional</td>
+<td><code>none</code> (default), <code>rescale</code> (rescale each species to its <code>Biomass</code> at the end of the spin-up) or <code>nudge</code> (also every <code>spinup_nudge_days</code>, default 30, during the spin-up)</td>
+</tr>
+<tr class="odd">
+<td><code>diet_output</code></td>
+<td>optional</td>
+<td><code>spatial</code> (default: diet matrix by cell, depth, species and size; lon × lat × depth × species² × bins² values) or <code>none</code> (not recorded; saves memory on large grids)</td>
+</tr>
+<tr class="even">
+<td><code>mortality_budget</code></td>
+<td>optional</td>
+<td>N &gt; 0 = write <code>MortalityBudget.csv</code> (deaths and births by cause) every N days</td>
+</tr>
+<tr class="odd">
 <td><code>advection</code></td>
 <td>optional</td>
 <td>1 (default) = currents displace agents; 0 = off</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>migration_perception</code></td>
 <td>optional</td>
 <td>1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>ocean_time_interp</code></td>
 <td>optional</td>
 <td><code>nearest</code> (default) or <code>linear</code> blending between forcing records</td>
@@ -779,6 +815,21 @@ ul.task-list li input[type="checkbox"] {
 <td><code>Prey_Tracking</code>, <code>Prey_Tracking_Window_m</code></td>
 <td>0, 50</td>
 <td>Steer DVM and dive targets to the most prey-rich layer within ± the window</td>
+</tr>
+<tr class="odd">
+<td><code>Linf</code>, <code>K</code>, <code>t0</code></td>
+<td>from <code>Max_Size</code>, <code>Max_Age</code></td>
+<td>von Bertalanffy growth (mm, yr⁻¹, yr) used by <code>init_population = equilibrium</code></td>
+</tr>
+<tr class="even">
+<td><code>Length_CV</code></td>
+<td>0.1</td>
+<td>Spread of length at age in the equilibrium start</td>
+</tr>
+<tr class="odd">
+<td><code>Init_GSI</code></td>
+<td>0.05</td>
+<td>Equilibrium start: gonad energy of mature fish as a fraction of body energy</td>
 </tr>
 </tbody>
 </table>

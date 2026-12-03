@@ -30,7 +30,8 @@ website:
           - href: components/data_fetch.md
           - href: components/benthic.md
           - href: components/advection.md
-          - href: components/create.md 
+          - href: components/create.md
+          - href: components/startup.md
           - href: components/timestep.md
           - href: components/behavior.md
           - href: components/movement.md

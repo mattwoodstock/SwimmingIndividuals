@@ -240,6 +240,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./components/startup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Population Start-up</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./components/timestep.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">The Simulation Timestep</span></a>
   </div>
@@ -438,10 +444,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>Restart files when <code>checkpoint_every &gt; 0</code></td>
 </tr>
 <tr class="even">
+<td><code>MortalityBudget.csv</code></td>
+<td>With <code>mortality_budget = 1</code>: per output interval and species, abundance and the numbers (larvae, post-larval) and biomass removed by natural M, starvation, maximum age, predation by agents, predation by resources and fishing, and recruits added</td>
+</tr>
+<tr class="odd">
 <td><code>Structures/structure_timeline.csv</code></td>
 <td>Active features and mean cover by habitat type at each habitat change</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>diags/</code></td>
 <td>Environment and capacity maps when <code>plt_diags = 1</code></td>
 </tr>

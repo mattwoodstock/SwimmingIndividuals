@@ -2,7 +2,7 @@
 # mutable global so the MarineModel struct layout does not have to change.
 #   merge_every      : run agent consolidation every N steps (1 = every step)
 #   checkpoint_every : write a restart checkpoint every N steps (0 = never)
-const RUNTIME_CONFIG = Dict{Symbol, Int}(:merge_every => 1, :checkpoint_every => 0)
+const RUNTIME_CONFIG = Dict{Symbol, Int}(:merge_every => 1, :checkpoint_every => 0, :graded_starvation => 0)
 
 # Post-spinup "real" calendar start, configurable via params.csv (start_year /
 # optional start_month, start_day). Set in setup_and_run_model; defaults to
@@ -117,6 +117,9 @@ function TimeStep!(sim::MarineSimulation)
         update_dynamic_quotas!(model)
     end
 
+    # Spin-up biomass control (spinup.jl): rescale / nudge to the target biomass.
+    spinup_biomass_control!(model, elapsed_minutes, sim.ΔT, current_date)
+
     # --- 4. Agent Life History & Behavior ---
     print(current_date, ": ")
     
@@ -154,17 +157,25 @@ function TimeStep!(sim::MarineSimulation)
 
             # Decision, Energetics, and Human Impacts
             print("behave | ")
+            snaps = tracking_on() ? [budget_snapshot(model, k) for k in 1:species] : nothing
             behavior(model, spec, modeled_indices, outputs)
+            tracking_on() && for k in 1:species; budget_record!(model, k, snaps[k], :pred_agents); end
 
             ind_temp = individual_temp!(model, spec)
             print("energy | ")
+            snap = tracking_on() ? budget_snapshot(model, spec) : nothing
             energy!(model, spec, ind_temp, modeled_indices, outputs, current_date)
+            tracking_on() && budget_record!(model, spec, snap, :energy)
 
             print("fish | ")
+            snap = tracking_on() ? budget_snapshot(model, spec) : nothing
             fishing!(model, spec, day_index, outputs)
+            tracking_on() && budget_record!(model, spec, snap, :fishing)
 
             print("mort | ")
+            snap = tracking_on() ? budget_snapshot(model, spec) : nothing
             natural_mortality!(model, spec)
+            tracking_on() && budget_record!(model, spec, snap, :natural_M)
 
             # --- AGENT CONSOLIDATION ---
             # Merge agents sharing location, size bin, generation, and birth step (dt).
@@ -190,11 +201,18 @@ function TimeStep!(sim::MarineSimulation)
 
     # --- 5. Trophic Dynamics ---
     print("resources | ")
+    snaps = tracking_on() ? [budget_snapshot(model, k) for k in 1:species] : nothing
     resource_predation!(model, outputs)
+    tracking_on() && for k in 1:species; budget_record!(model, k, snaps[k], :pred_resource); end
+    for k in 1:species; update_explicit_mortality!(model, k); end
     resource_mortality!(model)
     resource_growth!(model, current_date)
    
     # --- 6. Results Export (Gated by Spin-up) ---
+    if budget_on() && current_date != Date(target_start_date + Minute(round(Int, elapsed_minutes + sim.ΔT - model.spinup))) &&
+       (dayofyear(current_date) % BUDGET_EVERY_DAYS[] == 0)
+        write_mortality_budget!(sim, current_date)   # end of day; every mortality_budget days
+    end
     if (model.iteration % model.output_dt == 0)
         if elapsed_minutes > model.spinup
             print("results | ")

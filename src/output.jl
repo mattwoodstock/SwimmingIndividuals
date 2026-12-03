@@ -8,6 +8,8 @@ This function creates the data structures for storing simulation results.
 It is architecture-aware and will create arrays on the GPU if the model
 is configured to run on a GPU.
 """
+const DIET_OUTPUT = Ref{Bool}(true)
+
 function generate_outputs(model::MarineModel, n_bins::Int32)
     arch = model.arch
     grid = model.depths.grid
@@ -21,7 +23,11 @@ function generate_outputs(model::MarineModel, n_bins::Int32)
     # --- Create output arrays with the new PREDATOR size dimension ---
     # Dimensions are: [lon, lat, depth, pred_sp, prey_sp, pred_bin, prey_bin]
     
-    consumption = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_total_species, n_total_species, n_bins, n_bins))
+    # params.csv `diet_output,none` keeps a single-cell diet array (every write is
+    # bounds-checked, so diets are simply not recorded). The full array is
+    # lon x lat x depth x species² x bins² (22 GB for the SEDAR Gulf grid).
+    dl = DIET_OUTPUT[] ? (lonres, latres, depthres) : (1, 1, 1)
+    consumption = array_type(arch)(zeros(Float32, dl..., n_total_species, n_total_species, n_bins, n_bins))
     
     # Mortalities track predation ON agents.
     # NOTE: these accumulate *biomass* (Float32 grams) during a step; they are

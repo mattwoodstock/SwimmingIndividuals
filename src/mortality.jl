@@ -71,6 +71,8 @@ function natural_mortality!(model::MarineModel, sp::Int)
     
     # 1. Gather Parameters
     m_annual = Float32(trait_value(p_cpu, :M, sp, 0.0))
+    # Residual mode (diagnostics.jl): subtract the natural mortality simulated explicitly.
+    m_annual = Float32(applied_m(model, sp, m_annual))
     minutes_per_year = 365.0f0 * 1440.0f0
     m_step = m_annual * (model.dt / minutes_per_year)
     
@@ -102,13 +104,14 @@ end
         new_n_int = Int64(floor(new_n_float + rand(Float32)))
         
         # 2. Update State Variables
-        # There is no race condition for per-agent data.
-        if biomass_school[ind] > 0.0f0
-            energy[ind] *= survival_frac
-        end
-        
+        # Biomass and energy scale with the REALIZED (rounded) change in abundance,
+        # so biomass_school stays equal to abundance x biomass_ind. Scaling them by
+        # the expected survival instead let the two drift apart, and fisheries
+        # (which remove abundance x biomass_ind) could then drive biomass negative.
+        realized = old_n > 0.0f0 ? Float32(new_n_int) / old_n : 0.0f0
+        energy[ind] *= realized
         abundance[ind] = new_n_int
-        biomass_school[ind] *= survival_frac
+        biomass_school[ind] *= realized
         
         # 5. Handle Extinction
         if abundance[ind] <= 0

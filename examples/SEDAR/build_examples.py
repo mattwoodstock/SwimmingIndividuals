@@ -67,7 +67,7 @@ TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass
               "Max_Stomach_a", "Max_Stomach_b", "Sex_Ratio", "Larval_Size", "Larval_Duration", "Hatch_Survival",
               "School_Size", "L_mat", "Resp_a", "Resp_b", "Resp_q", "Activity_Mult", "M", "Move_Max_km_day",
               "Z_Reference", "Advection", "Re50", "Re_slope", "Larval_Depth", "Forage_In_Transit",
-              "Env_Limited_Migration", "Temp_Min", "Temp_Max", "O2_Min", "Prey_Tracking"]
+              "Env_Limited_Migration", "Temp_Min", "Temp_Max", "O2_Min", "Prey_Tracking", "Linf", "K", "t0"]
 
 def traits_row(s):
     shark = s["group"] == "HMS shark"; benthic = s["mode"] == "benthic"; pelagic = s["mode"] == "pelagic"
@@ -77,7 +77,7 @@ def traits_row(s):
             0.1, 0.25, 0.67, 0.5, fnum(larval), s["pld"], 0.5 if shark else 0.01, s["school"], s["lmat"],
             0.6, -0.25, 0.069, 1.2 if benthic else (1.8 if pelagic else 1.5), s["m"], s["move_km"],
             "surface" if pelagic else "bottom", 0 if shark else 1, 300, 2, s["larval_depth"], 1, 1,
-            s["tmin"], s["tmax"], s["o2min"], 0]
+            s["tmin"], s["tmax"], s["o2min"], 0, s["linf"], s["k"], s["t0"]]
 
 def zdist_row(s):
     if s["mode"] == "pelagic":
@@ -129,9 +129,16 @@ def fishery_rows(s, grid):
     rows = []
     if F <= 0:   # prohibited / bycatch only: everything released, discard mortality applies
         rows.append([f"{s['short']}_Bycatch", s["stock"], "target", "logistic", fnum(l50 or lmat), 0.03, 0, 0, 1e6, 0, 365,
-                     x0, x1, y0, y1, 0, zmax, 100000, 100000, 0, 1000, "fixed", 0, 0, 0, 0, 0, dm[0], dm[1], 0.02])
+                     x0, x1, y0, y1, 0, zmax, 100000, 100000, 0, 1000, "fixed", 0, 0, 0, 0, 0, dm[0], dm[1],
+                     f"{0.03 / (365 * dm[0]):.3g}"])  # release mortality of about 0.03 per year
         return rows
-    for name, share, enc, bag in (("Commercial", 0.5, 1, 100000), ("Recreational", 0.5, 1, 2)):
+    # Encounter is a DAILY probability that a selected school meets the fleet. A
+    # commercial encounter removes the school, so F * share / 365 per fleet gives an
+    # annual fishing mortality near F (the default of 1 meant daily encounters with
+    # every school: the whole quota landed in early January and undersized fish
+    # suffered release mortality every day).
+    for name, share, bag in (("Commercial", 0.5, 100000), ("Recreational", 0.5, 2)):
+        enc = f"{F * share / 365:.3g}"
         rows.append([f"{s['short']}_{name}", s["stock"], "target", "logistic", fnum(l50), 0.03, 0, 0, 1, 0, 365,
                      x0, x1, y0, y1, 0, zmax, fnum(lim), 100000, bag, 300 if name == "Commercial" else 5000, "rate",
                      fnum(F * share), 0, 0, 0, 0, dm[0], dm[1], enc])
@@ -159,7 +166,7 @@ def closures(region, s):
 
 def params_rows():
     return [("numspec", 1, "Number of modeled (agent) species"), ("numresource", None, "Number of resource groups"),
-            ("nts", 14608, f"Number of time steps ({YEARS[0]}-{YEARS[1]} at 6 h)"), ("spinup", 0, "Minutes of spin-up before outputs are saved"),
+            ("nts", 14608 + 1460, f"Number of time steps (1-year spin-up + {YEARS[0]}-{YEARS[1]} at 6 h)"), ("spinup", 525600, "Minutes of spin-up before outputs are saved (1 year)"),
             ("model_dt", 360, "Minutes per time step"), ("n_iter", 1, "Number of replicate runs"),
             ("output_size_bins", 10, "Size bins for population outputs"), ("output_dt", 43200, "Minutes between outputs (30 days)"),
             ("num_foraging_attempts", 20, "Foraging attempts per step"), ("plt_diags", 0, "1 = write diagnostic maps"),
@@ -167,7 +174,14 @@ def params_rows():
             ("start_day", 1, "Start day"), ("seed", YEARS[0], "RNG seed"), ("merge_every", 4, "Merge similar agents every N steps"),
             ("advection", 1, "Currents displace agents (Reynolds-number weighted)"),
             ("migration_perception", 1, "Perception during DVM/dives per species traits"),
-            ("ocean_time_interp", "linear", "Blend monthly forcing records linearly")]
+            ("ocean_time_interp", "linear", "Blend monthly forcing records linearly"),
+            ("init_population", "equilibrium", "Start from the stable age/size structure (Linf, K, t0, M)"),
+            ("starvation", "graded", "Exhausted reserves kill part of a school, not all of it"),
+            ("natural_mortality", "residual", "Apply only the part of M not simulated as predation/starvation"),
+            ("spinup_biomass", "nudge", "Hold biomass at the trait Biomass during the spin-up"),
+            ("spinup_nudge_days", 30, "Days between spin-up rescalings"),
+            ("diet_output", "none", "Spatial diet matrix (22 GB on the Gulf grid at 10 bins); 'spatial' to record"),
+            ("mortality_budget", 30, "Write MortalityBudget.csv (deaths by cause) every N days; 0 = off")]
 
 def calibration(s, d, region):
     c = os.path.join(d, "calibration"); os.makedirs(os.path.join(c, "data"), exist_ok=True)
@@ -186,7 +200,7 @@ def calibration(s, d, region):
         f.write("key,value\n")
         f.write(f"scenario,examples/SEDAR/{region}/{folder(s['stock'])}/files.csv\nparameters,parameters.csv\ntargets,targets.csv\n"
                 "output_dir,results\nn_particles,48\nn_generations,6\nalpha,0.5\nmin_acceptance,0.02\nepsilon_target,0\n"
-                "replicates,1\nnts_schedule,1460;2920;4380\nstart_year,2014\noutput_dt,43200\nbackend,local\nworkers,4\n"
+                "replicates,1\nnts_schedule,2920;4380;5840\nstart_year,2014\noutput_dt,43200\nbackend,local\nworkers,4\n"
                 "threads,2\ngpus,\nslurm_template,../../../slurm_template.sh\nslurm_poll_seconds,60\nemulator,1\nemulator_pmin,0.05\n"
                 "emulator_max_points,600\nkeep_outputs,0\nseed,42\nmax_simulations,3000\n")
     st = s["stock"]; M = float(s["m"])

@@ -119,6 +119,56 @@ function construct_individuals(arch::Architecture, params::Dict, maxN)
     return plankton(data, trait_namedtuple(params))
 end
 
+# Initial population structure: :lognormal (default, previous behaviour) or
+# :equilibrium (params.csv `init_population,equilibrium`). Set in setup_and_run_model.
+const INIT_POPULATION = Ref{Symbol}(:lognormal)
+
+"""
+    vb_parameters(p, sp) -> NamedTuple
+
+von Bertalanffy growth and survival inputs for the equilibrium initial population.
+Uses the optional traits `Linf` (mm), `K` (1/yr) and `t0` (yr) when present; otherwise
+L∞ = 0.95 Max_Size and K such that L reaches 95 % of L∞ at Max_Age. Mortality is the
+trait `M` (fallback: Then et al. 2015 from Max_Age). `Length_CV` (default 0.1) sets
+the spread of length at age.
+"""
+function vb_parameters(p, sp::Int)
+    max_size = Float64(p.Max_Size[2][sp])
+    amax = Float64(trait_value(p, :Max_Age, sp, 0.0)); amax = amax > 0 ? amax : 25.0
+    linf = Float64(trait_value(p, :Linf, sp, 0.0))
+    k = Float64(trait_value(p, :K, sp, 0.0))
+    t0 = Float64(trait_value(p, :t0, sp, 0.0))
+    linf = (linf > 0 && !isnan(linf)) ? linf : 0.95 * max_size
+    k = (k > 0 && !isnan(k)) ? k : -log(0.05) / amax
+    t0 = isnan(t0) ? 0.0 : t0
+    m = Float64(trait_value(p, :M, sp, 0.0))
+    m = (m > 0 && !isnan(m)) ? m : 4.899 * amax^-0.916
+    lmin = Float64(max(p.Larval_Size[2][sp], p.Min_Size[2][sp], 0.1))
+    larval_days = Float64(p.Larval_Duration[2][sp])
+    cv = Float64(trait_value(p, :Length_CV, sp, 0.1))
+    return (linf=linf, k=k, t0=t0, m=m, amax=amax, max_size=max_size, lmin=lmin, larval_days=larval_days, cv=cv)
+end
+
+"""
+    equilibrium_age_length(vb) -> (age_days, length_mm)
+
+Draws one school's age from the stable age distribution of a constant mortality
+M (numbers ∝ exp(-M·age) between settlement and Max_Age) and its length from the
+von Bertalanffy curve at that age with lognormal error (CV `vb.cv`).
+"""
+function equilibrium_age_length(vb)
+    amin = vb.larval_days / 365.0
+    span = max(vb.amax - amin, 1e-3)
+    u = rand()
+    a = amin - log(1.0 - u * (1.0 - exp(-vb.m * span))) / vb.m
+    a = clamp(a, amin, vb.amax * 0.999)
+    lmean = vb.linf * (1.0 - exp(-vb.k * (a - vb.t0)))
+    lmean = max(lmean, vb.lmin)
+    l = lmean * exp(vb.cv * randn() - 0.5 * vb.cv^2)
+    l = clamp(l, vb.lmin, vb.max_size)
+    return Float32(a * 365.0), Float32(l)
+end
+
 function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::MarineDepths, capacities, dt, envi::MarineEnvironment, params::Dict, start_date::Date)
     # --- 1. Pre-calculate constants and create temporary CPU arrays ---
     grid = depths.grid
@@ -141,7 +191,27 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
     cpu_lengths, cpu_biomass_ind, cpu_biomass_school,cpu_biomass_init = Float32[], Float32[], Float32[], Float32[]
     
     # --- 2. Generate core data on the CPU until target biomass is met ---
+    # "lognormal" (default): lengths from a lognormal spanning Min_Size..Max_Size, ages
+    # back-calculated from length. "equilibrium" (params.csv init_population): the
+    # size/age structure a constant M and von Bertalanffy growth produce (see
+    # equilibrium_age_length), so the starting population is not reshaped by
+    # mortality and growth in the first years.
+    equilibrium = INIT_POPULATION[] == :equilibrium
+    cpu_init_ages = Float32[]
     current_b = 0.0
+    if equilibrium
+        vb = vb_parameters(plank.p, sp)
+        while current_b < target_b
+            a_days, new_length = equilibrium_age_length(vb)
+            ind_biomass = plank.p.LWR_a[2][sp] * (new_length / 10)^plank.p.LWR_b[2][sp]
+            school_biomass = ind_biomass * school_size
+            push!(cpu_lengths, new_length); push!(cpu_init_ages, a_days)
+            push!(cpu_biomass_ind, ind_biomass)
+            push!(cpu_biomass_school, school_biomass)
+            push!(cpu_biomass_init, school_biomass)
+            current_b += school_biomass
+        end
+    else
     μ, σ = lognormal_params_from_minmax(min_size,max_size)
     dist = LogNormal(μ, σ)
     while current_b < target_b
@@ -154,6 +224,7 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
         push!(cpu_biomass_school, school_biomass)
         push!(cpu_biomass_init, school_biomass)
         current_b += school_biomass
+    end
     end
 
     n_agents = length(cpu_lengths)
@@ -226,8 +297,12 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
         max_age = max_age_trait > 0 ? max_age_trait : 25.0
         larval_duration = Float64(plank.p.Larval_Duration[2][sp])
         cpu_ages = zeros(Float32, n_agents)
-        for i in 1:n_agents
-            cpu_ages[i] = Float32(approximate_initial_age(cpu_lengths[i], max_size, max_age, larval_duration))
+        if equilibrium
+            cpu_ages .= cpu_init_ages
+        else
+            for i in 1:n_agents
+                cpu_ages[i] = Float32(approximate_initial_age(cpu_lengths[i], max_size, max_age, larval_duration))
+            end
         end
 
         # --- 4. Copy all data from CPU arrays to the target device (CPU or GPU) in one batch ---
@@ -251,6 +326,15 @@ function initialize_individuals(arch, plank, B::Float32, sp::Int, depths::Marine
         @views plank.data.alive[1:n_agents] .= 1.0
         @views plank.data.generation[1:n_agents] .= 1
         @views plank.data.energy[1:n_agents] .= plank.data.biomass_ind[1:n_agents] .* plank.data.abundance[1:n_agents] .* plank.p.Energy_density[2][sp]
+        if equilibrium
+            # Start with full reserves (the 20 % cap energy! enforces) and, for mature
+            # fish, gonads already provisioned so the first spawning season recruits.
+            ed = Float32(plank.p.Energy_density[2][sp])
+            @views plank.data.energy[1:n_agents] .*= 0.2f0
+            gsi = Float32(trait_value(plank.p, :Init_GSI, sp, 0.05))
+            repro = Float32.(cpu_mature .* cpu_biomass_school .* ed .* gsi)
+            copyto!(plank.data.repro_energy, 1, repro, 1, n_agents)
+        end
         # Portable RNG: draw on the host and copy to the device (works on CPU/GPU).
         copyto!(plank.data.gut_fullness, 1, rand(Float32, n_agents), 1, n_agents)
         
