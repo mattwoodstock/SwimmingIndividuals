@@ -61,7 +61,12 @@ function load_fishery_zones(files::DataFrame, grid::DataFrame, arch)
                 kinds[1] == :lat && (A = permutedims(A))
                 out = Array{Float32}(undef, nx, ny)
                 _apply_h!(out, hr, A)
-                zones[lowercase(v)] = map(x -> isfinite(x) && x >= 0.5f0, out)
+                m = map(x -> isfinite(x) && x >= 0.5f0, out)
+                if !any(m)                          # site smaller than a cell: keep every cell it touches
+                    m = map(x -> isfinite(x) && x > 0.0f0, out)
+                    any(m) && @info "Fishery zone '$v' is smaller than a model cell; using the $(count(m)) cell(s) it overlaps."
+                end
+                zones[lowercase(v)] = m
             end
         end
     end
