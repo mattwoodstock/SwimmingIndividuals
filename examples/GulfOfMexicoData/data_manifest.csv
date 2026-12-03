@@ -1,0 +1,6 @@
+key,value
+bundle,GulfOfMexicoData-data-v1.tar.gz
+url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/GulfOfMexicoData-data-v1.tar.gz
+sha256,f965cf3cc84d4a2df7fddb4a5f85f599c123a5a7cc7af6af123973a4a98fb598
+files,forcing/cefi_o2.nc;forcing/cefi_salt-surf.nc;forcing/cefi_temp-surf.nc;forcing/cefi_temp.nc
+build,python3 tools/data_prep/build_forcing.py examples/GulfOfMexicoData
