@@ -56,6 +56,74 @@ stoplight parrotfish SEDAR 84 (2025); queen triggerfish SEDAR 80 (2022); Gulf Sp
 mackerel SEDAR 81 (2023); Atlantic spiny lobster FWC SEDAR 8 update (2010); wreckfish is
 not assessed through SEDAR.
 
+## Review against the SEDAR reports (December 2026)
+
+Every stock's growth, length-weight, maturity, natural mortality and maximum age were
+checked against the final stock assessment report of its SEDAR (sedarweb.org: data
+workshop and assessment sections, including the Stock Synthesis and BAM input tables).
+Values that disagreed were corrected:
+
+| Stock | Correction | Source |
+|---|---|---|
+| Mutton snapper (SE US) | Length type FL -> TL (the SEDAR 79 growth curve is in TL); max size 926 mm TL; LW a = 0.00663, b = 3.16 (TLmax); L50 403 -> 422 mm TL; M 0.11 -> 0.129 (longevity, tmax 42); spawning core Apr-Jul | SEDAR 79 DW report, Tables 2.13.1 and 2.13.7 |
+| Gulf vermilion snapper | L50 160 -> 141 mm FL | SEDAR 67 Table 2 |
+| Gulf gag | LW (whole weight) a = 0.00875, b = 3.08 | SEDAR 72 SS parameters |
+| Gulf scamp | L50 314 -> 350 mm FL (A50 3.41 y; 363.7 mm TL) | SEDAR 68 |
+| Gulf yellowedge grouper | LW a 0.02106 -> 0.0171 | SEDAR 85 SS parameters |
+| Gulf gray triggerfish | LW FishBase -> a = 0.0216, b = 3.007 | SEDAR 43 SS parameters |
+| Gulf cobia | LW FishBase -> a = 0.00964, b = 3.03 | SEDAR 28 SS parameters |
+| Gulf king mackerel | Growth -> female SS estimates L∞ 1123 mm FL, K 0.361, t0 -0.07 (from L = 21 cm at age 0.5) | SEDAR 38 Gulf SAR, SS parameter table |
+| King mackerel (both) | L50 650 -> 581 mm FL | SEDAR 38 SS parameters (Mat50% 58.1 cm) |
+| Atlantic scamp | L50 330 -> 395 mm TL (female L50 375 mm FL); LW a = 0.0121, b = 3.00 (TLmax) | SEDAR 68 Atlantic SAR |
+| Black grouper | L50 820 -> 856 mm TL | SEDAR 19 |
+| Atlantic golden tilefish | LW from SEDAR 22 -> a = 0.00572, b = 3.159 | SEDAR 89 |
+| Atlantic red grouper | L50 400 -> 443 mm TL (A50 2.8 y) | SEDAR 53 |
+| Snowy grouper | L50 550 -> 585 mm TL (A50 5.6 y) | SEDAR 36 |
+
+Minimum sizes are now on each stock's length type. The regulations are in inches TL,
+and FL stocks are converted with the assessment's length-length equation:
+
+* Gulf red snapper, 16 in TL: 378 mm FL;
+* Gulf vermilion snapper, 10 in TL: 245 mm FL;
+* lane snapper, 8 in TL: 183 mm FL;
+* yellowtail snapper, 12 in TL: 248 mm FL.
+
+Two other minimum sizes were wrong:
+
+* Atlantic vermilion snapper is 12 in TL (305 mm; it was 347 mm);
+* Atlantic red snapper has no minimum size (it was 558 mm).
+
+Values that matched their reports were left unchanged. Atlantic greater amberjack keeps
+L50 = 730 mm FL (Harris et al. 2007), although SEDAR 59 models age at 50 % maturity as
+about 1 year.
+
+`School_Size` is the largest number of individuals one agent (super-individual) holds.
+It was raised where an example would start with more than about 200,000 agents, which
+makes a run impractically slow. Examples include spiny lobster (10 -> 500, or 1000 in the
+Caribbean), queen conch (100 -> 10,000), queen triggerfish, hogfish, red grouper,
+Atlantic sharpnose shark and the mackerels. Results then use fewer, larger super-individuals. It
+does not change the population that is modelled.
+
+## Stocks assessed for both the Gulf and South Atlantic councils
+
+Mutton snapper (SEDAR 79), yellowtail snapper (SEDAR 96), black grouper (SEDAR 19),
+goliath grouper (SEDAR 47) and spiny lobster (joint Gulf and South Atlantic FMP) are each
+one stock managed by both councils. Each has an example in both regions, with identical
+life history. `stock_share` is the fraction of the stock in that region's example:
+
+* Mutton snapper: 0.82 South Atlantic / 0.18 Gulf, the jurisdictional ABC
+  apportionment given in SEDAR 79.
+* Yellowtail snapper: 0.75 / 0.25, the apportionment given in SEDAR 96.
+* Black grouper, goliath grouper and spiny lobster: 0.5 / 0.5. The assessments give no
+  regional split, so replace this with your own estimate.
+
+`Biomass` (t/km² over the domain) of each part = share × stock biomass / domain area. The
+stock biomass is taken from the region that already had the example. `joint_with` names
+the sister example.
+
+The Atlantic & Gulf HMS shark stocks (sandbar, dusky, scalloped hammerhead) already had
+examples in both regions. Their `Biomass` densities were set per region.
+
 ## Caveats
 
 * Natural mortality is a single constant; most assessments use age-varying (Lorenzen) M

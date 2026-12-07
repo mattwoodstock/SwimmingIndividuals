@@ -1,6 +1,8 @@
 # Goliath Grouper (*Epinephelus itajara*) — Gulf of Mexico (Gulf of America)
 
-Stock assessment: **SEDAR 47 (2016)** (GMFMC). Group: reef fish.
+Stock assessment: **SEDAR 47 (2016)** (GMFMC and SAFMC). Group: reef fish.
+
+**Jointly assessed stock.** SEDAR 47 (2016) assesses goliath grouper as one stock for the Gulf and South Atlantic councils. This example models the Gulf of Mexico (Gulf of America) part (50% of the stock; see Sources for how the share was set). Its `Biomass` (0.005 t/km² over this domain) is that share of the stock biomass, so the two examples add up to the whole stock. The US South Atlantic part is [`../../SouthAtlantic/GoliathGrouper`](../../SouthAtlantic/GoliathGrouper). Life history is the same in both; habitat, closures and fishery zones are regional.
 
 | Input | Value |
 |---|---|
@@ -16,7 +18,7 @@ Stock assessment: **SEDAR 47 (2016)** (GMFMC). Group: reef fish.
 | Habitat (adult) | hard_bottom:10|coral_reef:10|artificial_reef:80|platform:50 |
 | Fisheries | retention prohibited: bycatch with release mortality only |
 
-**Sources.** SEDAR 47: M, max age, female maturity, spawning; growth and LW FishBase (eastern Gulf). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 47 (2016) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 47: M, max age, female maturity, spawning; growth and LW FishBase (eastern Gulf); one stock for both councils (SEDAR 47, southeastern US); regional split not given, 50/50 assumed. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 47 (2016) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

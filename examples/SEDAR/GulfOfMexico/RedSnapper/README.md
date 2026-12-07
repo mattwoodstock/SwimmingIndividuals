@@ -14,9 +14,9 @@ Stock assessment: **SEDAR 74 (2023)** (GMFMC). Group: reef fish.
 | Early life | 2.5 mm, 26 d, drift depth 20 m |
 | Habitat (juvenile < 180 mm) | gravel:4|hard_bottom:4|sand:0.5|artificial_reef:40 |
 | Habitat (adult) | hard_bottom:8|coral_reef:20|artificial_reef:120|platform:150 |
-| Fisheries | commercial + recreational, harvest rate F = 0.08 yr⁻¹, minimum size 406 mm |
+| Fisheries | commercial + recreational, harvest rate F = 0.08 yr⁻¹, minimum size 378 mm |
 
-**Sources.** SEDAR 74: central-subregion growth, M, maturity, spawning; LW FishBase (Florida). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 74 (2023) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 74: central-subregion growth, M, maturity, spawning; LW FishBase (Florida); size limit 16 in TL -> FL (SEDAR 74 FL = 0.926 MTL + 0.138). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 74 (2023) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

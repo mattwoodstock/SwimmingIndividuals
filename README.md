@@ -176,7 +176,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
 
     | Example | Focus |
     |---|---|
-    | `SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock: 27 Gulf, 31 South Atlantic, 8 Caribbean (eastern Caribbean domain) stocks, incl. HMS sharks, menhaden, red drum, spiny lobster and queen conch; see `examples/SEDAR/STOCKS.md` |
+    | `SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock: 31 Gulf, 32 South Atlantic and 8 Caribbean (eastern Caribbean domain) examples, incl. HMS sharks, menhaden, red drum, spiny lobster and queen conch. Stocks assessed for both the Gulf and South Atlantic councils have an example in each region; see `examples/SEDAR/STOCKS.md` |
     | `Mackerel`, `DVM`, `Diver` | King mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data shared in `GulfOfMexicoData`) |
 3.  **Or run from the Julia REPL:**
     ```julia

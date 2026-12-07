@@ -5,9 +5,9 @@ Stock assessment: **SEDAR 38 (2014; Gulf migratory group)** (GMFMC). Group: coas
 | Input | Value |
 |---|---|
 | Maximum size / age | 1730 mm FL / 26 y |
-| Growth (VB) | L∞ 1072 mm, K 0.3845 yr⁻¹, t₀ -1 |
+| Growth (VB) | L∞ 1123 mm, K 0.361 yr⁻¹, t₀ -0.07 |
 | Length–weight | W(g) = 0.0073141 · L(cm)^3.009 |
-| Maturity L50 / M | 650 mm / 0.174 yr⁻¹ |
+| Maturity L50 / M | 581 mm / 0.174 yr⁻¹ |
 | Depth (optimum) | 0–140 m (5–60) |
 | Temperature (optimum; `temp-surf`) | 20–31 °C (23–29) |
 | Spawning (Jan–Dec) | 0 0 0 0 1 0.8 0.8 1 0.6 0 0 0 |
@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 38 (2014; Gulf migratory group)** (GMFMC). Group: coas
 | Habitat (adult) | none (pelagic: no habitat preference) |
 | Fisheries | commercial + recreational, harvest rate F = 0.12 yr⁻¹, minimum size 610 mm |
 
-**Sources.** SEDAR 38: female growth (t0 not reported, -1 assumed), LW, M, max age, spawning. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 38 (2014; Gulf migratory group) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 38: female growth estimated in the SS base model (L at Amax 112.3 cm FL, K 0.361, L 21 cm at age 0.5 -> t0 -0.07), LW, L50 58.1 cm FL, M, max age, spawning. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 38 (2014; Gulf migratory group) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

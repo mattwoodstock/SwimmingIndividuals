@@ -14,9 +14,9 @@ Stock assessment: **SEDAR 55 (2018)** (SAFMC). Group: reef fish.
 | Early life | 2.0 mm, 30 d, drift depth 20 m |
 | Habitat (juvenile < 136 mm) | hard_bottom:3|gravel:2 |
 | Habitat (adult) | hard_bottom:8|coral_reef:6|artificial_reef:20 |
-| Fisheries | commercial + recreational, harvest rate F = 0.15 yr⁻¹, minimum size 347 mm |
+| Fisheries | commercial + recreational, harvest rate F = 0.15 yr⁻¹, minimum size 305 mm |
 
-**Sources.** SEDAR 55: growth, LW, M, max age (TL). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 55 (2018) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 55: growth, LW, M, max age (TL); size limit 12 in TL. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 55 (2018) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

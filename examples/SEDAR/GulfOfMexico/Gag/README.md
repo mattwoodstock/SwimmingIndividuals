@@ -6,7 +6,7 @@ Stock assessment: **SEDAR 72 (2021)** (GMFMC). Group: reef fish.
 |---|---|
 | Maximum size / age | 1392 mm FL / 33 y |
 | Growth (VB) | L∞ 1272 mm, K 0.141 yr⁻¹, t₀ -0.331 |
-| Length–weight | W(g) = 0.010098 · L(cm)^3.05 |
+| Length–weight | W(g) = 0.00875 · L(cm)^3.08 |
 | Maturity L50 / M | 572 mm / 0.159 yr⁻¹ |
 | Depth (optimum) | 2–150 m (20–80) |
 | Temperature (optimum; `temp-bottom`) | 10–31 °C (15–27) |
@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 72 (2021)** (GMFMC). Group: reef fish.
 | Habitat (adult) | hard_bottom:8|coral_reef:10|artificial_reef:40|platform:30 |
 | Fisheries | commercial + recreational, harvest rate F = 0.10 yr⁻¹, minimum size 586 mm |
 
-**Sources.** SEDAR 72: growth, LW (gutted), M, max age, A50 3.9 -> L50. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 72 (2021) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 72: growth, LW (gutted), M, max age, A50 3.9 -> L50; LW whole weight from SEDAR 72 SS inputs (8.75e-6 kg, 3.08). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 72 (2021) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

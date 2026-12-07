@@ -1,6 +1,8 @@
 # Yellowtail Snapper (*Ocyurus chrysurus*) — US South Atlantic
 
-Stock assessment: **SEDAR 96 (2025; SE US)** (SAFMC). Group: reef fish.
+Stock assessment: **SEDAR 96 (2025; SE US)** (GMFMC and SAFMC). Group: reef fish.
+
+**Jointly assessed stock.** SEDAR 96 (2025; SE US) assesses yellowtail snapper as one stock for the Gulf and South Atlantic councils. This example models the US South Atlantic part (75% of the stock; see Sources for how the share was set). Its `Biomass` (0.05 t/km² over this domain) is that share of the stock biomass, so the two examples add up to the whole stock. The Gulf of Mexico (Gulf of America) part is [`../../GulfOfMexico/YellowtailSnapper`](../../GulfOfMexico/YellowtailSnapper). Life history is the same in both; habitat, closures and fishery zones are regional.
 
 | Input | Value |
 |---|---|
@@ -14,9 +16,9 @@ Stock assessment: **SEDAR 96 (2025; SE US)** (SAFMC). Group: reef fish.
 | Early life | 2.0 mm, 30 d, drift depth 10 m |
 | Habitat (juvenile < 120 mm) | seagrass:15|mangrove:10 |
 | Habitat (adult) | coral_reef:20|hard_bottom:8|artificial_reef:10 |
-| Fisheries | commercial + recreational, harvest rate F = 0.15 yr⁻¹, minimum size 305 mm |
+| Fisheries | commercial + recreational, harvest rate F = 0.15 yr⁻¹, minimum size 248 mm |
 
-**Sources.** SEDAR 64/96: growth, LW, M, max age. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 96 (2025; SE US) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 64/96: growth, LW, M, max age; size limit 12 in TL -> FL (SEDAR 96 FL = 12.66 + 0.7711 TLmax); one stock for both councils: ABC apportioned 75% South Atlantic, 25% Gulf (SEDAR 96). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 96 (2025; SE US) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

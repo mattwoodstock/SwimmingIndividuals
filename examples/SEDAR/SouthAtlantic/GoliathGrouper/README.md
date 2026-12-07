@@ -1,0 +1,27 @@
+# Goliath Grouper (*Epinephelus itajara*) — US South Atlantic
+
+Stock assessment: **SEDAR 47 (2016)** (GMFMC and SAFMC). Group: reef fish.
+
+**Jointly assessed stock.** SEDAR 47 (2016) assesses goliath grouper as one stock for the Gulf and South Atlantic councils. This example models the US South Atlantic part (50% of the stock; see Sources for how the share was set). Its `Biomass` (0.00769 t/km² over this domain) is that share of the stock biomass, so the two examples add up to the whole stock. The Gulf of Mexico (Gulf of America) part is [`../../GulfOfMexico/GoliathGrouper`](../../GulfOfMexico/GoliathGrouper). Life history is the same in both; habitat, closures and fishery zones are regional.
+
+| Input | Value |
+|---|---|
+| Maximum size / age | 2500 mm TL / 37 y |
+| Growth (VB) | L∞ 2010 mm, K 0.126 yr⁻¹, t₀ -0.49 |
+| Length–weight | W(g) = 0.0131 · L(cm)^3.056 |
+| Maturity L50 / M | 1200 mm / 0.18 yr⁻¹ |
+| Depth (optimum) | 0–100 m (5–40) |
+| Temperature (optimum; `temp-bottom`) | 15–33 °C (20–30) |
+| Spawning (Jan–Dec) | 0 0 0 0 0 0 0.6 1 0.8 0.2 0 0 |
+| Early life | 2.0 mm, 40 d, drift depth 10 m |
+| Habitat (juvenile < 1000 mm) | mangrove:40|seagrass:5 |
+| Habitat (adult) | hard_bottom:10|coral_reef:10|artificial_reef:80 |
+| Fisheries | retention prohibited: bycatch with release mortality only |
+
+**Sources.** SEDAR 47: M, max age, female maturity, spawning; growth and LW FishBase (eastern Gulf); one stock for both councils (SEDAR 47, southeastern US); regional split not given, 50/50 assumed. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 47 (2016) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+
+The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+
+```bash
+julia run_scenario.jl examples/SEDAR/SouthAtlantic/GoliathGrouper
+```

@@ -381,7 +381,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="sedar-stock-examples" class="level2">
 <h2 class="anchored" data-anchor-id="sedar-stock-examples">SEDAR stock examples</h2>
-<p>The Southeast Data, Assessment, and Review (SEDAR) process assesses the stocks of the Gulf, South Atlantic and Caribbean fishery management councils, the HMS sharks, and interstate stocks. <code>examples/SEDAR</code> holds one example per assessed stock:</p>
+<p>The Southeast Data, Assessment, and Review (SEDAR) process assesses the stocks of the Gulf, South Atlantic and Caribbean fishery management councils, the HMS sharks, and interstate stocks. <code>examples/SEDAR</code> holds one example per assessed stock and region:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -399,12 +399,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td><code>GulfOfMexico</code></td>
 <td>98.0–80.4° W, 23.5–30.9° N</td>
-<td>27: reef fish (snappers, groupers, tilefish, amberjack, triggerfish, hogfish), coastal pelagics (cobia, king and Spanish mackerel), Gulf menhaden, red drum, 8 HMS sharks</td>
+<td>31: reef fish (snappers, groupers, tilefish, amberjack, triggerfish, hogfish), mutton and yellowtail snapper, black and goliath grouper, coastal pelagics (cobia, king and Spanish mackerel), Gulf menhaden, red drum, spiny lobster, 8 HMS sharks</td>
 </tr>
 <tr class="even">
 <td><code>SouthAtlantic</code></td>
 <td>81.6–74.5° W, 24.3–36.6° N</td>
-<td>31: reef fish (incl.&nbsp;black sea bass, snowy grouper, blueline and golden tilefish, red porgy, wreckfish), mutton and yellowtail snapper, coastal pelagics, Atlantic menhaden, red drum, spiny lobster, 8 HMS sharks</td>
+<td>32: reef fish (incl.&nbsp;black sea bass, snowy grouper, blueline and golden tilefish, red porgy, wreckfish), mutton and yellowtail snapper, black and goliath grouper, coastal pelagics, Atlantic menhaden, red drum, spiny lobster, 8 HMS sharks</td>
 </tr>
 <tr class="odd">
 <td><code>Caribbean</code></td>
@@ -414,6 +414,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tbody>
 </table>
 <p>The Caribbean domain extends well beyond the US EEZ, from Hispaniola and the Mona Passage to the Lesser Antilles. This lets larvae from upstream sources reach Puerto Rico and the USVI. US fisheries are restricted to the US EEZ by a <code>fishery_closures</code> rule (<code>*,us_eez,only</code>).</p>
+<p><strong>Stocks shared by the Gulf and South Atlantic councils.</strong> Mutton snapper (SEDAR 79), yellowtail snapper (SEDAR 96), black grouper (SEDAR 19), goliath grouper (SEDAR 47) and spiny lobster are each assessed as one stock for both councils. Each has an example in <code>GulfOfMexico</code> and one in <code>SouthAtlantic</code>. The two use the same life history, and each region’s <code>Biomass</code> is its share of the stock (<code>stock_share</code> in <code>species_table.csv</code>):</p>
+<ul>
+<li>mutton and yellowtail snapper use the jurisdictional ABC apportionment (18 % and 25 % Gulf);</li>
+<li>black grouper, goliath grouper and spiny lobster are split 50/50, because the assessments give no regional split.</li>
+</ul>
+<p>Run both examples to model the whole stock. Hogfish (SEDAR 94) and scamp (SEDAR 68) are assessed in the same SEDAR, but as two stocks, so their regional examples have separate life histories.</p>
 <p><strong>Design.</strong></p>
 <ul>
 <li><strong>One focal species per example.</strong> Each stock is the only agent species. Its prey, competitors and predators are the region’s resource groups, so every example runs quickly and can be calibrated on its own.</li>

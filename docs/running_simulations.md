@@ -6,7 +6,7 @@
 julia run_scenario.jl examples/Mackerel
 julia run_scenario.jl examples/DVM
 julia run_scenario.jl examples/Diver
-julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   # one of 66 SEDAR stock examples
+julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper   # one of 71 SEDAR stock examples
 ```
 
 Large inputs (ocean forcing) are downloaded automatically the first time an example needs them; see [Examples and Example Data](examples.md).

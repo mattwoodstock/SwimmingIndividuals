@@ -5,4 +5,4 @@ natural_mortality,natural_mortality,Lane Snapper,,data/natural_mortality.csv,1,,
 max_age,max_age,Lane Snapper,,data/max_age.csv,0.5,,1
 survey_index,index,Lane Snapper,,data/index.csv,2,metric=abundance,0
 landings,landings,,LS_Commercial;LS_Recreational,data/landings.csv,1,,0
-length_comp,length_comp,Lane Snapper,,data/length_comp.csv,1,sel_l50=162.4;n_eff=100,0
+length_comp,length_comp,Lane Snapper,,data/length_comp.csv,1,sel_l50=146.4;n_eff=100,0
