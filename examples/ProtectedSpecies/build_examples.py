@@ -47,7 +47,7 @@ def traits_row(s):
     row = [s["species"], s["short"], "pelagic_diver", 1, int(s["mr_type"]), s["biomass"], fnum(birth), s["max_size"],
            s["max_age"], s["lwr_a"], s["lwr_b"], s["swim"], s["surface_interval"], s["dive_interval"],
            s["dive_min_day"], s["dive_max_day"], s["dive_min_night"], s["dive_max_night"], s["min_prey"], s["max_prey"],
-           s["energy"], 0.1, 0.1 if s["mr_type"] == "2" else 0.05, 0.75, 0.5, fnum(birth), 1, s["hatch_survival"],
+           s["energy"], 0.1, 0.05 if s["mr_type"] == "2" else 0.03, 1.0, 0.5, fnum(birth), 1, s["hatch_survival"],
            s["school"], s["lmat"], ra, rb, rq, 1.5, s["m"], s["move_km"], "surface", 0, 300, 2, 1, 1, 1,
            s["tmin"], s["tmax"], 0, 1, s["linf"], s["k"], s["t0"]]
     return row + [s.get("fmr_coef") or "", s.get("diet") or ""]

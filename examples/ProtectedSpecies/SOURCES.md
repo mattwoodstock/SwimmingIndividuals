@@ -16,6 +16,7 @@ assessments**. Several inputs are order-of-magnitude placeholders, and those inp
 | Mammal energetics | `MR_type = 2`: field metabolic rate `FMR_coef · kg^0.75` kcal/day | Endotherms: cost does not follow water temperature |
 | Turtle energetics | `MR_type = 6`: reptile resting metabolism, `Resp_b` 0.83 | Ectotherms with a lower mass exponent than fish |
 | Offspring | `Repro_Mode = birth`, `Larval_Size` = size at birth or hatching, `Larval_Duration` = 1 day | One calf, or a clutch of large-yolked hatchlings, costs its full energy |
+| Stomach | `Max_Stomach_a` 0.05 (mammals) / 0.03 (turtles), `Max_Stomach_b` 1 | Capacity in proportion to body mass. The fish default (0.1·W^0.75) caps a 180 kg dolphin at about 3.5 kg of fish a day, well below its roughly 9 kg requirement |
 | Diet | `Diet` trait (new) | e.g. leatherbacks eat only gelatinous zooplankton; sperm whales eat cephalopods |
 | Grazing | `Graze_*` traits (new) | Green turtles, hawksbills (sponges, as reef grazing) and manatees feed on bottom habitat |
 | Human-caused mortality | Fleets with no retention (`SlotMin` above any size), `DiscardMort_a` = post-release mortality | Bycatch and vessel strikes. Daily encounter probability = annual rate / (365 · release mortality) |
