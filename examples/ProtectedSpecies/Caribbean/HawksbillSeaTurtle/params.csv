@@ -1,0 +1,26 @@
+Name,Value,Description
+numspec,1,Number of modeled (agent) species
+numresource,10,Number of resource groups
+nts,16068,Number of time steps (1-year spin-up + 2014-2023 at 6 h)
+spinup,525600,Minutes of spin-up before outputs are saved (1 year)
+model_dt,360,Minutes per time step
+n_iter,1,Number of replicate runs
+output_size_bins,10,Size bins for population outputs
+output_dt,43200,Minutes between outputs (30 days)
+num_foraging_attempts,20,Foraging attempts per step
+plt_diags,0,1 = write diagnostic maps
+start_year,2014,Calendar year the simulation begins
+start_month,1,Start month
+start_day,1,Start day
+seed,2014,RNG seed
+merge_every,4,Merge similar agents every N steps
+advection,0,Air breathers swim against currents (no passive drift)
+migration_perception,1,Perception during DVM/dives per species traits
+ocean_time_interp,linear,Blend monthly forcing records linearly
+init_population,equilibrium,"Start from the stable age/size structure (Linf, K, t0, M)"
+starvation,graded,"Exhausted reserves kill part of a school, not all of it"
+natural_mortality,residual,Apply only the part of M not simulated as predation/starvation
+spinup_biomass,nudge,Hold biomass at the trait Biomass during the spin-up
+spinup_nudge_days,30,Days between spin-up rescalings
+diet_output,none,Spatial diet matrix (22 GB on the Gulf grid at 10 bins); 'spatial' to record
+mortality_budget,30,Write MortalityBudget.csv (deaths by cause) every N days; 0 = off

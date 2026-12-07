@@ -161,6 +161,7 @@ function TimeStep!(sim::MarineSimulation)
             behavior(model, spec, modeled_indices, outputs)
             tracking_on() && for k in 1:species; budget_record!(model, k, snaps[k], :pred_agents); end
 
+            graze!(model, spec)   # herbivores: intake from seagrass / algae habitat
             ind_temp = individual_temp!(model, spec)
             print("energy | ")
             snap = tracking_on() ? budget_snapshot(model, spec) : nothing

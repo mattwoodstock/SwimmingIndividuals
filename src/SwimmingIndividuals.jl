@@ -72,6 +72,7 @@ include("mortality.jl")   # Survival and dead agent management
 include("fishery_zones.jl") # Zone masks and time-varying spatial closures
 include("fisheries.jl")   # Fleet dynamics and harvest logic
 include("energy.jl")      # Metabolic costs and growth partitioning
+include("grazing.jl")     # Grazing on benthic primary producers (seagrass, algae)
 include("spinup.jl")        # Spin-up biomass rescaling / nudging
 include("diagnostics.jl")    # Optional mortality budget by cause
 include("timestep.jl")    # Timestep orchestration

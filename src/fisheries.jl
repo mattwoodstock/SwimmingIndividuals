@@ -248,7 +248,7 @@ end
                     # --- Encountered outside the retained size slot: released ---
                     # Depth-dependent release (barotrauma) mortality on the school.
                     pdead = clamp(fishery_params.discard_a + fishery_params.discard_b * z[i], 0.0f0, 1.0f0)
-                    dead = floor(pdead * Float32(abundance[i]))
+                    dead = floor(pdead * Float32(abundance[i]) + rand(Float32))   # stochastic rounding: small schools (whales) can die too
                     if dead >= 1.0f0
                         biomass_dead = min(dead * biomass_ind[i], biomass_school[i])
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]

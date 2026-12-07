@@ -186,6 +186,44 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices)
     return nothing
 end
 
+### Taxon-specific bioenergetics
+
+The `MR_type` trait selects a set of bioenergetic defaults (`taxon_energetics` in `energy.jl`). Each value can be overridden by an optional trait of the same name.
+
+| MR_type | Taxon | Respiration | SDA | Egestion | Excretion | Other defaults |
+|---|---|---|---|---|---|---|
+| 1 | fish (default) | `Resp_a · W^Resp_b · exp(Resp_q · T)` mg O₂ h⁻¹ | 0.15 | 0.20 | 0.08 | |
+| 2 | marine mammal | field metabolic rate `FMR_coef · kg^0.75` kcal day⁻¹ (×1.2 when active), independent of water temperature | 0.12 | 0.10 | 0.05 | `FMR_coef` 350; `Repro_Mode` birth |
+| 3 | deep-sea | depth- and temperature-dependent (Drazen) | 0.15 | 0.20 | 0.08 | |
+| 4 | crustacean (decapod) | allometric, as fish | 0.12 | 0.15 | 0.07 | `Molt_Increment` 0.08, `Molt_Cost` 0.10 |
+| 5 | mollusc (gastropod) | allometric, as fish | 0.10 | 0.35 | 0.08 | `Determinate_Growth` 1 |
+| 6 | reptile (sea turtle) | allometric, as fish | 0.10 | 0.25 | 0.05 | `Repro_Mode` birth |
+
+**Molting (crustaceans).** Energy still accrues to body mass every step, but length only changes at a molt: when the length that the agent's mass supports reaches `(1 + Molt_Increment)` times its current length, length jumps by that increment and the agent pays `Molt_Cost` of its body energy (the exuvia and the post-molt soft-shell period). With `Molt_Increment = 0` growth is continuous.
+
+**Determinate growth (molluscs).** Queen conch and other gastropods stop growing in length when mature (the conch lip). With `Determinate_Growth = 1`, mature agents put all surplus energy into reproduction.
+
+**Offspring cost.** With `Repro_Mode = broadcast` the energy of one offspring is that of a pelagic egg. With `birth` it is at least the energy of an animal of `Larval_Size` (`LWR_a · (Larval_Size/10)^LWR_b · Energy_density`), so a dolphin calf or a turtle clutch costs what it should, and fecundity follows from the energy a mother has stored.
+
+**Parameter sources** (as used in the examples):
+
+- Spiny lobster (`MR_type` 4): `Resp_a` 0.202, `Resp_b` 0.814, `Resp_q` 0.117, from Crear & Forteath (2000), *Panulirus cygnus*: log₁₀ MO₂ = 0.814 log₁₀ W + 0.051 T − 2.075. This agrees with 22–29 mg O₂ kg⁻¹ h⁻¹ measured for *P. interruptus* (Díaz-Iglesias et al. 2004).
+- Queen conch (`MR_type` 5): `Resp_a` 0.223, `Resp_b` 0.75, `Resp_q` 0.0693. These are generic gastropod values; we found no adult measurement.
+- Sea turtles (`MR_type` 6): `Resp_a` 0.394, `Resp_b` 0.83, `Resp_q` 0.0916. That is a resting rate of 0.3 ml O₂ kg⁻¹ min⁻¹ for a 50 kg turtle at 25 °C, with a mass exponent of 0.83 (green turtle) and a Q₁₀ of 2.5.
+  - Leatherbacks keep warm bodies (gigantothermy). They use twice the rate with a weak temperature response (`Resp_q` 0.04).
+- Marine mammals (`MR_type` 2): `FMR_coef` is about 3× Kleiber (200) for bottlenose dolphins and 2× (140) for large whales.
+  - Manatees have a low metabolic rate, about 25–35 % of Kleiber (`FMR_coef` 60).
+
+### Grazing
+
+Herbivores feed on bottom habitat rather than on resource groups (`grazing.jl`). Examples are green turtles, manatees, queen conch and parrotfish.
+
+A species grazes when its `Graze_Habitat` trait names benthic habitat types. Each step, an agent within `Graze_Band_m` of the sea floor adds the following to its ration:
+
+`Graze_Ration · C / (C + Graze_Half) · W · N · dt/1 day`
+
+Here `C` is the summed cover of those habitat types in its cell. The intake carries `Graze_ED` J g⁻¹. It is assimilated with the species' `Egestion`, `SDA` and `Excretion`, so low-digestibility forage (seagrass, about 50 % egested) is set through `Egestion`. Forage is not depleted.
+
 ### Updates
 
 * All agent fields are copied generically between device and host, so fields added to agents flow through energetics and reproduction unchanged.

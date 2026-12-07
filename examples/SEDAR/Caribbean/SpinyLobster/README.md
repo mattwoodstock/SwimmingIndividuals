@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 91 (2025; PR/STT/STX)** (CFMC). Group: invertebrate.
 | Habitat (adult) | coral_reef:30|hard_bottom:20 |
 | Fisheries | commercial + recreational, harvest rate F = 0.30 yr⁻¹, minimum size 89 mm |
 
-**Sources.** SEDAR 57/91: growth (carapace length), M, max age, L50; LW SeaLifeBase (Cuba). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 91 (2025; PR/STT/STX) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 57/91: growth (carapace length), M, max age, L50; LW SeaLifeBase (Cuba); respiration: decapod mass-temperature model of Crear & Forteath (2000, Panulirus cygnus): log10 MO2 = 0.814 log10 W + 0.051 T - 2.075 (mg O2/h); molting growth with ~7% carapace increment per molt. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 91 (2025; PR/STT/STX) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every Caribbean stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

@@ -108,7 +108,7 @@ One row per species. Columns are matched **by name**, so their order does not ma
 |---|---|
 | `SpeciesLong`, `SpeciesShort` | Names; `SpeciesLong` links all other files |
 | `Type` | Behavior: `non_mig`, `dvm_strong`, `dvm_weak`, `pelagic_diver` |
-| `Taxa`, `MR_type` | Respiration model selectors (`MR_type` 1 = standard fish, 2 = cetacean, 3 = deep-sea; `Taxa` selects the deep-sea coefficient set) |
+| `Taxa`, `MR_type` | Metabolic type: 1 = fish (default), 2 = marine mammal, 3 = deep-sea, 4 = crustacean, 5 = mollusc, 6 = reptile (sea turtle). Sets the respiration model and the default assimilation, molting and offspring-cost settings (see [Energy](components/energy.md#taxon-specific-bioenergetics)); `Taxa` selects the deep-sea coefficient set |
 | `Biomass` | Initial biomass density (g m⁻²) over the domain |
 | `Min_Size`, `Max_Size` | Initial length range (mm) and maximum length |
 | `LWR_a`, `LWR_b` | Weight (g) = a · L(cm)^b |
@@ -142,6 +142,14 @@ One row per species. Columns are matched **by name**, so their order does not ma
 | `Linf`, `K`, `t0` | from `Max_Size`, `Max_Age` | von Bertalanffy growth (mm, yr⁻¹, yr) used by `init_population = equilibrium` |
 | `Length_CV` | 0.1 | Spread of length at age in the equilibrium start |
 | `Init_GSI` | 0.05 | Equilibrium start: gonad energy of mature fish as a fraction of body energy |
+| `Diet` | all prey | Prey the species may eat, as resource-group or species names separated by `;`. The size window (`Min_Prey`–`Max_Prey`) still applies |
+| `FMR_coef` | 350 | `MR_type` 2: field metabolic rate, kcal kg^-0.75 day^-1 (Kleiber's basal rate is 70) |
+| `SDA`, `Egestion`, `Excretion` | by `MR_type` | Fractions of consumption lost to specific dynamic action, faeces and excretion |
+| `Molt_Increment`, `Molt_Cost` | 0.08, 0.10 for `MR_type` 4 | Crustaceans: length grows in steps of this fraction (0 = continuous growth); each molt costs this fraction of body energy |
+| `Determinate_Growth` | 1 for `MR_type` 5, else 0 | Stop length growth at maturity and put all surplus energy into reproduction |
+| `Repro_Mode` | `birth` for `MR_type` 2 and 6, else `broadcast` | `birth`: each offspring costs the energy of an animal of `Larval_Size` (live-bearers, turtles); `broadcast`: offspring are costed as pelagic eggs |
+| `Graze_Habitat` | off | Habitat types grazed (`;`-separated names from the benthic raster, e.g. `seagrass;coral_reef`) |
+| `Graze_Ration`, `Graze_ED`, `Graze_Half`, `Graze_Band_m` | 0.02, 2500, 0.2, 5 | Grazing: maximum daily intake (g g⁻¹ day⁻¹), forage energy density (J g⁻¹), habitat cover giving half the maximum, and the height above the sea floor within which an agent can graze |
 
 ## Resource Traits (`resource_trait.csv`)
 

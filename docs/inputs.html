@@ -671,10 +671,6 @@ ul.task-list li input[type="checkbox"] {
 <p>One row per species. Columns are matched <strong>by name</strong>, so their order does not matter and optional columns may be added or omitted. Names are matched case-insensitively, so <code>Max_age</code> is accepted for <code>Max_Age</code>.</p>
 <p><strong>Core columns</strong></p>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Column</th>
@@ -692,7 +688,7 @@ ul.task-list li input[type="checkbox"] {
 </tr>
 <tr class="odd">
 <td><code>Taxa</code>, <code>MR_type</code></td>
-<td>Respiration model selectors (<code>MR_type</code> 1 = standard fish, 2 = cetacean, 3 = deep-sea; <code>Taxa</code> selects the deep-sea coefficient set)</td>
+<td>Metabolic type: 1 = fish (default), 2 = marine mammal, 3 = deep-sea, 4 = crustacean, 5 = mollusc, 6 = reptile (sea turtle). Sets the respiration model and the default assimilation, molting and offspring-cost settings (see <a href="./components/energy.html#taxon-specific-bioenergetics">Energy</a>); <code>Taxa</code> selects the deep-sea coefficient set</td>
 </tr>
 <tr class="even">
 <td><code>Biomass</code></td>
@@ -835,6 +831,46 @@ ul.task-list li input[type="checkbox"] {
 <td><code>Init_GSI</code></td>
 <td>0.05</td>
 <td>Equilibrium start: gonad energy of mature fish as a fraction of body energy</td>
+</tr>
+<tr class="even">
+<td><code>Diet</code></td>
+<td>all prey</td>
+<td>Prey the species may eat, as resource-group or species names separated by <code>;</code>. The size window (<code>Min_Prey</code>–<code>Max_Prey</code>) still applies</td>
+</tr>
+<tr class="odd">
+<td><code>FMR_coef</code></td>
+<td>350</td>
+<td><code>MR_type</code> 2: field metabolic rate, kcal kg^-0.75 day^-1 (Kleiber’s basal rate is 70)</td>
+</tr>
+<tr class="even">
+<td><code>SDA</code>, <code>Egestion</code>, <code>Excretion</code></td>
+<td>by <code>MR_type</code></td>
+<td>Fractions of consumption lost to specific dynamic action, faeces and excretion</td>
+</tr>
+<tr class="odd">
+<td><code>Molt_Increment</code>, <code>Molt_Cost</code></td>
+<td>0.08, 0.10 for <code>MR_type</code> 4</td>
+<td>Crustaceans: length grows in steps of this fraction (0 = continuous growth); each molt costs this fraction of body energy</td>
+</tr>
+<tr class="even">
+<td><code>Determinate_Growth</code></td>
+<td>1 for <code>MR_type</code> 5, else 0</td>
+<td>Stop length growth at maturity and put all surplus energy into reproduction</td>
+</tr>
+<tr class="odd">
+<td><code>Repro_Mode</code></td>
+<td><code>birth</code> for <code>MR_type</code> 2 and 6, else <code>broadcast</code></td>
+<td><code>birth</code>: each offspring costs the energy of an animal of <code>Larval_Size</code> (live-bearers, turtles); <code>broadcast</code>: offspring are costed as pelagic eggs</td>
+</tr>
+<tr class="even">
+<td><code>Graze_Habitat</code></td>
+<td>off</td>
+<td>Habitat types grazed (<code>;</code>-separated names from the benthic raster, e.g.&nbsp;<code>seagrass;coral_reef</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>Graze_Ration</code>, <code>Graze_ED</code>, <code>Graze_Half</code>, <code>Graze_Band_m</code></td>
+<td>0.02, 2500, 0.2, 5</td>
+<td>Grazing: maximum daily intake (g g⁻¹ day⁻¹), forage energy density (J g⁻¹), habitat cover giving half the maximum, and the height above the sea floor within which an agent can graze</td>
 </tr>
 </tbody>
 </table>

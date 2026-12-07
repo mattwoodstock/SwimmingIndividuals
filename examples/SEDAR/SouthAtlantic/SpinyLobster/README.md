@@ -18,7 +18,7 @@ Stock assessment: **FWC SEDAR 8 update (2010)** (GMFMC and SAFMC). Group: invert
 | Habitat (adult) | coral_reef:30|hard_bottom:20|artificial_reef:10 |
 | Fisheries | commercial + recreational, harvest rate F = 0.30 yr⁻¹, minimum size 76 mm |
 
-**Sources.** Growth, M, max age from SEDAR 57/91 (carapace length); L50 FishBase (Dry Tortugas); LW SeaLifeBase (Cuba); one stock for both councils (Gulf and South Atlantic spiny lobster FMP); regional split not given, 50/50 assumed. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against FWC SEDAR 8 update (2010) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** Growth, M, max age from SEDAR 57/91 (carapace length); L50 FishBase (Dry Tortugas); LW SeaLifeBase (Cuba); one stock for both councils (Gulf and South Atlantic spiny lobster FMP); regional split not given, 50/50 assumed; respiration: decapod mass-temperature model of Crear & Forteath (2000, Panulirus cygnus): log10 MO2 = 0.814 log10 W + 0.051 T - 2.075 (mg O2/h); molting growth with ~7% carapace increment per molt. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against FWC SEDAR 8 update (2010) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

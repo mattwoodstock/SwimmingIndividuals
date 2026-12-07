@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 14 (2007)** (CFMC). Group: invertebrate.
 | Habitat (adult) | seagrass:10|sand:10|gravel:5 |
 | Fisheries | commercial + recreational, harvest rate F = 0.20 yr⁻¹, minimum size 229 mm |
 
-**Sources.** SEDAR 14: M; growth FishBase/SeaLifeBase (St. Croix, St. John; shell length). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 14 (2007) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 14: M; growth FishBase/SeaLifeBase (St. Croix, St. John; shell length); respiration: generic gastropod scaling (W^0.75, Q10 = 2; ~0.01 mg O2/g/h at 26 C, assumed); shell growth stops at maturity (flared lip); grazes algae and detritus on seagrass and sand. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 14 (2007) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every Caribbean stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 

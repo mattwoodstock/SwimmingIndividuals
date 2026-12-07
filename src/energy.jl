@@ -111,6 +111,9 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
         end
     end
     
+    # Taxon-specific bioenergetics (see taxon_energetics in this file).
+    tx = taxon_energetics(p_cpu, sp)
+
     for ind in 1:length(data_cpu.x)
         if (data_cpu.alive[ind] == 1.0) && (data_cpu.age[ind] > p_cpu.Larval_Duration.second[sp])
 
@@ -139,8 +142,10 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             if my_weight_ind > 0 && my_abundance > 0
                 if energy_type_code == 2 # "cetacean"
                     joules_per_kcal = 4184.0
-                    min_fmr_kcal_day = 350.0 * (my_weight_ind / 1000.0)^0.75
-                    max_fmr_kcal_day = 420.0 * (my_weight_ind / 1000.0)^0.75
+                    # Field metabolic rate = FMR_coef * kg^0.75 kcal/day (default 350, an
+                    # active small odontocete; ~2-6x Kleiber's 70 kcal/kg^0.75 basal rate).
+                    min_fmr_kcal_day = tx.fmr_coef * (my_weight_ind / 1000.0)^0.75
+                    max_fmr_kcal_day = 1.2 * tx.fmr_coef * (my_weight_ind / 1000.0)^0.75
                     min_fmr_J_ts = min_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
                     max_fmr_J_ts = max_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
                     rmr = min_fmr_J_ts + (max_fmr_J_ts - min_fmr_J_ts) * my_active_time
@@ -197,7 +202,7 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             end
 
             # --- Net Energy and Gut Evacuation ---
-            sda_coeff, egestion_coeff, excretion_coeff = 0.15, 0.2, 0.08
+            sda_coeff, egestion_coeff, excretion_coeff = tx.sda, tx.egestion, tx.excretion
             total_waste_and_cost = R + (my_consumed * (sda_coeff + egestion_coeff + excretion_coeff))
             if ismissing(total_waste_and_cost)
                 continue
@@ -254,7 +259,11 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             if surplus_energy > 0.0
                 L50 = p_cpu.L_mat.second[sp]
 
-                if my_mature == 0.0
+                if my_mature != 0.0 && tx.determinate
+                    # Determinate growth (e.g. queen conch: the shell lip flares at
+                    # maturity and shell length stops): all surplus goes to reproduction.
+                    repro_energy_gain = surplus_energy
+                elseif my_mature == 0.0
                     # --- IMMATURE: All surplus energy goes to somatic growth ---
                     if my_length < max_size
                         growth_energy = surplus_energy
@@ -295,6 +304,21 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
                     growth_biomass_ind = (efficient_growth_energy / my_abundance) / energy_ed
                     new_biomass_ind = my_weight_ind + growth_biomass_ind
                     new_length = 10.0 * (new_biomass_ind / lwr_a)^(1.0 / lwr_b)
+                    if tx.molt_increment > 0.0
+                        # Molting growth (crustaceans): tissue mass accumulates inside the
+                        # old exoskeleton while length stays fixed; when the mass supports a
+                        # length Molt_Increment larger, the animal molts, length jumps, and
+                        # the shed exoskeleton (Molt_Cost of body energy) is lost from the
+                        # reserve. Intermolt periods therefore lengthen as the animal grows.
+                        molt_length = my_length * (1.0 + tx.molt_increment)
+                        if new_length >= molt_length
+                            new_length = molt_length
+                            my_energy -= tx.molt_cost * new_biomass_ind * my_abundance * energy_ed
+                            data_cpu.energy[ind] = my_energy
+                        else
+                            new_length = my_length
+                        end
+                    end
                     
                     # Update agent state
                     data_cpu.biomass_ind[ind] = new_biomass_ind
@@ -477,4 +501,43 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
     copyto!(model.individuals.animals[sp].data, data_cpu)
 
     return nothing
+end
+
+"""
+    taxon_energetics(p, sp) -> NamedTuple
+
+Bioenergetic settings by metabolic type (`MR_type` trait), each overridable by an
+optional trait of the same name:
+
+| MR_type | Taxon | Respiration | Defaults |
+|---|---|---|---|
+| 1 | fish (default) | allometric SMR `Resp_a·W^Resp_b·exp(Resp_q·T)` (mg O2) | SDA 0.15, egestion 0.20, excretion 0.08 |
+| 2 | marine mammal (endotherm) | field metabolic rate `FMR_coef·kg^0.75` kcal/day, temperature independent | FMR_coef 350, SDA 0.12, egestion 0.10, excretion 0.05, offspring costed at birth size |
+| 3 | deep-sea fish/invertebrate | Drazen-type depth- and temperature-dependent rate | as fish |
+| 4 | crustacean (decapod) | allometric, as fish (decapod `Resp_*` values) | SDA 0.12, egestion 0.15, excretion 0.07, Molt_Increment 0.08, Molt_Cost 0.10 |
+| 5 | mollusc (gastropod) | allometric, as fish | SDA 0.10, egestion 0.35, excretion 0.08; `Determinate_Growth` 1 stops length growth at maturity |
+| 6 | reptile (sea turtle) | allometric, as fish (reptile `Resp_*` values) | SDA 0.10, egestion 0.25, excretion 0.05, offspring costed at hatchling size |
+
+Optional traits: `FMR_coef`, `SDA`, `Egestion`, `Excretion`, `Molt_Increment`
+(fractional length increase per molt; 0 = continuous growth), `Molt_Cost` (fraction of
+body energy lost with the exuvia), `Determinate_Growth` (0/1) and `Repro_Mode`
+(`broadcast`: offspring costed as pelagic eggs; `birth`: costed at their size at birth
+or hatching, for live-bearers such as sharks and mammals, and for large-egged turtles).
+"""
+function taxon_energetics(p, sp::Integer)
+    mr = Int(round(Float64(trait_value(p, :MR_type, sp, 1.0))))
+    d = mr == 2 ? (sda=0.12, eg=0.10, ex=0.05, mi=0.0, mc=0.0, det=0.0, repro="birth") :
+        mr == 4 ? (sda=0.12, eg=0.15, ex=0.07, mi=0.08, mc=0.10, det=0.0, repro="broadcast") :
+        mr == 5 ? (sda=0.10, eg=0.35, ex=0.08, mi=0.0, mc=0.0, det=0.0, repro="broadcast") :
+        mr == 6 ? (sda=0.10, eg=0.25, ex=0.05, mi=0.0, mc=0.0, det=0.0, repro="birth") :
+                  (sda=0.15, eg=0.20, ex=0.08, mi=0.0, mc=0.0, det=0.0, repro="broadcast")
+    return (mr_type = mr,
+            fmr_coef = Float64(trait_value(p, :FMR_coef, sp, 350.0)),
+            sda = Float64(trait_value(p, :SDA, sp, d.sda)),
+            egestion = Float64(trait_value(p, :Egestion, sp, d.eg)),
+            excretion = Float64(trait_value(p, :Excretion, sp, d.ex)),
+            molt_increment = Float64(trait_value(p, :Molt_Increment, sp, d.mi)),
+            molt_cost = Float64(trait_value(p, :Molt_Cost, sp, d.mc)),
+            determinate = Float64(trait_value(p, :Determinate_Growth, sp, d.det)) >= 0.5,
+            repro_mode = lowercase(string(trait_value(p, :Repro_Mode, sp, d.repro))))
 end

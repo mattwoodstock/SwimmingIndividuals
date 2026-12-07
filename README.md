@@ -177,6 +177,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
     | Example | Focus |
     |---|---|
     | `SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock: 31 Gulf, 32 South Atlantic and 8 Caribbean (eastern Caribbean domain) examples, incl. HMS sharks, menhaden, red drum, spiny lobster and queen conch. Stocks assessed for both the Gulf and South Atlantic councils have an example in each region; see `examples/SEDAR/STOCKS.md` |
+    | `ProtectedSpecies/<Region>/<Species>` | Marine mammals and sea turtles (17 examples: dolphins, sperm and Rice's whales, manatees, five turtle species) showing taxon energetics, diet restriction, grazing and bycatch; see `examples/ProtectedSpecies/STOCKS.md` |
     | `Mackerel`, `DVM`, `Diver` | King mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data shared in `GulfOfMexicoData`) |
 3.  **Or run from the Julia REPL:**
     ```julia
@@ -198,7 +199,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
 | Path | Contents |
 |---|---|
 | `src/` | Model source (`calibration/` submodule, `data_manager.jl` for on-demand example data) |
-| `examples/` | Example scenarios (`SEDAR/` stock examples; shared regional data in `*/data/`) |
+| `examples/` | Example scenarios (`SEDAR/` stock examples, `ProtectedSpecies/` mammals and turtles; shared regional data in `*/data/`) |
 | `docs/` | Quarto user guide |
 | `tools/data_prep/` | Python builders for forcing, habitat and data bundles (`requirements.txt`) |
 | `tools/analysis/`, `tools/hpc/` | R post-processing scripts; example SLURM scripts |

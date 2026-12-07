@@ -326,6 +326,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#example-scenarios" id="toc-example-scenarios" class="nav-link active" data-scroll-target="#example-scenarios">Example scenarios</a></li>
   <li><a href="#sedar-stock-examples" id="toc-sedar-stock-examples" class="nav-link" data-scroll-target="#sedar-stock-examples">SEDAR stock examples</a></li>
+  <li><a href="#protected-species-examples" id="toc-protected-species-examples" class="nav-link" data-scroll-target="#protected-species-examples">Protected species examples</a></li>
   <li><a href="#example-data-on-demand" id="toc-example-data-on-demand" class="nav-link" data-scroll-target="#example-data-on-demand">Example data on demand</a></li>
   </ul>
 </nav>
@@ -371,6 +372,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <td>One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below)</td>
 </tr>
 <tr class="even">
+<td><code>examples/ProtectedSpecies/&lt;Region&gt;/&lt;Species&gt;</code></td>
+<td>Marine mammals and sea turtles on the SEDAR regional grids (below)</td>
+</tr>
+<tr class="odd">
 <td><code>examples/Mackerel</code>, <code>examples/DVM</code>, <code>examples/Diver</code></td>
 <td>Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in <code>examples/GulfOfMexicoData</code>)</td>
 </tr>
@@ -449,6 +454,64 @@ Warning
 </div>
 <p><code>examples/SEDAR/STOCKS.md</code> lists every stock with its folder and assessment.</p>
 </section>
+<section id="protected-species-examples" class="level2">
+<h2 class="anchored" data-anchor-id="protected-species-examples">Protected species examples</h2>
+<p><code>examples/ProtectedSpecies</code> models marine mammals and sea turtles on the SEDAR regional grids, food webs and forcing:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Region</th>
+<th>Species</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GulfOfMexico</code></td>
+<td>bottlenose dolphin, sperm whale, Rice’s whale, Kemp’s ridley, loggerhead and green turtles, Florida manatee</td>
+</tr>
+<tr class="even">
+<td><code>SouthAtlantic</code></td>
+<td>bottlenose dolphin, loggerhead, green, Kemp’s ridley and leatherback turtles, Florida manatee</td>
+</tr>
+<tr class="odd">
+<td><code>Caribbean</code></td>
+<td>hawksbill, green and leatherback turtles, Antillean manatee</td>
+</tr>
+</tbody>
+</table>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">julia</span> run_scenario.jl examples/ProtectedSpecies/GulfOfMexico/KempsRidleySeaTurtle</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>They show the non-fish options:</p>
+<ul>
+<li><strong>Diving air breathers.</strong> <code>Type = pelagic_diver</code>, with no advection and no oxygen limit.</li>
+<li><strong>Taxon energetics.</strong>
+<ul>
+<li>Mammals use a field metabolic rate (<code>MR_type</code> 2, <code>FMR_coef</code>).</li>
+<li>Turtles use reptile respiration (<code>MR_type</code> 6).</li>
+<li>Offspring are costed at birth or hatchling size (<code>Repro_Mode = birth</code>).</li>
+</ul></li>
+<li><strong>Diet restriction (<code>Diet</code>).</strong> Leatherbacks eat gelatinous zooplankton and sperm whales eat cephalopods.</li>
+<li><strong>Grazing on seagrass and reef habitat (<code>Graze_*</code>).</strong> Green turtles, hawksbills and manatees.</li>
+<li><strong>Human-caused mortality.</strong> Bycatch and vessel strikes are modelled as fleets with no retention and a post-release mortality.</li>
+</ul>
+<p>Where the regional food web already contains the species as a resource group (bottlenose dolphin), the example drops that group from its own copy of the resource files.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These are demonstrations, not assessments. Mammal abundances follow NOAA stock assessment reports, but sea-turtle biomass is an order-of-magnitude placeholder. <code>examples/ProtectedSpecies/SOURCES.md</code> lists the sources and assumptions. Right and humpback whales migrate out of the domain and are not included. Regenerate with <code>python3 examples/ProtectedSpecies/build_examples.py</code> after editing <code>species_table.csv</code>.</p>
+</div>
+</div>
+</section>
 <section id="example-data-on-demand" class="level2">
 <h2 class="anchored" data-anchor-id="example-data-on-demand">Example data on demand</h2>
 <p>Ocean forcing is too large for the git repository (several hundred MB across the examples). These files are therefore not committed. A data directory that needs them carries a small <code>data_manifest.csv</code> instead:</p>
@@ -464,8 +527,8 @@ build,python3 tools/data_prep/build_forcing.py examples/SEDAR/GulfOfMexico/data<
 <li><strong>Build.</strong> If the download fails, it runs the <code>build</code> command. This rebuilds the files from the original public source (NOAA CEFI MOM6 on AWS Open Data). It needs Python 3 with <code>tools/data_prep/requirements.txt</code> and network access.</li>
 </ol>
 <p>To fetch everything ahead of time (for example, before moving to a compute node without internet):</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">SwimmingIndividuals</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fetch_example_data</span>(<span class="st">"examples"</span>)              <span class="co"># or a single directory, e.g. "examples/SEDAR/Caribbean"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">using</span> <span class="bu">SwimmingIndividuals</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">fetch_example_data</span>(<span class="st">"examples"</span>)              <span class="co"># or a single directory, e.g. "examples/SEDAR/Caribbean"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">

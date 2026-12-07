@@ -608,6 +608,14 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
     # --- 1. Calculate the potential number of eggs for each parent (as a Float) ---
     egg_volume = 0.15f0 .* parent_data.biomass_ind .^ 0.14f0
     egg_energy = 2.15f0 .* egg_volume .^ 0.77f0
+    # Live-bearers (sharks, mammals) and large-egged species (sea turtles): each offspring
+    # costs the energy of its body at birth / hatching (Larval_Size on the LWR), not
+    # that of a pelagic fish egg (Repro_Mode trait; see taxon_energetics).
+    if taxon_energetics(p_cpu, sp).repro_mode == "birth"
+        birth_energy = Float32(p_cpu.LWR_a.second[sp] * (p_cpu.Larval_Size.second[sp] / 10.0)^p_cpu.LWR_b.second[sp] *
+                               p_cpu.Energy_density.second[sp])
+        egg_energy = max.(egg_energy, birth_energy)
+    end
     spent_energy = repro_energy_list .* spawn_val
     sex_ratio = p_cpu.Sex_Ratio.second[sp]
     hatch_survival = p_cpu.Hatch_Survival.second[sp]

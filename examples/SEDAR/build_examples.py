@@ -69,13 +69,30 @@ TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass
               "Z_Reference", "Advection", "Re50", "Re_slope", "Larval_Depth", "Forage_In_Transit",
               "Env_Limited_Migration", "Temp_Min", "Temp_Max", "O2_Min", "Prey_Tracking", "Linf", "K", "t0"]
 
+def extra_traits(s):
+    """Optional traits from the `extra_traits` column: Key=Value pairs separated by ';'.
+    A value may itself contain ';' (habitat lists), so a token without '=' is appended
+    to the previous value."""
+    out = {}
+    last = None
+    for tok in (s.get("extra_traits") or "").split(";"):
+        tok = tok.strip()
+        if not tok:
+            continue
+        if "=" in tok:
+            k, v = tok.split("=", 1); out[k.strip()] = v.strip(); last = k.strip()
+        elif last:
+            out[last] += ";" + tok
+    return out
+
 def traits_row(s):
     shark = s["group"] == "HMS shark"; benthic = s["mode"] == "benthic"; pelagic = s["mode"] == "pelagic"
     larval = float(s["larval_size"])
-    return [s["stock"], s["short"], "non_mig", 1, 1, s["biomass"], fnum(max(larval, 1.0)), s["max_size"], s["max_age"],
+    ra, rb, rq = (s.get("resp") or "0.6;-0.25;0.069").split(";")
+    return [s["stock"], s["short"], "non_mig", 1, int(s.get("mr_type") or 1), s["biomass"], fnum(max(larval, 1.0)), s["max_size"], s["max_age"],
             s["lwr_a"], s["lwr_b"], s["swim"], 0, 0, 0, 0, 0, 0, s["min_prey"], s["max_prey"], s["energy"],
             0.1, 0.25, 0.67, 0.5, fnum(larval), s["pld"], 0.5 if shark else 0.01, s["school"], s["lmat"],
-            0.6, -0.25, 0.069, 1.2 if benthic else (1.8 if pelagic else 1.5), s["m"], s["move_km"],
+            ra, rb, rq, 1.2 if benthic else (1.8 if pelagic else 1.5), s["m"], s["move_km"],
             "surface" if pelagic else "bottom", 0 if shark else 1, 300, 2, s["larval_depth"], 1, 1,
             s["tmin"], s["tmax"], s["o2min"], 0, s["linf"], s["k"], s["t0"]]
 
@@ -301,7 +318,8 @@ def main():
         for s in [r for r in rows if r["region"] == region]:
             d = os.path.join(HERE, region, folder(s["stock"]))
             os.makedirs(d, exist_ok=True)
-            wcsv(os.path.join(d, "traits.csv"), TRAIT_COLS, [traits_row(s)])
+            ex = extra_traits(s)
+            wcsv(os.path.join(d, "traits.csv"), TRAIT_COLS + list(ex), [traits_row(s) + list(ex.values())])
             zh = ["SpeciesLong", "SpeciesShort", "Type", "mu1", "mu2", "mu3", "sigma1", "sigma2", "sigma3", "lambda1", "lambda2", "lambda3"]
             wcsv(os.path.join(d, "z_distributions_day.csv"), zh, [zdist_row(s)])
             wcsv(os.path.join(d, "z_distributions_night.csv"), zh, [zdist_row(s)])

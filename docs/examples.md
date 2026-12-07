@@ -7,6 +7,7 @@ title: "Examples and Example Data"
 | Example | Focus |
 |---|---|
 | `examples/SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below) |
+| `examples/ProtectedSpecies/<Region>/<Species>` | Marine mammals and sea turtles on the SEDAR regional grids (below) |
 | `examples/Mackerel`, `examples/DVM`, `examples/Diver` | Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in `examples/GulfOfMexicoData`) |
 
 Run any of them from the repository root:
@@ -51,6 +52,37 @@ Growth, length–weight, maturity, natural mortality, maximum age and spawning s
 :::
 
 `examples/SEDAR/STOCKS.md` lists every stock with its folder and assessment.
+
+## Protected species examples
+
+`examples/ProtectedSpecies` models marine mammals and sea turtles on the SEDAR regional grids, food webs and forcing:
+
+| Region | Species |
+|---|---|
+| `GulfOfMexico` | bottlenose dolphin, sperm whale, Rice's whale, Kemp's ridley, loggerhead and green turtles, Florida manatee |
+| `SouthAtlantic` | bottlenose dolphin, loggerhead, green, Kemp's ridley and leatherback turtles, Florida manatee |
+| `Caribbean` | hawksbill, green and leatherback turtles, Antillean manatee |
+
+```bash
+julia run_scenario.jl examples/ProtectedSpecies/GulfOfMexico/KempsRidleySeaTurtle
+```
+
+They show the non-fish options:
+
+- **Diving air breathers.** `Type = pelagic_diver`, with no advection and no oxygen limit.
+- **Taxon energetics.**
+  - Mammals use a field metabolic rate (`MR_type` 2, `FMR_coef`).
+  - Turtles use reptile respiration (`MR_type` 6).
+  - Offspring are costed at birth or hatchling size (`Repro_Mode = birth`).
+- **Diet restriction (`Diet`).** Leatherbacks eat gelatinous zooplankton and sperm whales eat cephalopods.
+- **Grazing on seagrass and reef habitat (`Graze_*`).** Green turtles, hawksbills and manatees.
+- **Human-caused mortality.** Bycatch and vessel strikes are modelled as fleets with no retention and a post-release mortality.
+
+Where the regional food web already contains the species as a resource group (bottlenose dolphin), the example drops that group from its own copy of the resource files.
+
+::: {.callout-warning}
+These are demonstrations, not assessments. Mammal abundances follow NOAA stock assessment reports, but sea-turtle biomass is an order-of-magnitude placeholder. `examples/ProtectedSpecies/SOURCES.md` lists the sources and assumptions. Right and humpback whales migrate out of the domain and are not included. Regenerate with `python3 examples/ProtectedSpecies/build_examples.py` after editing `species_table.csv`.
+:::
 
 ## Example data on demand
 

@@ -16,7 +16,7 @@ Stock assessment: **SEDAR 84 (2025; PR/STT/STX)** (CFMC). Group: reef fish.
 | Habitat (adult) | coral_reef:30|hard_bottom:10 |
 | Fisheries | commercial + recreational, harvest rate F = 0.20 yr⁻¹, minimum size 0 mm |
 
-**Sources.** SEDAR 84: growth, max age, largest fish, M = 5.4/tmax (as in SEDAR 84); LW FishBase (St. Croix, n=1693). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 84 (2025; PR/STT/STX) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 84: growth, max age, largest fish, M = 5.4/tmax (as in SEDAR 84); LW FishBase (St. Croix, n=1693); grazes algal turf on reef and hard bottom (Graze_* traits). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 84 (2025; PR/STT/STX) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
 The environment, habitat, fishery zones and food web are shared by every Caribbean stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
