@@ -276,7 +276,7 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
     spec_char_cpu = model.individuals.animals[sp].p
     spec_name = spec_char_cpu.SpeciesLong.second[sp]
 
-    size_bin_thresholds = model.size_bin_thresholds
+    size_bin_thresholds = model.output_bin_thresholds   # Fmort output bins
 
     # Create temporary arrays for summarizing catch
     biomass_caught_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))

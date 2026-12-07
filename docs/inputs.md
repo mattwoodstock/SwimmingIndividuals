@@ -62,7 +62,8 @@ Columns are `Name,Value[,Description]`. All values are read as text and parsed, 
 | `num_foraging_attempts` | yes | Maximum foraging iterations per step |
 | `n_iter` | yes | Number of replicate runs |
 | `plt_diags` | yes | 1 = write diagnostic maps of environment and capacity |
-| `output_size_bins` | optional | Size bins for population outputs (default 10) |
+| `output_size_bins` | optional | Size bins (log-spaced from `Min_Size` to `Max_Size` per species) for every output array: mortality, diet, biomass and abundance (default 10). Outputs only; does not change the dynamics |
+| `size_bins` | optional | Size bins used by the dynamics: the resource size spectrum seen by resource predators and the size groups for agent merging (default 10) |
 | `start_year`, `start_month`, `start_day` | optional | Calendar date at the end of spin-up (default 2026-01-01) |
 | `seed` | optional | RNG seed for reproducible runs |
 | `maxN` | optional | Initial agent storage per species (default 500000; it grows automatically) |

@@ -76,7 +76,7 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
 
     daily_births = model.daily_birth_counters[sp]
     temp_cpu = Array(temp)
-    size_bin_thresholds_cpu = Array(model.size_bin_thresholds)
+    size_bin_thresholds_cpu = Array(model.output_bin_thresholds)   # output (Smort/Omort) bins
     smort_cpu = Array(outputs.Smort)
     omort_cpu = Array(outputs.Omort)   # "other" mortality (senescence etc.)
 

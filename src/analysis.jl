@@ -282,7 +282,7 @@ function populate_population_grids!(model, outputs)
     # Focal agents -> [lon,lat,depth,sp,bin]
     k1 = aggregate_biomass_abundance_kernel!(device(arch), 256, (max_agents,))
     k1(outputs.biomass, outputs.abundance, animals_all,
-       model.size_bin_thresholds, Int32(model.n_species))
+       model.output_bin_thresholds, Int32(model.n_species))
 
     # Resource biomass -> resource species slots [lon,lat,depth, n_species+r, 1]
     if model.n_resource > 0

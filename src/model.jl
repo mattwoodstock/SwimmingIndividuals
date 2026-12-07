@@ -233,8 +233,14 @@ function setup_and_run_model(config_filename="files.csv")
         # n_total_species matrix of log-spaced thresholds covering BOTH the focal
         # species and the resource groups, matching what find_species_size_bin
         # expects. (Replaces the older focal-only (Nsp, n_bins) form.)
-        n_bins = Int32(10)
+        # Two size resolutions: `size_bins` (default 10) discretizes the resource size
+        # spectrum for predation and groups agents for merging; `output_size_bins`
+        # (default 10) bins every output array (mortality, diet, biomass, abundance).
+        n_bins = Int32(parse(Int, string(_opt_param(params, "size_bins", "10"))))
+        n_out_bins = Int32(parse(Int, string(_opt_param(params, "output_size_bins", "10"))))
+        (n_bins >= 1 && n_out_bins >= 1) || error("size_bins and output_size_bins must be >= 1")
         size_bin_thresholds = create_size_bin_matrix(trait, resource_trait, n_bins, arch)
+        output_bin_thresholds = create_size_bin_matrix(trait, resource_trait, n_out_bins, arch)
 
         # Create the high-level model object
         # FIXED: Explicitly cast variables to strict Float32/Int32 to match constructor exactly
@@ -243,7 +249,7 @@ function setup_and_run_model(config_filename="files.csv")
             inds, resources, resource_trait, capacities, 
             maxN, Nsp, Nresource, init_abund, bioms, init_abund, 
             files, output_dt, spinup, foraging_attempts, plt_diags,
-            size_bin_thresholds, daily_birth_counters
+            size_bin_thresholds, daily_birth_counters, output_bin_thresholds
         )
 
         # Resources only in wet layers; reef-associated prey subsidy on resource
@@ -252,7 +258,7 @@ function setup_and_run_model(config_filename="files.csv")
         apply_prey_boost!(model)
 
         # Setup outputs
-        outputs = generate_outputs(model, n_bins)
+        outputs = generate_outputs(model, n_out_bins)
 
         # Initialise biomass-linked quotas for the first year (mode-2 fisheries);
         # thereafter they are recomputed each Jan 1 in TimeStep!.

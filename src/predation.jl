@@ -695,7 +695,7 @@ function apply_consumption!(model::MarineModel, sp::Int, time::AbstractArray, ou
         res_trait_gpu,
         outputs.consumption,
         outputs.Pmort,
-        model.size_bin_thresholds,
+        model.output_bin_thresholds,   # used only to bin the diet / Pmort outputs
         swim_velo, handling_time, time,
         sp, n_species,
         grid_params, max_stomach_a, max_stomach_b, Float32(model.dt)
@@ -800,6 +800,7 @@ end
     all_prey_biomass_ind,
     consumption_array,
     size_bin_thresholds,
+    output_bin_thresholds,
     n_species::Int32,
     n_resources::Int32,
     n_thresholds::Int32,
@@ -1048,8 +1049,8 @@ end
                                                             total_consumed_from_this_prey_r += consumed_biomass
                                                             
                                                             predator_dim_idx = n_species + r
-                                                            pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, size_bin_thresholds)
-                                                            prey_size_bin_for_output = find_species_size_bin(prey_mean_size, prey_dim_idx, size_bin_thresholds)
+                                                            pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, output_bin_thresholds)
+                                                            prey_size_bin_for_output = find_species_size_bin(prey_mean_size, prey_dim_idx, output_bin_thresholds)
                                                             
                                                             # Comprehensive bounds safety checks on write
                                                             if (x > 0 && x <= size(consumption_array, 1) &&
@@ -1093,6 +1094,7 @@ end
     consumption_array,
     Pmort,
     size_bin_thresholds,
+    output_bin_thresholds,
     sp_idx::Int32,
     n_species::Int32
 )
@@ -1157,7 +1159,7 @@ end
 
                         # Strictly guard sp_idx column indexing bounds of the size bin thresholds
                         if sp_idx >= 1 && sp_idx <= size(size_bin_thresholds, 2)
-                            prey_bin_P = find_species_size_bin(length_arr[i], sp_idx, size_bin_thresholds)
+                            prey_bin_P = find_species_size_bin(length_arr[i], sp_idx, output_bin_thresholds)
                             
                             if (x > 0 && x <= size(Pmort, 1) && 
                                 y > 0 && y <= size(Pmort, 2) && 
@@ -1191,9 +1193,9 @@ end
                                         upper_bound = size_bin_thresholds[pred_bin+1, predator_dim_idx]
                                         predator_mean_size = lower_bound + (upper_bound - lower_bound) * 0.5f0
                                         
-                                        pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, size_bin_thresholds)
+                                        pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, output_bin_thresholds)
                                         my_length = length_arr[i]
-                                        prey_size_bin = find_species_size_bin(my_length, sp_idx, size_bin_thresholds)
+                                        prey_size_bin = find_species_size_bin(my_length, sp_idx, output_bin_thresholds)
                                         
                                         # Safety bounds check before final tracking matrix logging
                                         if (x > 0 && x <= size(consumption_array, 1) &&
@@ -1283,6 +1285,7 @@ function resource_predation!(model::MarineModel, output::MarineOutputs)
         all_prey_biomass_ind,
         output.consumption,
         size_bin_thresholds,
+        model.output_bin_thresholds,
         Int32(n_sp),
         Int32(n_res),
         n_thresholds,
@@ -1311,6 +1314,7 @@ function resource_predation!(model::MarineModel, output::MarineOutputs)
                 output.consumption,
                 output.Pmort,
                 size_bin_thresholds,
+                model.output_bin_thresholds,
                 Int32(sp_idx),
                 Int32(n_sp)
             )

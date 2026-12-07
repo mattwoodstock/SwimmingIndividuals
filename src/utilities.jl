@@ -167,8 +167,9 @@ mutable struct MarineModel
     spinup::Int32
     foraging_attempts::Int32
     plt_diags::Int32
-    size_bin_thresholds::AbstractMatrix{Float32}
+    size_bin_thresholds::AbstractMatrix{Float32}   # dynamics: resource size spectrum, agent merging
     daily_birth_counters::Vector{Int}
+    output_bin_thresholds::AbstractMatrix{Float32} # outputs: params.csv output_size_bins
 end
 
 # ===================================================================

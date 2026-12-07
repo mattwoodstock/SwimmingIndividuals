@@ -540,79 +540,84 @@ ul.task-list li input[type="checkbox"] {
 <tr class="even">
 <td><code>output_size_bins</code></td>
 <td>optional</td>
-<td>Size bins for population outputs (default 10)</td>
+<td>Size bins (log-spaced from <code>Min_Size</code> to <code>Max_Size</code> per species) for every output array: mortality, diet, biomass and abundance (default 10). Outputs only; does not change the dynamics</td>
 </tr>
 <tr class="odd">
+<td><code>size_bins</code></td>
+<td>optional</td>
+<td>Size bins used by the dynamics: the resource size spectrum seen by resource predators and the size groups for agent merging (default 10)</td>
+</tr>
+<tr class="even">
 <td><code>start_year</code>, <code>start_month</code>, <code>start_day</code></td>
 <td>optional</td>
 <td>Calendar date at the end of spin-up (default 2026-01-01)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>seed</code></td>
 <td>optional</td>
 <td>RNG seed for reproducible runs</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>maxN</code></td>
 <td>optional</td>
 <td>Initial agent storage per species (default 500000; it grows automatically)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>merge_every</code></td>
 <td>optional</td>
 <td>Merge similar agents every N steps (default 1)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>checkpoint_every</code>, <code>restart</code></td>
 <td>optional</td>
 <td>Write checkpoints every N steps; resume from one</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>init_population</code></td>
 <td>optional</td>
 <td>Starting size/age structure: <code>lognormal</code> (default) or <code>equilibrium</code> (stable age structure under M and von Bertalanffy growth, full reserves, mature fish ready to spawn). See <a href="./components/startup.html">Population Start-up</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>starvation</code></td>
 <td>optional</td>
 <td><code>school</code> (default: the whole school dies when its reserve is exhausted) or <code>graded</code> (only the fraction set by the energy deficit dies)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>natural_mortality</code></td>
 <td>optional</td>
 <td><code>total</code> (default: trait <code>M</code> applied in full) or <code>residual</code> (<code>M</code> minus the predation, starvation and max-age mortality the model simulates)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>residual_m_floor</code>, <code>residual_m_window_days</code></td>
 <td>optional</td>
 <td>Residual mode: minimum applied M as a fraction of <code>M</code> (default 0) and averaging window of the explicit mortality (default 30 days)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>spinup_biomass</code></td>
 <td>optional</td>
 <td><code>none</code> (default), <code>rescale</code> (rescale each species to its <code>Biomass</code> at the end of the spin-up) or <code>nudge</code> (also every <code>spinup_nudge_days</code>, default 30, during the spin-up)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>diet_output</code></td>
 <td>optional</td>
 <td><code>spatial</code> (default: diet matrix by cell, depth, species and size; lon × lat × depth × species² × bins² values) or <code>none</code> (not recorded; saves memory on large grids)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>mortality_budget</code></td>
 <td>optional</td>
 <td>N &gt; 0 = write <code>MortalityBudget.csv</code> (deaths and births by cause) every N days</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>advection</code></td>
 <td>optional</td>
 <td>1 (default) = currents displace agents; 0 = off</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>migration_perception</code></td>
 <td>optional</td>
 <td>1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>ocean_time_interp</code></td>
 <td>optional</td>
 <td><code>nearest</code> (default) or <code>linear</code> blending between forcing records</td>
