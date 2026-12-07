@@ -1,5 +1,0 @@
-address,name,prior,p1,p2,lower,upper,log_scale
-traits:Spiny Lobster:M,M_background,lognormal,-1.079,0.4,0.085,1.36,1
-traits:Spiny Lobster:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
-traits:Spiny Lobster:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
-benthic_pref:species=Spiny Lobster&structure_type=coral_reef&min_length=50:attraction,coral_reef_attraction,loguniform,6,150,,,1
