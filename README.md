@@ -195,7 +195,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
 ## How to Run
 
 1.  **Install Julia** (1.10 or newer).
-2.  **Run an example** from the repository root. The first run updates and installs the package environment automatically:
+2.  **Run an example** from the repository root. Install the dependencies once with `julia setup.jl` (rerun it after updates that change `Project.toml`); if you skip it, the first run does it automatically:
     ```bash
     julia run_scenario.jl examples/Mackerel
     julia run_scenario.jl examples/DVM

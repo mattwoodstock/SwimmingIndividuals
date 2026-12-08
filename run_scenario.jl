@@ -9,23 +9,17 @@
 #   julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper files_no_closures.csv
 # ===================================================================
 
-# 1. Activate the local package environment
+# 1. Activate the local package environment. Dependencies are installed once with
+#    `julia setup.jl`; it runs automatically here only if the package cannot load.
 using Pkg
-Pkg.activate(".")
-# Bring the manifest in line with Project.toml (e.g. after pulling a version that
-# added dependencies) and make sure everything is installed.
+Pkg.activate(@__DIR__)
 try
-    Pkg.resolve()
+    @eval using SwimmingIndividuals
 catch err
-    # Typically a registry has yanked a pinned build; a patch-level update replaces
-    # only such pins and leaves everything else at the tested versions.
-    @info "Pkg.resolve() could not keep every pinned version ($(sprint(showerror, err))); applying a patch-level update."
-    Pkg.update(; level = Pkg.UPLEVEL_PATCH)
+    @info "Setting up the package environment (first run or changed dependencies)..." exception = err
+    include(joinpath(@__DIR__, "setup.jl"))
+    @eval using SwimmingIndividuals
 end
-Pkg.instantiate()
-Pkg.build("CUDA")
-# 2. Load the main package
-using SwimmingIndividuals
 
 """
     run_scenario(target_dir::String)

@@ -11,14 +11,15 @@
 # ===================================================================
 using Pkg
 Pkg.activate(@__DIR__)
+# Dependencies are installed once with `julia setup.jl` (run here automatically only
+# if the package cannot load).
 try
-    Pkg.resolve()
+    @eval using SwimmingIndividuals
 catch err
-    @info "Pkg.resolve() could not keep every pinned version; applying a patch-level update."
-    Pkg.update(; level = Pkg.UPLEVEL_PATCH)
+    @info "Setting up the package environment (first run or changed dependencies)..." exception = err
+    include(joinpath(@__DIR__, "setup.jl"))
+    @eval using SwimmingIndividuals
 end
-Pkg.instantiate()
-using SwimmingIndividuals
 using SwimmingIndividuals.Calibration: load_config
 using Statistics
 

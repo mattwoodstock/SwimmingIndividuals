@@ -10,7 +10,6 @@ module SwimmingIndividuals
 
 # --- 1. EXTERNAL DEPENDENCIES ---
 # All dependencies listed in Project.toml must be loaded here.
-using PlanktonIndividuals
 using Distributions
 using Random
 using CSV
@@ -20,17 +19,11 @@ using Statistics
 using Dates
 using Optim
 using LinearAlgebra
-using Tables
 using CUDA
-using LoopVectorization
 using NCDatasets
-using StaticArrays
-using Interpolations
 using DelimitedFiles
-using StatsBase
 using Plots
 using NearestNeighbors
-using QuadGK
 using Printf
 using HDF5
 using Serialization
@@ -42,8 +35,8 @@ using JSON
 using Base64
 
 # Specific sub-components and hardware abstraction tools
-using PlanktonIndividuals.Grids
-using PlanktonIndividuals.Architectures: device, Architecture, GPU, CPU, rng_type, array_type
+include("architectures.jl")
+using .Architectures: device, Architecture, GPU, CPU, rng_type, array_type
 using KernelAbstractions
 using KernelAbstractions: @kernel, @index
 # Backend-neutral atomics: Atomix.@atomic lowers to native CUDA atomics on the GPU
