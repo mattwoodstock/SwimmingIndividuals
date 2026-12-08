@@ -145,12 +145,12 @@ function timestep_results(sim::MarineSimulation)
     h5_path = joinpath(population_dir, "Population_Results_$(run)_$(ts).h5")
     h5open(h5_path, "w") do file
         write_fishing_rates(file, cpu_F, length(model.fishing), Int(model.n_species))   # fishing [lon,lat,depth,fishery,sp,bin]
-        file["S",         deflate = 4, shuffle = true] = cpu_S   # starvation   [lon,lat,depth,sp,bin]
-        file["P",         deflate = 4, shuffle = true] = cpu_P   # predation    [lon,lat,depth,sp,bin]
-        file["O",         deflate = 4, shuffle = true] = cpu_O   # other/senesc [lon,lat,depth,sp,bin]
-        file["Diet",      deflate = 4, shuffle = true] = cpu_DC
-        file["Biomass",   deflate = 4, shuffle = true] = cpu_biomass
-        file["Abundance", deflate = 4, shuffle = true] = cpu_abund
+        write_grid(file, "S", cpu_S)   # starvation   [lon,lat,depth,sp,bin]
+        write_grid(file, "P", cpu_P)   # predation    [lon,lat,depth,sp,bin]
+        write_grid(file, "O", cpu_O)   # other/senesc [lon,lat,depth,sp,bin]
+        write_grid(file, "Diet", cpu_DC)
+        write_grid(file, "Biomass", cpu_biomass)
+        write_grid(file, "Abundance", cpu_abund)
     end
 
     # --- 3b. Spatially-integrated mortality time series (Annualized) ---
@@ -200,9 +200,29 @@ function write_fishing_rates(file, cpu_F, n_fish::Int, n_sp::Int)
         return
     end
     ds = create_dataset(file, "F", datatype(Float32), dataspace(full);
-                        chunk = (lonres, latres, depthres, 1, 1, 1), deflate = 4, shuffle = true)
-    for (k, (f, sp)) in enumerate(zip(FMORT_PAIR_FISHERY[], FMORT_PAIR_SP[]))
-        ds[:, :, :, f, sp, :] = cpu_F[:, :, :, k, 1, :]
+                        chunk = (lonres, latres, 1, 1, 1, 1), deflate = 4, shuffle = true)
+    for (k, (f, sp)) in enumerate(zip(FMORT_PAIR_FISHERY[], FMORT_PAIR_SP[])), b in 1:n_bins, d in 1:depthres
+        sl = view(cpu_F, :, :, d, k, 1, b)
+        any(!iszero, sl) && (ds[:, :, d, f, sp, b] = Array(sl))
+    end
+    return
+end
+
+# Writes a gridded array [lon, lat, ...] as a compressed HDF5 dataset chunked by
+# horizontal layer, storing only layers that hold a nonzero value: HDF5 returns the
+# fill value 0 for the rest. Same values as a plain write; mostly-empty grids
+# (mortality, abundance by size) write several times faster and smaller.
+function write_grid(file, name::AbstractString, v::AbstractArray{T}) where {T}
+    if ndims(v) < 3 || length(v) == 0
+        file[name] = Array(v)
+        return
+    end
+    ds = create_dataset(file, name, datatype(T), dataspace(size(v));
+                        chunk = (size(v, 1), size(v, 2), ntuple(_ -> 1, ndims(v) - 2)...),
+                        deflate = 4, shuffle = true)
+    for I in CartesianIndices(size(v)[3:end])
+        sl = view(v, :, :, Tuple(I)...)
+        any(!iszero, sl) && (ds[:, :, Tuple(I)...] = Array(sl))
     end
     return
 end
@@ -256,7 +276,7 @@ function resource_results(model::MarineModel, run::Integer, ts::Integer)
     else
         # Dense, compressed grid [lon, lat, depth, resource] (exact values, no threshold)
         h5open(stem * ".h5", "w") do file
-            file["BiomassDensity", deflate = 4, shuffle = true] = Array(cpu_res)
+            write_grid(file, "BiomassDensity", cpu_res)
         end
     end
 end
