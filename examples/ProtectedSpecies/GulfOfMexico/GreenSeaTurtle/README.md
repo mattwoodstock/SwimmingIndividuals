@@ -21,7 +21,24 @@ Stock: **North Atlantic DPS**. Status: ESA threatened. Group: sea turtle.
 
 **Sources.** Order-of-magnitude biomass (flagged); slow growth to maturity ~90 cm SCL at 25-35 y (Goshe et al. 2010); adults graze seagrass and algae (Graze_* traits, digestibility via Egestion 0.5); nesting Jun-Sep. Values marked as order-of-magnitude are placeholders for a stock assessment or survey estimate. See `examples/ProtectedSpecies/SOURCES.md` before research use; edit `examples/ProtectedSpecies/species_table.csv` and re-run `python3 examples/ProtectedSpecies/build_examples.py`.
 
-Grid, habitat, food web and ocean forcing are those of the SEDAR GulfOfMexico examples (`examples/SEDAR/GulfOfMexico/data`); forcing is downloaded on first run.
+## Food web
+
+14 resource groups: the regional web, edited for this species (guild `green_turtle` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Krill & Large Zooplankton, Gelatinous Zooplankton |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Large Sharks, Dolphinfish & Tunas |
+| Predators of early life stages only | Cephalopods, Seabirds |
+| Competitors (groups holding the other stocks of its guild) | shared prey only |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Seabirds (library); added Large Sharks (library); added Dolphinfish & Tunas (library).
+
+**Diet sources.** Green turtles graze seagrass and algae (Graze_Habitat; Bjorndal 1997); pelagic juveniles are omnivores. Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+Grid, habitat, base food web and ocean forcing are those of the SEDAR GulfOfMexico examples (`examples/SEDAR/GulfOfMexico/data`); forcing is downloaded on first run.
 
 ```bash
 julia run_scenario.jl examples/ProtectedSpecies/GulfOfMexico/GreenSeaTurtle

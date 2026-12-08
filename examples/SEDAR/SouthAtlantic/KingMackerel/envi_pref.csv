@@ -26,3 +26,11 @@ Coastal Sharks,temp-surf,18,22,32,35
 Coastal Sharks,bathymetry,0,5,150,300
 Bottlenose Dolphin,temp-surf,14,18,32,35
 Bottlenose Dolphin,bathymetry,0,2,150,300
+Mackerels & Cobia,temp-surf,18,22,30,32
+Mackerels & Cobia,bathymetry,0,2,38,100
+Offshore Small Pelagics,temp-surf,18,22,31,34
+Offshore Small Pelagics,bathymetry,20,50,3000,6000
+Dolphinfish & Tunas,temp-surf,20,24,31,34
+Dolphinfish & Tunas,bathymetry,20,100,3000,6000
+Large Sharks,temp-surf,18,22,32,35
+Large Sharks,bathymetry,0,5,200,1000

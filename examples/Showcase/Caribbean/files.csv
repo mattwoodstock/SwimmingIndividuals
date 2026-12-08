@@ -15,7 +15,7 @@ fishery_closures,fishery_closures.csv
 grid,../../SEDAR/Caribbean/data/grid.csv
 benthic_raster,../../SEDAR/Caribbean/data/benthic_habitat.nc
 fishery_zones,../../SEDAR/Caribbean/data/fishery_zones.nc
-resource_trait,../../SEDAR/Caribbean/data/resource_traits.csv
-resource_z_dist_day,../../SEDAR/Caribbean/data/z_pool_distributions_day.csv
-resource_z_dist_night,../../SEDAR/Caribbean/data/z_pool_distributions_night.csv
-growth_seasonality,../../SEDAR/Caribbean/data/growth_seasonality.csv
+resource_trait,resource_traits.csv
+resource_z_dist_day,z_pool_distributions_day.csv
+resource_z_dist_night,z_pool_distributions_night.csv
+growth_seasonality,growth_seasonality.csv

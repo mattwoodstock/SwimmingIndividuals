@@ -20,7 +20,24 @@ Stock assessment: **SEDAR 47 (2016)** (GMFMC and SAFMC). Group: reef fish.
 
 **Sources.** SEDAR 47: M, max age, female maturity, spawning; growth and LW FishBase (eastern Gulf); one stock for both councils (SEDAR 47, southeastern US); regional split not given, 50/50 assumed. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 47 (2016) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+12 resource groups: the regional web, edited for this species (guild `goliath_grouper` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Benthic Crustaceans, Demersal Forage Fishes, Cephalopods, Snails & Bivalves |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Coastal Sharks, Bottlenose Dolphin |
+| Predators of early life stages only | Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods, Jacks & Amberjack, Groupers |
+| Competitors (groups holding the other stocks of its guild) | Groupers |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: Groupers: biomass 0.1 → 0.09231 t/km² (the modelled goliath grouper taken out); added Snails & Bivalves (library).
+
+**Diet sources.** Goliath grouper: mostly crustaceans (spiny lobster, crabs) and slow fishes (Randall 1967; Koenig & Coleman 2009). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every SouthAtlantic stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/SouthAtlantic/GoliathGrouper

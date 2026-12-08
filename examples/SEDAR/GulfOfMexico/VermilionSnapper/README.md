@@ -18,7 +18,24 @@ Stock assessment: **SEDAR 67 (2020)** (GMFMC). Group: reef fish.
 
 **Sources.** SEDAR 67: growth, LW, M, spawning; L50 14.1 cm FL (SEDAR 67 Table 2); size limit 10 in TL -> FL (SEDAR 67 FL = 0.8876 TL + 1.98). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 67 (2020) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+13 resource groups: the regional web, edited for this species (guild `plankton_snapper` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Krill & Large Zooplankton, Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Reef Snappers & Sea Basses |
+| Predators of early life stages only | Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods, Offshore Small Pelagics |
+| Competitors (groups holding the other stocks of its guild) | Reef Snappers & Sea Basses |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Reef Snappers & Sea Basses: red snapper (0.05), gray snapper (0.05), lane snapper (0.03), mutton snapper (0.00143), yellowtail snapper (0.0108) t/km² (species_table.csv; total 0.1422); added Offshore Small Pelagics (library).
+
+**Diet sources.** Vermilion snapper feed in the water column on zooplankton, small fishes and squid (Grimes 1979; Sedberry & Cuellar 1993). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every GulfOfMexico stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/GulfOfMexico/VermilionSnapper

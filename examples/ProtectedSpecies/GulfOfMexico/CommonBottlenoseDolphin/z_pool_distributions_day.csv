@@ -9,3 +9,4 @@ Cephalopods,ceph,Distribution,40,80,150,15,25,30,.4,.4,.2
 Jacks & Amberjack,jack,Distribution,20,50,100,10,20,30,.4,.4,.2
 Groupers,grp,Distribution,30,60,120,15,25,40,.4,.35,.25
 Coastal Sharks,shk,Distribution,10,30,60,8,15,25,.4,.4,.2
+Large Sharks,ls,Distribution,10,40,100,10,20,40,0.4,0.4,0.2

@@ -2,6 +2,22 @@ species,variable,pref_min,opt_min,opt_max,pref_max
 Red Snapper,temp-bottom,12,16,29,33
 Red Snapper,bathymetry,5,20,120,250
 Red Snapper,o2-bottom,1.125,1.5,100,101
+Black Sea Bass,temp-bottom,7,11,24,30
+Black Sea Bass,bathymetry,2,10,60,120
+Black Sea Bass,o2-bottom,1.5,2.0,100,101
+Gag,temp-bottom,10,15,27,31
+Gag,bathymetry,2,20,80,150
+Gag,o2-bottom,1.5,2.0,100,101
+Spanish Mackerel,temp-surf,18,22,30,32
+Spanish Mackerel,bathymetry,0,2,25,50
+Atlantic Menhaden,temp-surf,6,12,26,32
+Atlantic Menhaden,bathymetry,0,2,30,60
+Common Bottlenose Dolphin,temp-surf,10,18,30,34
+Common Bottlenose Dolphin,bathymetry,0,5,100,1000
+Loggerhead Sea Turtle,temp-surf,10,20,29,33
+Loggerhead Sea Turtle,bathymetry,0,10,100,2000
+West Indian Manatee,temp-surf,18,22,30,34
+West Indian Manatee,bathymetry,0,1,5,20
 Copepods & Small Zoop.,temp-surf,12,18,30,34
 Copepods & Small Zoop.,salt-surf,15,25,37,40
 Krill & Large Zooplankton,temp-surf,10,16,29,33
@@ -25,19 +41,18 @@ Groupers,bathymetry,10,25,150,300
 Groupers,o2-bottom,1.5,3,100,101
 Coastal Sharks,temp-surf,18,22,32,35
 Coastal Sharks,bathymetry,0,5,150,300
-Black Sea Bass,temp-bottom,7,11,24,30
-Black Sea Bass,bathymetry,2,10,60,120
-Black Sea Bass,o2-bottom,1.5,2.0,100,101
-Gag,temp-bottom,10,15,27,31
-Gag,bathymetry,2,20,80,150
-Gag,o2-bottom,1.5,2.0,100,101
-Spanish Mackerel,temp-surf,18,22,30,32
-Spanish Mackerel,bathymetry,0,2,25,50
-Atlantic Menhaden,temp-surf,6,12,26,32
-Atlantic Menhaden,bathymetry,0,2,30,60
-Common Bottlenose Dolphin,temp-surf,10,18,30,34
-Common Bottlenose Dolphin,bathymetry,0,5,100,1000
-Loggerhead Sea Turtle,temp-surf,10,20,29,33
-Loggerhead Sea Turtle,bathymetry,0,10,100,2000
-West Indian Manatee,temp-surf,18,22,30,34
-West Indian Manatee,bathymetry,0,1,5,20
+Reef Snappers & Sea Basses,temp-bottom,14,20,28.7,32
+Reef Snappers & Sea Basses,bathymetry,2,22,67,200
+Snails & Bivalves,bathymetry,0,1,100,250
+Snails & Bivalves,temp-bottom,10,15,31,34
+Mackerels & Cobia,temp-surf,18,22.5,29.5,32
+Mackerels & Cobia,bathymetry,0,4,55,140
+Offshore Small Pelagics,temp-surf,18,22,31,34
+Offshore Small Pelagics,bathymetry,20,50,3000,6000
+Dolphinfish & Tunas,temp-surf,20,24,31,34
+Dolphinfish & Tunas,bathymetry,20,100,3000,6000
+Large Sharks,temp-surf,18,22,32,35
+Large Sharks,bathymetry,0,5,200,1000
+Seabirds,temp-surf,10,18,32,35
+Seabirds,bathymetry,0,0,200,2000
+Sea Urchins & Echinoderms,bathymetry,0,1,80,250

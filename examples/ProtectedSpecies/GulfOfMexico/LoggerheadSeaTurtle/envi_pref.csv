@@ -26,3 +26,12 @@ Coastal Sharks,temp-surf,18,22,32,35
 Coastal Sharks,bathymetry,0,5,150,300
 Bottlenose Dolphin,temp-surf,14,18,32,35
 Bottlenose Dolphin,bathymetry,0,2,150,300
+Snails & Bivalves,bathymetry,0,1,100,250
+Snails & Bivalves,temp-bottom,10,15,31,34
+Sea Urchins & Echinoderms,bathymetry,0,1,80,250
+Seabirds,temp-surf,10,18,32,35
+Seabirds,bathymetry,0,0,200,2000
+Large Sharks,temp-surf,18,22,32,35
+Large Sharks,bathymetry,0,5,200,1000
+Dolphinfish & Tunas,temp-surf,20,24,31,34
+Dolphinfish & Tunas,bathymetry,20,100,3000,6000

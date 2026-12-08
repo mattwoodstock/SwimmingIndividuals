@@ -13,7 +13,7 @@ recruitment_env,recruitment_env.csv
 ocean_forcing,ocean_forcing.csv
 benthic_raster,../../../SEDAR/SouthAtlantic/data/benthic_habitat.nc
 benthic_pref,benthic_pref.csv
-resource_trait,../../../SEDAR/SouthAtlantic/data/resource_traits.csv
-resource_z_dist_day,../../../SEDAR/SouthAtlantic/data/z_pool_distributions_day.csv
-resource_z_dist_night,../../../SEDAR/SouthAtlantic/data/z_pool_distributions_night.csv
-growth_seasonality,../../../SEDAR/SouthAtlantic/data/growth_seasonality.csv
+resource_trait,resource_traits.csv
+resource_z_dist_day,z_pool_distributions_day.csv
+resource_z_dist_night,z_pool_distributions_night.csv
+growth_seasonality,growth_seasonality.csv

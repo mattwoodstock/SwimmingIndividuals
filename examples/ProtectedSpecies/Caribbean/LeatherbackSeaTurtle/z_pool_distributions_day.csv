@@ -9,4 +9,4 @@ Cephalopods,ceph,Distribution,10,40,100,8,20,30,0.4,0.4,0.2
 Jacks & Barracuda,jack,Distribution,5,20,50,5,10,20,0.4,0.4,0.2
 Lionfish (invasive),lion,Distribution,15,40,100,10,20,40,0.4,0.35,0.25
 Reef Sharks,reef,Distribution,5,20,60,5,10,25,0.4,0.4,0.2
-Gelatinous Zooplankton,gel,Distribution,10,30,80,8,15,30,.4,.4,.2
+Gelatinous Zooplankton,gz,Distribution,10,30,80,8,15,30,0.4,0.4,0.2

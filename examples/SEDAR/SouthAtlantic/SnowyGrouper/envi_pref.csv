@@ -27,3 +27,8 @@ Coastal Sharks,temp-surf,18,22,32,35
 Coastal Sharks,bathymetry,0,5,150,300
 Bottlenose Dolphin,temp-surf,14,18,32,35
 Bottlenose Dolphin,bathymetry,0,2,150,300
+Deep-water Groupers & Tilefishes,temp-bottom,5,9.3,15.3,22
+Deep-water Groupers & Tilefishes,bathymetry,50,233,378,600
+Deep Demersal Fishes,bathymetry,100,150,600,1000
+Deep Demersal Fishes,temp-bottom,6,8,18,22
+Deep-water Squids,bathymetry,150,300,3000,6000

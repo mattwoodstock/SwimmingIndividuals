@@ -21,7 +21,24 @@ Stock: **Puerto Rico**. Status: ESA threatened; MMPA strategic. Group: sirenian.
 
 **Sources.** Puerto Rico population ~700 animals (USFWS) at ~400 kg -> ~280 t; FMR_coef 60; grazes seagrass; watercraft and net mortality. Values marked as order-of-magnitude are placeholders for a stock assessment or survey estimate. See `examples/ProtectedSpecies/SOURCES.md` before research use; edit `examples/ProtectedSpecies/species_table.csv` and re-run `python3 examples/ProtectedSpecies/build_examples.py`.
 
-Grid, habitat, food web and ocean forcing are those of the SEDAR Caribbean examples (`examples/SEDAR/Caribbean/data`); forcing is downloaded on first run.
+## Food web
+
+11 resource groups: the regional web, edited for this species (guild `manatee` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | any group in its prey-size window |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Reef Sharks, Large Sharks |
+| Predators of early life stages only | none |
+| Competitors (groups holding the other stocks of its guild) | shared prey only |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Large Sharks (library).
+
+**Diet sources.** Manatees graze seagrass (Graze_Habitat); calves are occasionally taken by large sharks. Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+Grid, habitat, base food web and ocean forcing are those of the SEDAR Caribbean examples (`examples/SEDAR/Caribbean/data`); forcing is downloaded on first run.
 
 ```bash
 julia run_scenario.jl examples/ProtectedSpecies/Caribbean/AntilleanManatee

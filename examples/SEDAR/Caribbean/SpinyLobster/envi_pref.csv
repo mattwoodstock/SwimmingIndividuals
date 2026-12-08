@@ -15,3 +15,8 @@ Lionfish (invasive),temp-bottom,16,20,31,33
 Lionfish (invasive),bathymetry,1,5,150,300
 Reef Sharks,temp-surf,21,24,32,35
 Reef Sharks,bathymetry,0,1,150,400
+Snails & Bivalves,bathymetry,0,1,100,250
+Snails & Bivalves,temp-bottom,10,15,31,34
+Sea Urchins & Echinoderms,bathymetry,0,1,80,250
+Reef Invertivores,temp-bottom,20,24,29,32
+Reef Invertivores,bathymetry,2,5,40,100

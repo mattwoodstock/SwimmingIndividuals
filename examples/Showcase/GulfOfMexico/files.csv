@@ -16,7 +16,7 @@ grid,../../SEDAR/GulfOfMexico/data/grid.csv
 benthic_raster,../../SEDAR/GulfOfMexico/data/benthic_habitat.nc
 fishery_zones,../../SEDAR/GulfOfMexico/data/fishery_zones.nc
 structures,../../SEDAR/GulfOfMexico/data/structures.csv
-resource_trait,../../ProtectedSpecies/GulfOfMexico/CommonBottlenoseDolphin/resource_traits.csv
-resource_z_dist_day,../../ProtectedSpecies/GulfOfMexico/CommonBottlenoseDolphin/z_pool_distributions_day.csv
-resource_z_dist_night,../../ProtectedSpecies/GulfOfMexico/CommonBottlenoseDolphin/z_pool_distributions_night.csv
-growth_seasonality,../../ProtectedSpecies/GulfOfMexico/CommonBottlenoseDolphin/growth_seasonality.csv
+resource_trait,resource_traits.csv
+resource_z_dist_day,z_pool_distributions_day.csv
+resource_z_dist_night,z_pool_distributions_night.csv
+growth_seasonality,growth_seasonality.csv

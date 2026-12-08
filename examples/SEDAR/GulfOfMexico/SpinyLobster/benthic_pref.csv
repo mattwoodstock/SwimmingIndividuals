@@ -20,3 +20,17 @@ Groupers,hard_bottom,8,,,,,,
 Groupers,coral_reef,20,,,,,,
 Groupers,gravel,1,,,,,,
 Groupers,artificial_reef,15,,,,,,
+Snails & Bivalves,sand,3,,,,,,0.5
+Snails & Bivalves,mud,2,,,,,,0.5
+Snails & Bivalves,seagrass,5,,,,,,1.0
+Snails & Bivalves,hard_bottom,1,,,,,,0.5
+Snails & Bivalves,coral_reef,1,,,,,,0.5
+Sea Urchins & Echinoderms,hard_bottom,5,,,,,,0.5
+Sea Urchins & Echinoderms,coral_reef,8,,,,,,1.0
+Sea Urchins & Echinoderms,seagrass,3,,,,,,0.5
+Sea Urchins & Echinoderms,gravel,1,,,,,,
+Reef Invertivores,artificial_reef,30,,,,,,
+Reef Invertivores,coral_reef,10,,,,,,
+Reef Invertivores,hard_bottom,10,,,,,,
+Reef Invertivores,platform,20,,,,,,
+Reef Invertivores,seagrass,2,,,,,,

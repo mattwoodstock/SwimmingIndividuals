@@ -37,8 +37,15 @@ Run both examples to model the whole stock. Hogfish (SEDAR 94) and scamp (SEDAR 
 
 **Design.**
 
-* **One focal species per example.** Each stock is the only agent species. Its prey, competitors and predators are the region's resource groups, so every example runs quickly and can be calibrated on its own.
-* **Shared regional data.** All stocks in a region use the same grid, bathymetry, habitat, fishery zones, food web and ocean forcing, in `examples/SEDAR/<Region>/data/`. Results are therefore comparable across stocks.
+* **One focal species per example.** Each stock is the only agent species. Its prey, competitors and predators are resource groups, so every example runs quickly and can be calibrated on its own.
+* **Species-specific food webs.** Each example edits the regional base web by the rules of its guild (`examples/SEDAR/food_web_guilds.csv`):
+    * its key prey become its `Diet`, adding groups the base web lacks (deep-water squid, slope fishes, molluscs, urchins, sponges) from `food_web_library.csv`;
+    * specific predators are added (seabirds, pelagic fishes and large sharks);
+    * the other assessed stocks it competes with become a competitor group, with their assessment biomass;
+    * base groups that already contain the stock lose its biomass.
+
+    Each README lists the prey, predators and competitors. `examples/SEDAR/FOOD_WEBS.md` describes the rules and sources.
+* **Shared regional data.** All stocks in a region use the same grid, bathymetry, habitat, fishery zones, base food web and ocean forcing, in `examples/SEDAR/<Region>/data/`.
 * **Habitat.**
     * *Gulf:* dbSEABED sediments and rock, UNEP-WCMC coral reefs, the FWC Unified Florida Reef Tract Map, and platforms and artificial reefs.
     * *South Atlantic:* usSEABED sediments and rock, UNEP-WCMC coral reefs, and the FWC map.
@@ -55,7 +62,7 @@ Growth, length–weight, maturity, natural mortality, maximum age and spawning s
 
 ## Protected species examples
 
-`examples/ProtectedSpecies` models marine mammals and sea turtles on the SEDAR regional grids, food webs and forcing:
+`examples/ProtectedSpecies` models marine mammals and sea turtles on the SEDAR regional grids and forcing, with food webs built by the same guild rules:
 
 | Region | Species |
 |---|---|
@@ -74,11 +81,15 @@ They show the non-fish options:
   - Mammals use a field metabolic rate (`MR_type` 2, `FMR_coef`).
   - Turtles use reptile respiration (`MR_type` 6).
   - Offspring are costed at birth or hatchling size (`Repro_Mode = birth`).
-- **Diet restriction (`Diet`).** Leatherbacks eat gelatinous zooplankton and sperm whales eat cephalopods.
+- **Diet restriction (`Diet`).**
+  - Leatherbacks eat gelatinous zooplankton.
+  - Sperm whales eat deep-water squid.
+  - Rice's whales eat slope and mesopelagic fishes.
+  - Hawksbills eat sponges.
 - **Grazing on seagrass and reef habitat (`Graze_*`).** Green turtles, hawksbills and manatees.
 - **Human-caused mortality.** Bycatch and vessel strikes are modelled as fleets with no retention and a post-release mortality.
 
-Where the regional food web already contains the species as a resource group (bottlenose dolphin), the example drops that group from its own copy of the resource files.
+Where the regional food web already contains the species as a resource group (bottlenose dolphin), the example drops that group from its web.
 
 ::: {.callout-warning}
 These are demonstrations, not assessments. Mammal abundances follow NOAA stock assessment reports, but sea-turtle biomass is an order-of-magnitude placeholder. `examples/ProtectedSpecies/SOURCES.md` lists the sources and assumptions. Right and humpback whales migrate out of the domain and are not included. Regenerate with `python3 examples/ProtectedSpecies/build_examples.py` after editing `species_table.csv`.

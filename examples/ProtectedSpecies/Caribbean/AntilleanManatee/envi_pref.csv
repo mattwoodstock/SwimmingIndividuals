@@ -14,3 +14,5 @@ Lionfish (invasive),temp-bottom,16,20,31,33
 Lionfish (invasive),bathymetry,1,5,150,300
 Reef Sharks,temp-surf,21,24,32,35
 Reef Sharks,bathymetry,0,1,150,400
+Large Sharks,temp-surf,18,22,32,35
+Large Sharks,bathymetry,0,5,200,1000

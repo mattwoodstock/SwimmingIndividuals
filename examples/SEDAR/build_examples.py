@@ -8,9 +8,13 @@ species_table.csv:
                                            ocean forcing (downloaded on demand) and the
                                            regional food web (resource groups)
 
-Each stock is the only agent species; prey, competitors and predators are the
-region's resource groups. Every stock in a region shares the same environment
-and habitat, so results are comparable across stocks.
+Each stock is the only agent species; prey, competitors and predators are
+resource groups. Every stock in a region shares the same environment and habitat.
+The food web starts from the region's base web and is edited per stock by the
+rules of its guild (food_web.py, food_web_guilds.csv, food_web_library.csv):
+key prey groups are added and named in the `Diet` trait, the other assessed
+stocks it competes with become a competitor group, specific predators are added,
+and base groups that already contain the stock lose its biomass.
 
 species_table.csv is the single source of the life-history values. Growth,
 length-weight, maturity, natural mortality, maximum age and spawning season come
@@ -23,6 +27,7 @@ this script after editing the table:
     python3 examples/SEDAR/build_examples.py
 """
 import csv, os, re
+import food_web
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EX = os.path.dirname(HERE)
@@ -47,18 +52,6 @@ def read(path):
 def fnum(x):
     x = float(x)
     return str(int(x)) if x == int(x) and abs(x) < 1e9 else f"{x:.6g}"
-
-# ------------------------------------------------------------------ regional food web
-def shared_web(region):
-    """Resource groups shared by every stock of a region, read from <Region>/data/:
-    resource_traits.csv (+ z_pool / growth_seasonality files), resource_envi_pref.csv
-    and resource_benthic_pref.csv."""
-    d = os.path.join(HERE, region, "data")
-    res = [r[0] for r in read(os.path.join(d, "resource_traits.csv"))[1:]]
-    env = [r for r in read(os.path.join(d, "resource_envi_pref.csv"))[1:] if r and r[0] in res]
-    ben_all = read(os.path.join(d, "resource_benthic_pref.csv"))
-    ben = [r for r in ben_all[1:] if r and r[0] in res]
-    return res, env, ben, ben_all[0]
 
 # ------------------------------------------------------------------ species files
 TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass", "Min_Size", "Max_Size", "Max_Age",
@@ -275,7 +268,7 @@ def joint_text(s, region):
             f"[`../../{other_region}/{folder(other_stock)}`](../../{other_region}/{folder(other_stock)}). "
             "Life history is the same in both; habitat, closures and fishery zones are regional.\n\n")
 
-def readme(s, d, region):
+def readme(s, d, region, web_text=""):
     with open(os.path.join(d, "README.md"), "w") as f:
         council = COUNCIL[region]
         if s.get("joint_with"):
@@ -301,8 +294,9 @@ def readme(s, d, region):
                 "values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against "
                 f"{s['assessment']} before research use (edit `examples/SEDAR/species_table.csv` and re-run "
                 "`python3 examples/SEDAR/build_examples.py`).\n\n"
-                f"The environment, habitat, fishery zones and food web are shared by every {region} stock "
-                f"(`../data/`). Ocean forcing (NOAA CEFI MOM6, {YEARS[0]}–{YEARS[1]}) is downloaded automatically on first run.\n\n"
+                + web_text +
+                f"The environment, habitat and fishery zones are shared by every {region} stock "
+                f"(`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, {YEARS[0]}–{YEARS[1]}) is downloaded automatically on first run.\n\n"
                 "```bash\n"
                 f"julia run_scenario.jl examples/SEDAR/{region}/{folder(s['stock'])}\n"
                 "```\n")
@@ -314,11 +308,17 @@ def main():
         data = os.path.join(HERE, region, "data")
         g = {r[0]: r[1] for r in read(os.path.join(data, "grid.csv"))[1:]}
         bounds = (g["xllcorner"], g["xurcorner"], g["yllcorner"], g["yulcorner"])
-        res, renv, rben, ben_h = shared_web(region)
+        ben_h = read(os.path.join(data, "resource_benthic_pref.csv"))[0]
         for s in [r for r in rows if r["region"] == region]:
             d = os.path.join(HERE, region, folder(s["stock"]))
             os.makedirs(d, exist_ok=True)
             ex = extra_traits(s)
+            regional = [r for r in rows if r["region"] == region]
+            web_files, web, diet, web_summary = food_web.build(
+                region, s, "stock", s["guild"], regional, d, s["min_prey"], s["max_prey"],
+                (float(s["larval_size"]), float(s["max_size"])))
+            res, renv, rben = web.order, web.env_rows(), web.benthic_rows()
+            ex["Diet"] = diet
             wcsv(os.path.join(d, "traits.csv"), TRAIT_COLS + list(ex), [traits_row(s) + list(ex.values())])
             zh = ["SpeciesLong", "SpeciesShort", "Type", "mu1", "mu2", "mu3", "sigma1", "sigma2", "sigma3", "lambda1", "lambda2", "lambda3"]
             wcsv(os.path.join(d, "z_distributions_day.csv"), zh, [zdist_row(s)])
@@ -337,21 +337,19 @@ def main():
             wcsv(os.path.join(d, "params.csv"), ["Name", "Value", "Description"],
                  [(n, len(res) if v is None else v, desc) for n, v, desc in params_rows()])
             files = [("scen_dir", f"examples/SEDAR/{region}/{folder(s['stock'])}"), ("res_dir", "results/baseline"),
-                     ("focal_trait", "traits.csv"), ("resource_trait", "../data/resource_traits.csv"),
+                     ("focal_trait", "traits.csv"),
                      ("focal_z_dist_night", "z_distributions_night.csv"), ("focal_z_dist_day", "z_distributions_day.csv"),
                      ("grid", "../data/grid.csv"), ("params", "params.csv"),
-                     ("resource_z_dist_night", "../data/z_pool_distributions_night.csv"),
-                     ("resource_z_dist_day", "../data/z_pool_distributions_day.csv"),
                      ("fisheries", "fishery.csv"), ("envi_pref", "envi_pref.csv"), ("reproduction", "reproduction.csv"),
-                     ("growth_seasonality", "../data/growth_seasonality.csv"), ("recruitment_env", "recruitment_env.csv"),
+                     ("recruitment_env", "recruitment_env.csv"),
                      ("ocean_forcing", "../data/ocean_forcing.csv"), ("benthic_raster", "../data/benthic_habitat.nc"),
                      ("benthic_pref", "benthic_pref.csv"), ("fishery_zones", "../data/fishery_zones.nc"),
-                     ("fishery_closures", "fishery_closures.csv")]
+                     ("fishery_closures", "fishery_closures.csv")] + web_files
             if region == "GulfOfMexico":
                 files.append(("structures", "../data/structures.csv"))
             wcsv(os.path.join(d, "files.csv"), ["File", "Destination"], files)
             calibration(s, d, region)
-            readme(s, d, region)
+            readme(s, d, region, food_web.readme_section(web_summary, len(res)))
             index.setdefault(region, []).append(s)
     # region index
     with open(os.path.join(HERE, "STOCKS.md"), "w") as f:

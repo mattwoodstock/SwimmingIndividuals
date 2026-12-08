@@ -1,7 +1,7 @@
 # Protected species examples: sources and assumptions
 
 These examples put marine mammals and sea turtles on the SEDAR regional grids
-(`examples/SEDAR/<Region>/data`: grid, bathymetry, habitat, food web, CEFI MOM6 forcing).
+(`examples/SEDAR/<Region>/data`: grid, bathymetry, habitat, base food web, CEFI MOM6 forcing).
 They exist to show how to model air-breathing, non-fish species. They are **not
 assessments**. Several inputs are order-of-magnitude placeholders, and those inputs are flagged in
 `species_table.csv` (`sources` column) and in each README.
@@ -17,16 +17,15 @@ assessments**. Several inputs are order-of-magnitude placeholders, and those inp
 | Turtle energetics | `MR_type = 6`: reptile resting metabolism, `Resp_b` 0.83 | Ectotherms with a lower mass exponent than fish |
 | Offspring | `Repro_Mode = birth`, `Larval_Size` = size at birth or hatching, `Larval_Duration` = 1 day | One calf, or a clutch of large-yolked hatchlings, costs its full energy |
 | Stomach | `Max_Stomach_a` 0.05 (mammals) / 0.03 (turtles), `Max_Stomach_b` 1 | Capacity in proportion to body mass. The fish default (0.1·W^0.75) caps a 180 kg dolphin at about 3.5 kg of fish a day, well below its roughly 9 kg requirement |
-| Diet | `Diet` trait (new) | e.g. leatherbacks eat only gelatinous zooplankton; sperm whales eat cephalopods |
+| Diet | `Diet` trait, set by the guild | e.g. leatherbacks eat only gelatinous zooplankton; sperm whales eat deep-water squid |
 | Grazing | `Graze_*` traits (new) | Green turtles, hawksbills (sponges, as reef grazing) and manatees feed on bottom habitat |
 | Human-caused mortality | Fleets with no retention (`SlotMin` above any size), `DiscardMort_a` = post-release mortality | Bycatch and vessel strikes. Daily encounter probability = annual rate / (365 · release mortality) |
 
-A species that already sits in the regional food web as a resource group (Bottlenose
-Dolphin in the Gulf and South Atlantic webs) has that group removed from the example's
-local resource files. This avoids double counting.
-
-The Caribbean web has no gelatinous zooplankton, so the leatherback example adds the Gulf
-group to its local copy.
+Each example's food web is the regional web edited by the rules of the species' guild
+(`guild` column; see `examples/SEDAR/FOOD_WEBS.md`):
+- key prey groups are added and named in `Diet`;
+- turtles gain seabird, pelagic-fish and large-shark predators, and dolphins gain large sharks;
+- a group that is the species itself (Bottlenose Dolphin in the Gulf and South Atlantic webs) is removed, so it is not counted twice.
 
 ## Values and sources
 

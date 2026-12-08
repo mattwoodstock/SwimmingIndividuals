@@ -18,7 +18,24 @@ Stock assessment: **SEDAR 94 (2025; East Florida/Florida Keys stock)** (SAFMC). 
 
 **Sources.** SEDAR 94 (East Florida/Florida Keys stock): growth, L50, max age; LW from West Florida Shelf stock. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 94 (2025; East Florida/Florida Keys stock) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+14 resource groups: the regional web, edited for this species (guild `hogfish` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Snails & Bivalves, Benthic Crustaceans, Sea Urchins & Echinoderms |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Reef Invertivores |
+| Predators of early life stages only | Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods |
+| Competitors (groups holding the other stocks of its guild) | Reef Invertivores |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Reef Invertivores: red porgy (0.02), gray triggerfish (0.02) t/km² (species_table.csv; total 0.04); added Snails & Bivalves (library); added Sea Urchins & Echinoderms (library).
+
+**Diet sources.** Hogfish: bivalves, gastropods, crabs and urchins (Randall 1967; McBride & Johnson 2007). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every SouthAtlantic stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/SouthAtlantic/Hogfish

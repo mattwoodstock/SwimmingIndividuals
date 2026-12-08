@@ -18,7 +18,24 @@ Stock assessment: **SEDAR 97 (2024)** (interstate / council). Group: interstate.
 
 **Sources.** SEDAR 97: M (ages 1-2), maturity at age 1; Linf set to match weight at age 4 (196 g); LW FishBase (Gulf, n=16495). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 97 (2024) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every GulfOfMexico stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+12 resource groups: the regional web, edited for this species (guild `menhaden` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Copepods & Small Zoop., Krill & Large Zooplankton |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Cephalopods, Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Seabirds |
+| Predators of early life stages only | Clupeids (Menhaden-Sardine), Demersal Forage Fishes |
+| Competitors (groups holding the other stocks of its guild) | Clupeids (Menhaden-Sardine) |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: Clupeids (Menhaden-Sardine): biomass 15 → 13 t/km² (the modelled gulf menhaden taken out); added Seabirds (library).
+
+**Diet sources.** Menhaden filter phytoplankton and zooplankton (Friedland et al. 2006); eaten by seabirds, sharks, mackerels and drums (Vaughan et al. 2007). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every GulfOfMexico stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/GulfOfMexico/GulfMenhaden

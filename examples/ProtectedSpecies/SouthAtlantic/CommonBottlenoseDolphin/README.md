@@ -21,7 +21,24 @@ Stock: **Western North Atlantic coastal and shelf stocks**. Status: MMPA (non-st
 
 **Sources.** NOAA SARs (coastal migratory + southern stocks ~20,000 animals -> ~4,000 t); growth Wells & Scott; FMR ~3x Kleiber; M/SI from SARs. Values marked as order-of-magnitude are placeholders for a stock assessment or survey estimate. See `examples/ProtectedSpecies/SOURCES.md` before research use; edit `examples/ProtectedSpecies/species_table.csv` and re-run `python3 examples/ProtectedSpecies/build_examples.py`.
 
-Grid, habitat, food web and ocean forcing are those of the SEDAR SouthAtlantic examples (`examples/SEDAR/SouthAtlantic/data`); forcing is downloaded on first run.
+## Food web
+
+11 resource groups: the regional web, edited for this species (guild `dolphin` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Coastal Sharks, Large Sharks |
+| Predators of early life stages only | none |
+| Competitors (groups holding the other stocks of its guild) | shared prey only |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: removed Bottlenose Dolphin; added Large Sharks (library).
+
+**Diet sources.** Bottlenose dolphins: sciaenids, clupeids, mullet and squid (Barros & Wells 1998); calves are taken by tiger and bull sharks (Heithaus 2001). The web's own dolphin group is removed so dolphins are not counted twice. Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+Grid, habitat, base food web and ocean forcing are those of the SEDAR SouthAtlantic examples (`examples/SEDAR/SouthAtlantic/data`); forcing is downloaded on first run.
 
 ```bash
 julia run_scenario.jl examples/ProtectedSpecies/SouthAtlantic/CommonBottlenoseDolphin

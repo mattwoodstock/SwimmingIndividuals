@@ -21,7 +21,22 @@ Stock: **Northwest Atlantic DPS**. Status: ESA endangered. Group: sea turtle.
 
 **Sources.** Order-of-magnitude biomass (~800 t, flagged); fast growth to maturity ~135 cm at ~9-15 y (Avens et al. 2009); jellyfish diet (gelatinous zooplankton); elevated, less temperature-sensitive metabolism (gigantothermy: Resp_a x2, Q10 ~1.5); nesting Mar-Jul (east Florida). Values marked as order-of-magnitude are placeholders for a stock assessment or survey estimate. See `examples/ProtectedSpecies/SOURCES.md` before research use; edit `examples/ProtectedSpecies/species_table.csv` and re-run `python3 examples/ProtectedSpecies/build_examples.py`.
 
-Grid, habitat, food web and ocean forcing are those of the SEDAR SouthAtlantic examples (`examples/SEDAR/SouthAtlantic/data`); forcing is downloaded on first run.
+## Food web
+
+11 resource groups: the regional web, edited for this species (guild `leatherback` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Gelatinous Zooplankton |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin |
+| Predators of early life stages only | Cephalopods |
+| Competitors (groups holding the other stocks of its guild) | shared prey only |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+**Diet sources.** Leatherback: scyphozoan jellyfish and salps (Heaslip et al. 2012). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+Grid, habitat, base food web and ocean forcing are those of the SEDAR SouthAtlantic examples (`examples/SEDAR/SouthAtlantic/data`); forcing is downloaded on first run.
 
 ```bash
 julia run_scenario.jl examples/ProtectedSpecies/SouthAtlantic/LeatherbackSeaTurtle

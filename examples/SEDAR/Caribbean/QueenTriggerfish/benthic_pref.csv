@@ -12,3 +12,12 @@ Demersal Forage Fishes,hard_bottom,2,,,,,,0.5
 Demersal Forage Fishes,seagrass,2,,,,,,0.5
 Lionfish (invasive),coral_reef,5,,,,,,
 Lionfish (invasive),hard_bottom,3,,,,,,
+Sea Urchins & Echinoderms,hard_bottom,5,,,,,,0.5
+Sea Urchins & Echinoderms,coral_reef,8,,,,,,1.0
+Sea Urchins & Echinoderms,seagrass,3,,,,,,0.5
+Sea Urchins & Echinoderms,gravel,1,,,,,,
+Snails & Bivalves,sand,3,,,,,,0.5
+Snails & Bivalves,mud,2,,,,,,0.5
+Snails & Bivalves,seagrass,5,,,,,,1.0
+Snails & Bivalves,hard_bottom,1,,,,,,0.5
+Snails & Bivalves,coral_reef,1,,,,,,0.5

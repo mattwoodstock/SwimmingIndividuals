@@ -1,6 +1,6 @@
 Name,Value,Description
 numspec,7,Number of modeled (agent) species
-numresource,10,Number of resource groups
+numresource,19,Number of resource groups
 nts,120,Number of time steps (60 days)
 spinup,0,No spin-up (equilibrium start)
 model_dt,720,Minutes per time step

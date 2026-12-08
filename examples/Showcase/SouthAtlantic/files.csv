@@ -15,7 +15,7 @@ fishery_closures,fishery_closures.csv
 grid,../../SEDAR/SouthAtlantic/data/grid.csv
 benthic_raster,../../SEDAR/SouthAtlantic/data/benthic_habitat.nc
 fishery_zones,../../SEDAR/SouthAtlantic/data/fishery_zones.nc
-resource_trait,../../ProtectedSpecies/SouthAtlantic/CommonBottlenoseDolphin/resource_traits.csv
-resource_z_dist_day,../../ProtectedSpecies/SouthAtlantic/CommonBottlenoseDolphin/z_pool_distributions_day.csv
-resource_z_dist_night,../../ProtectedSpecies/SouthAtlantic/CommonBottlenoseDolphin/z_pool_distributions_night.csv
-growth_seasonality,../../ProtectedSpecies/SouthAtlantic/CommonBottlenoseDolphin/growth_seasonality.csv
+resource_trait,resource_traits.csv
+resource_z_dist_day,z_pool_distributions_day.csv
+resource_z_dist_night,z_pool_distributions_night.csv
+growth_seasonality,growth_seasonality.csv

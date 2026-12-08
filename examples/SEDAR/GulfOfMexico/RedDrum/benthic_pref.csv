@@ -19,3 +19,8 @@ Groupers,hard_bottom,8,,,,,,
 Groupers,coral_reef,20,,,,,,
 Groupers,gravel,1,,,,,,
 Groupers,artificial_reef,15,,,,,,
+Snails & Bivalves,sand,3,,,,,,0.5
+Snails & Bivalves,mud,2,,,,,,0.5
+Snails & Bivalves,seagrass,5,,,,,,1.0
+Snails & Bivalves,hard_bottom,1,,,,,,0.5
+Snails & Bivalves,coral_reef,1,,,,,,0.5

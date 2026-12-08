@@ -21,7 +21,24 @@ Stock: **Northwest Atlantic DPS (Puerto Rico & USVI nesting)**. Status: ESA enda
 
 **Sources.** Order-of-magnitude biomass (flagged); nesting Mar-Jul (Culebra, Sandy Point St. Croix); growth Avens et al. 2009; jellyfish diet. Values marked as order-of-magnitude are placeholders for a stock assessment or survey estimate. See `examples/ProtectedSpecies/SOURCES.md` before research use; edit `examples/ProtectedSpecies/species_table.csv` and re-run `python3 examples/ProtectedSpecies/build_examples.py`.
 
-Grid, habitat, food web and ocean forcing are those of the SEDAR Caribbean examples (`examples/SEDAR/Caribbean/data`); forcing is downloaded on first run.
+## Food web
+
+11 resource groups: the regional web, edited for this species (guild `leatherback` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Gelatinous Zooplankton |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Barracuda, Reef Sharks |
+| Predators of early life stages only | Cephalopods, Lionfish (invasive) |
+| Competitors (groups holding the other stocks of its guild) | shared prey only |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Gelatinous Zooplankton (library).
+
+**Diet sources.** Leatherback: scyphozoan jellyfish and salps (Heaslip et al. 2012). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+Grid, habitat, base food web and ocean forcing are those of the SEDAR Caribbean examples (`examples/SEDAR/Caribbean/data`); forcing is downloaded on first run.
 
 ```bash
 julia run_scenario.jl examples/ProtectedSpecies/Caribbean/LeatherbackSeaTurtle
