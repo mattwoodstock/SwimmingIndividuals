@@ -19,6 +19,22 @@
 # ===================================================================
 const _RECRUIT_PARAM_WARNED = Ref(false)
 
+# One recruitment deviation per species per month (a year-class/cohort effect),
+# so the number of deviations drawn does not depend on model_dt. `nothing` (legacy
+# step_rates) draws a new deviation at every spawning step as before.
+function monthly_rec_dev(model, sp::Int, current_date::Date, sigma_R::Float64)
+    RUNTIME_CONFIG[:legacy_step_rates] == 1 && return nothing
+    sigma_R > 0.0 || return 1.0f0
+    devs = get!(() -> Dict{Int, Tuple{Int, Int, Float32}}(), model_cache(model), :rec_dev)::Dict{Int, Tuple{Int, Int, Float32}}
+    y, m = year(current_date), month(current_date)
+    cached = get(devs, sp, nothing)
+    if cached === nothing || cached[1] != y || cached[2] != m
+        cached = (y, m, Float32(exp(sigma_R * randn() - 0.5 * sigma_R^2)))
+        devs[sp] = cached
+    end
+    return cached[3]
+end
+
 function read_recruitment_params(model::MarineModel, sp::Int, spawner_map::AbstractMatrix)
     species_name = model.individuals.animals[sp].p.SpeciesLong.second[sp]
 
@@ -112,6 +128,15 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
         end
     end
     
+    # The reproduction table gives the fraction of reproductive energy spawned
+    # per MONTH. Convert it to the fraction for this step so the monthly total is
+    # the same for any model_dt: f_step = 1 - (1 - f)^(dt / minutes in month).
+    # (params.csv `step_rates,legacy` applies the monthly value every step.)
+    if spawn_val > 0 && RUNTIME_CONFIG[:legacy_step_rates] == 0
+        f = clamp(spawn_val, 0.0, 1.0)
+        spawn_val = f >= 1.0 ? 1.0 : 1.0 - (1.0 - f)^(Float64(dt) / (Dates.daysinmonth(current_date) * 1440.0))
+    end
+
     # Taxon-specific bioenergetics (see taxon_energetics in this file).
     tx = taxon_energetics(p_cpu, sp)
 
@@ -181,7 +206,8 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             spawn_val, sp, current_date, daily_births;
             parent_temp = parent_temp,
             local_spawner_biomass = local_spawner_biomass,
-            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R
+            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R,
+            rec_dev = monthly_rec_dev(model, sp, current_date, sigma_R)
         )
         
         if repro_result !== nothing

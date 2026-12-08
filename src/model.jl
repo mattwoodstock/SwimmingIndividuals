@@ -106,6 +106,9 @@ function setup_and_run_model(config_filename="files.csv")
     # Starvation: "school" (default, previous behaviour: the whole school dies when its
     # reserve is exhausted) or "graded" (only the fraction set by the deficit dies).
     RUNTIME_CONFIG[:graded_starvation] = lowercase(string(_opt_param(params, "starvation", "school"))) == "graded" ? 1 : 0
+    # Time-step scaling of fishing effort, bag limits, seasons and spawning
+    # ("calendar" = per day / per month, stable to model_dt; "legacy" = per step).
+    RUNTIME_CONFIG[:legacy_step_rates] = lowercase(string(_opt_param(params, "step_rates", "calendar"))) == "legacy" ? 1 : 0
     # Initial population structure (create.jl): "lognormal" (default) or "equilibrium".
     INIT_POPULATION[] = Symbol(lowercase(string(_opt_param(params, "init_population", "lognormal"))))
     INIT_POPULATION[] in (:lognormal, :equilibrium) || error("init_population must be lognormal or equilibrium")

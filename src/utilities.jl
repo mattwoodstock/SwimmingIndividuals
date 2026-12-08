@@ -141,7 +141,7 @@ mutable struct Fishery
     area::Tuple{Tuple{Float32, Float32}, Tuple{Float32, Float32}, Tuple{Float32, Float32}}
     slot_limit::Tuple{Float32, Float32}
     bag_limit::Int32
-    effort_days::Int
+    effort_days::Float64       # fishing days this year (open days fished; per fishery, not per species)
     mean_length_catch::Float64
     mean_weight_catch::Float64
     bycatch_tonnage::Float64

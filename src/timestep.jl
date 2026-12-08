@@ -2,7 +2,7 @@
 # mutable global so the MarineModel struct layout does not have to change.
 #   merge_every      : run agent consolidation every N steps (1 = every step)
 #   checkpoint_every : write a restart checkpoint every N steps (0 = never)
-const RUNTIME_CONFIG = Dict{Symbol, Int}(:merge_every => 1, :checkpoint_every => 0, :graded_starvation => 0)
+const RUNTIME_CONFIG = Dict{Symbol, Int}(:merge_every => 1, :checkpoint_every => 0, :graded_starvation => 0, :legacy_step_rates => 0)
 
 # Post-spinup "real" calendar start, configurable via params.csv (start_year /
 # optional start_month, start_day). Set in setup_and_run_model; defaults to

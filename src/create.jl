@@ -593,6 +593,7 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
                                      local_spawner_biomass::AbstractVector=Float32[],
                                      T_opt::Float64=NaN, T_sd::Float64=NaN,
                                      dd_beta::Float64=0.0, sigma_R::Float64=0.0,
+                                     rec_dev::Union{Nothing, Float32}=nothing,
                                      rng=Random.default_rng())
     for i in 1:length(parent_data.biomass_ind)
         if !isfinite(parent_data.biomass_ind[i]) || parent_data.biomass_ind[i] <= 0.0f0
@@ -628,7 +629,10 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
     n_parents = length(num_eggs_per_parent_float)
 
     # (3) one cohort-level deviation, shared across this spawning event
-    rec_dev = sigma_R > 0.0 ? Float32(exp(sigma_R * randn(rng) - 0.5 * sigma_R^2)) : 1.0f0
+    # (drawn per month by the caller; drawn here per spawning event otherwise)
+    if rec_dev === nothing
+        rec_dev = sigma_R > 0.0 ? Float32(exp(sigma_R * randn(rng) - 0.5 * sigma_R^2)) : 1.0f0
+    end
 
     @inbounds for i in 1:n_parents
         surv = 1.0f0

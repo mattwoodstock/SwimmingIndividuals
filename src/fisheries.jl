@@ -106,7 +106,7 @@ function load_fisheries(df::DataFrame, dt::Int32)
             ((g.XMin[1], g.XMax[1]), (g.YMin[1], g.YMax[1]), (g.ZMin[1], g.ZMax[1])),
             (g.SlotMin[1], g.SlotMax[1]),
             bag_limit,  # fleet-wide
-            0,    # effort_days
+            0.0,  # effort_days
             0.0,  # mean_length_catch
             0.0,  # mean_weight_catch
             0.0,  # bycatch_tonnage
@@ -271,6 +271,50 @@ end
     end
 end
 
+# ---------------------------------------------------------------------------
+# Time-step scaling (stable to model_dt). Fishing rules are written per day:
+# the season is a range of days of the year, the bag limit is a daily fleet
+# limit, effort is counted in fishing days and the encounter rate is daily.
+# A step of dt minutes covers dt/1440 days, so:
+#   * open_fishing_days = the open (in-season) days inside the step, counting
+#     a partial last day by its fraction (a 12-h step in season = 0.5 days);
+#   * effort grows by those open days once per fishery per step (not once per
+#     species, and not by 1 per step), so CPUE = catch / fishing day;
+#   * the bag limit allows bag_limit per open day: steps of a day or longer get
+#     bag_limit * open days; shorter steps share one daily bag, which resets at
+#     the start of each day;
+#   * the encounter probability is applied over the open days of the step.
+# params.csv `step_rates,legacy` restores the earlier per-step rules.
+# ---------------------------------------------------------------------------
+legacy_step_rates() = RUNTIME_CONFIG[:legacy_step_rates] == 1
+
+in_fishing_season(fishery, d::Date) = fishery.season[1] <= dayofyear(d) <= fishery.season[2]
+
+function open_fishing_days(fishery, date::Date, dt_minutes::Real)
+    step_days = Float64(dt_minutes) / 1440
+    step_days <= 1 && return in_fishing_season(fishery, date) ? step_days : 0.0
+    open = 0.0
+    k = 0
+    left = step_days
+    while left > 0
+        in_fishing_season(fishery, date + Day(k)) && (open += min(1.0, left))
+        left -= 1
+        k += 1
+    end
+    return open
+end
+
+# Remaining daily bag per (fishery, species) for steps shorter than a day.
+function _bag_state(model)
+    get!(() -> Dict{Tuple{Int,Int}, Tuple{Date,Int64}}(), model_cache(model), :bag_state)::Dict{Tuple{Int,Int}, Tuple{Date,Int64}}
+end
+function _effort_counted(model)
+    n = length(model.fishing)
+    v = get!(() -> fill(-1, n), model_cache(model), :effort_iter)::Vector{Int}
+    length(v) == n || (resize!(v, n); fill!(v, -1))
+    return v
+end
+
 function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
     arch = model.arch
     spec_dat = model.individuals.animals[sp].data
@@ -288,19 +332,44 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
     discard_biomass_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
     discard_inds_per_fishery = array_type(arch)(zeros(Float32, length(model.fishing)))
 
+    legacy = legacy_step_rates()
+    date = CURRENT_DATE[]
+    step_days = Float64(model.dt) / 1440
+    bag_state = _bag_state(model)
+    effort_iter = _effort_counted(model)
+    daily_bags = Tuple{Int, Any}[]   # (fishery_id, device bag counter) for sub-daily steps
+
     for (fishery_id, fishery) in enumerate(model.fishing)
-        is_active_today = (fishery.season[1] <= day <= fishery.season[2] && fishery.cumulative_catch < fishery.quota)
+        open_days = legacy ? ((fishery.season[1] <= day <= fishery.season[2]) ? step_days : 0.0) :
+                             open_fishing_days(fishery, date, model.dt)
+        is_active_today = (open_days > 0 && fishery.cumulative_catch < fishery.quota)
         
         if is_active_today
             is_target = spec_name in fishery.target_species
             is_bycatch_flag = spec_name in fishery.bycatch_species
             
             if is_target || is_bycatch_flag
-                fishery.effort_days += 1
+                if legacy
+                    fishery.effort_days += 1
+                    bag = Int64(fishery.bag_limit)
+                else
+                    # once per fishery per step, in fishing days
+                    if effort_iter[fishery_id] != model.iteration
+                        fishery.effort_days += open_days
+                        effort_iter[fishery_id] = model.iteration
+                    end
+                    if step_days >= 1
+                        bag = round(Int64, Float64(fishery.bag_limit) * open_days)
+                    else
+                        d0, left = get(bag_state, (fishery_id, sp), (Date(0), Int64(0)))
+                        bag = d0 == date ? left : Int64(fishery.bag_limit)
+                    end
+                end
                 
                 remaining_quota_biomass = (fishery.quota - fishery.cumulative_catch) * 1e6
                 remaining_quota_gpu = array_type(arch)([Float32(remaining_quota_biomass)])
-                remaining_bag_limit_gpu = array_type(arch)([Int32(fishery.bag_limit)])
+                remaining_bag_limit_gpu = array_type(arch)([Int32(clamp(bag, 0, typemax(Int32)))])
+                (!legacy && step_days < 1) && push!(daily_bags, (fishery_id, remaining_bag_limit_gpu))
 
                 sel = fishery.selectivities[spec_name]
                 fishery_params_gpu = (
@@ -319,8 +388,8 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
                     is_bycatch = Int8(is_bycatch_flag),
                     discard_a = fishery.discard_a,
                     discard_b = fishery.discard_b,
-                    # per-step encounter probability from the daily rate
-                    encounter = Float32(1 - (1 - fishery.encounter)^(model.dt / 1440))
+                    # per-step encounter probability from the daily rate, over the open days
+                    encounter = Float32(1 - (1 - fishery.encounter)^(legacy ? model.dt / 1440 : open_days))
                 )
                 allowed = fishery_mask(model, fishery_id, fishery.name)
 
@@ -351,6 +420,9 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
         end
     end
     KernelAbstractions.synchronize(device(arch))
+    for (fishery_id, bag_gpu) in daily_bags   # carry the unused daily bag to the next step
+        bag_state[(fishery_id, sp)] = (date, max(Int64(0), Int64(Array(bag_gpu)[1])))
+    end
 
     # --- Post-kernel processing for summary statistics ---
     total_biomass_caught_cpu = Array(biomass_caught_per_fishery)
