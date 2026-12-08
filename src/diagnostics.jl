@@ -75,6 +75,39 @@ function applied_m(model, sp::Int, m_annual::Real)
     return max(RESIDUAL_M_FLOOR[] * m_annual, m_annual - z_annual)
 end
 
+# Per-slot attribution loop of budget_record! (function barrier: concrete types).
+function _budget_loop!(B::MortalityBudget, on::Bool, before, after, sp::Int, cause::Symbol,
+                       residual::Bool, step_deaths::Vector{Float64})
+    ci(c) = findfirst(==(c), BUDGET_CAUSES)
+    n = min(length(before.alive), length(after.alive))
+    for i in 1:length(after.alive)
+        if i <= n && before.alive[i] == 1.0f0
+            same = after.alive[i] == 1.0f0 && after.uid[i] == before.uid[i]
+            lost = same ? max(0, before.ab[i] - after.ab[i]) : before.ab[i]
+            if lost > 0
+                c = cause
+                if cause === :energy
+                    c = before.age[i] / 365f0 >= before.max_age - 1f-3 ? :max_age : :starvation
+                end
+                if on
+                    k = ci(c)
+                    (before.age[i] < before.larval ? B.larva : B.post)[sp, k] += lost
+                    B.biomass[sp, k] += lost * before.bind[i]
+                end
+                if residual && before.age[i] >= before.larval && c in (:starvation, :max_age, :pred_agents, :pred_resource)
+                    step_deaths[sp] += lost
+                end
+            end
+            if on && !same && after.alive[i] == 1.0f0 && cause === :energy   # slot reused by a recruit
+                B.larva[sp, ci(:births)] += after.ab[i]; B.biomass[sp, ci(:births)] += after.ab[i] * after.bind[i]
+            end
+        elseif on && after.alive[i] == 1.0f0 && cause === :energy        # new slot filled by a recruit
+            B.larva[sp, ci(:births)] += after.ab[i]; B.biomass[sp, ci(:births)] += after.ab[i] * after.bind[i]
+        end
+    end
+    return nothing
+end
+
 function init_mortality_budget!(nsp::Integer)
     n = length(BUDGET_CAUSES)
     MORT_BUDGET[] = MortalityBudget(zeros(nsp, n), zeros(nsp, n), zeros(nsp, n))
@@ -99,33 +132,7 @@ function budget_record!(model, sp::Int, before, cause::Symbol)
     B = budget_on() ? MORT_BUDGET[] : MortalityBudget(zeros(1, 1), zeros(1, 1), zeros(1, 1))
     on = budget_on()
     after = budget_snapshot(model, sp)
-    ci(c) = findfirst(==(c), BUDGET_CAUSES)
-    n = min(length(before.alive), length(after.alive))
-    for i in 1:length(after.alive)
-        if i <= n && before.alive[i] == 1.0f0
-            same = after.alive[i] == 1.0f0 && after.uid[i] == before.uid[i]
-            lost = same ? max(0, before.ab[i] - after.ab[i]) : before.ab[i]
-            if lost > 0
-                c = cause
-                if cause === :energy
-                    c = before.age[i] / 365f0 >= before.max_age - 1f-3 ? :max_age : :starvation
-                end
-                if on
-                    k = ci(c)
-                    (before.age[i] < before.larval ? B.larva : B.post)[sp, k] += lost
-                    B.biomass[sp, k] += lost * before.bind[i]
-                end
-                if RESIDUAL_M[] && before.age[i] >= before.larval && c in (:starvation, :max_age, :pred_agents, :pred_resource)
-                    EXPLICIT_STEP_DEATHS[][sp] += lost
-                end
-            end
-            if on && !same && after.alive[i] == 1.0f0 && cause === :energy   # slot reused by a recruit
-                B.larva[sp, ci(:births)] += after.ab[i]; B.biomass[sp, ci(:births)] += after.ab[i] * after.bind[i]
-            end
-        elseif on && after.alive[i] == 1.0f0 && cause === :energy        # new slot filled by a recruit
-            B.larva[sp, ci(:births)] += after.ab[i]; B.biomass[sp, ci(:births)] += after.ab[i] * after.bind[i]
-        end
-    end
+    _budget_loop!(B, on, before, after, sp, cause, RESIDUAL_M[], EXPLICIT_STEP_DEATHS[])
     return nothing
 end
 
