@@ -260,6 +260,40 @@ end
 function calculate_distances_prey!(model::MarineModel, sp::Int, inds::Vector{Int32})
     arch = model.arch
     pred_data = model.individuals.animals[sp].data
+    # Inputs that are fixed for the run (grid, traits, diet mask) are built once per
+    # species and reused for every foraging attempt.
+    pc = prey_search_cache(model, sp)
+    pred_params = pc.pred_params
+    grid_params = pc.grid_params
+
+    # Convert all focal prey data struct properties to standard 1D CuArray tuples
+    all_prey_cell_starts = tuple((animal.data.cell_starts for animal in model.individuals.animals)...)
+    all_prey_cell_ends   = tuple((animal.data.cell_ends for animal in model.individuals.animals)...)
+    all_prey_sorted_id   = tuple((animal.data.sorted_id for animal in model.individuals.animals)...)
+    all_prey_alive       = tuple((animal.data.alive for animal in model.individuals.animals)...)
+    all_prey_length      = tuple((animal.data.length for animal in model.individuals.animals)...)
+    all_prey_biomass_ind = tuple((animal.data.biomass_ind for animal in model.individuals.animals)...)
+    all_prey_x           = tuple((animal.data.x for animal in model.individuals.animals)...)
+    all_prey_y           = tuple((animal.data.y for animal in model.individuals.animals)...)
+    all_prey_z           = tuple((animal.data.z for animal in model.individuals.animals)...)
+
+    kernel! = find_best_prey_kernel!(device(arch), 256, (length(inds),))
+    kernel!(
+        pred_data.best_prey_dist, pred_data.best_prey_idx, pred_data.best_prey_sp, pred_data.best_prey_type,
+        pred_data.alive, pred_data.x, pred_data.y, pred_data.z, pred_data.pool_x, pred_data.pool_y, pred_data.pool_z, pred_data.length, pred_data.vis_prey,
+        all_prey_cell_starts, all_prey_cell_ends, all_prey_sorted_id, all_prey_alive, all_prey_length, all_prey_biomass_ind, all_prey_x, all_prey_y, all_prey_z,
+        model.resources.biomass, pc.resource_trait_gpu,
+        pc.agent_energy_densities_gpu,
+        array_type(arch)(inds), grid_params, pred_params, Int32(sp), pc.diet_gpu
+    )
+    KernelAbstractions.synchronize(device(arch))
+    return nothing
+end
+
+function prey_search_cache(model::MarineModel, sp::Int)
+    caches = get!(() -> Dict{Int, Any}(), model_cache(model), :prey_search)
+    get!(caches, sp) do
+    arch = model.arch
     pred_params = (min_prey_ratio = model.individuals.animals[sp].p.Min_Prey[2][sp], max_prey_ratio = model.individuals.animals[sp].p.Max_Prey[2][sp])
     grid = model.depths.grid
     grid_params = (
@@ -285,31 +319,9 @@ function calculate_distances_prey!(model::MarineModel, sp::Int, inds::Vector{Int
 
     agent_ed_cpu = [Float32(a.p.Energy_density.second[i]) for (i, a) in enumerate(model.individuals.animals)]
     agent_energy_densities_gpu = array_type(arch)(agent_ed_cpu)
-
-    # Convert all focal prey data struct properties to standard 1D CuArray tuples
-    all_prey_cell_starts = tuple((animal.data.cell_starts for animal in model.individuals.animals)...)
-    all_prey_cell_ends   = tuple((animal.data.cell_ends for animal in model.individuals.animals)...)
-    all_prey_sorted_id   = tuple((animal.data.sorted_id for animal in model.individuals.animals)...)
-    all_prey_alive       = tuple((animal.data.alive for animal in model.individuals.animals)...)
-    all_prey_length      = tuple((animal.data.length for animal in model.individuals.animals)...)
-    all_prey_biomass_ind = tuple((animal.data.biomass_ind for animal in model.individuals.animals)...)
-    all_prey_x           = tuple((animal.data.x for animal in model.individuals.animals)...)
-    all_prey_y           = tuple((animal.data.y for animal in model.individuals.animals)...)
-    all_prey_z           = tuple((animal.data.z for animal in model.individuals.animals)...)
-
     diet_gpu = array_type(arch)(diet_mask(model, sp))
-
-    kernel! = find_best_prey_kernel!(device(arch), 256, (length(inds),))
-    kernel!(
-        pred_data.best_prey_dist, pred_data.best_prey_idx, pred_data.best_prey_sp, pred_data.best_prey_type,
-        pred_data.alive, pred_data.x, pred_data.y, pred_data.z, pred_data.pool_x, pred_data.pool_y, pred_data.pool_z, pred_data.length, pred_data.vis_prey,
-        all_prey_cell_starts, all_prey_cell_ends, all_prey_sorted_id, all_prey_alive, all_prey_length, all_prey_biomass_ind, all_prey_x, all_prey_y, all_prey_z,
-        model.resources.biomass, resource_trait_gpu,
-        agent_energy_densities_gpu,
-        array_type(arch)(inds), grid_params, pred_params, Int32(sp), diet_gpu
-    )
-    KernelAbstractions.synchronize(device(arch))
-    return nothing
+    (; pred_params, grid_params, resource_trait_gpu, agent_energy_densities_gpu, diet_gpu)
+    end
 end
 
 """
@@ -354,12 +366,13 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
     days_in_step = dt / 1440.0f0
 
     # BULK COPY to CPU: Prevents scalar indexing by bringing entire arrays to host memory first
-    all_best_prey_idx_cpu = Array(pred_data.best_prey_idx)
-    all_best_prey_sp_cpu = Array(pred_data.best_prey_sp)
-    all_best_prey_type_cpu = Array(pred_data.best_prey_type)
-    all_pred_ind_biomass_cpu = Array(pred_data.biomass_ind)
-    all_pred_abundance_cpu = Array(pred_data.abundance)
-    all_pred_gut_full_cpu = Array(pred_data.gut_fullness)
+    # (host_array: read-only host views; no copy on the CPU)
+    all_best_prey_idx_cpu = host_array(pred_data.best_prey_idx)
+    all_best_prey_sp_cpu = host_array(pred_data.best_prey_sp)
+    all_best_prey_type_cpu = host_array(pred_data.best_prey_type)
+    all_pred_ind_biomass_cpu = host_array(pred_data.biomass_ind)
+    all_pred_abundance_cpu = host_array(pred_data.abundance)
+    all_pred_gut_full_cpu = host_array(pred_data.gut_fullness)
 
     # Now safely slice the CPU arrays
     best_prey_idx_cpu = all_best_prey_idx_cpu[to_eat]
@@ -369,12 +382,12 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
     pred_abundance_cpu = all_pred_abundance_cpu[to_eat]     
     pred_gut_full_cpu = all_pred_gut_full_cpu[to_eat]
 
-    prey_biomass_all_cpu = [Array(animal.data.biomass_school) for animal in model.individuals.animals]
+    prey_biomass_all_cpu = [host_array(animal.data.biomass_school) for animal in model.individuals.animals]
     # Structure refuge (benthic.jl): an attack on a focal-species prey succeeds with
     # probability equal to the prey's vulnerability (1 = no refuge).
-    prey_vuln_all_cpu = [hasproperty(animal.data, :vulnerability) ? Array(animal.data.vulnerability) : nothing
+    prey_vuln_all_cpu = [hasproperty(animal.data, :vulnerability) ? host_array(animal.data.vulnerability) : nothing
                          for animal in model.individuals.animals]
-    res_biomass_cpu = Array(model.resources.biomass)
+    res_biomass_cpu = host_array(model.resources.biomass)
 
     agent_energy_densities = [animal.p.Energy_density.second[i] for (i, animal) in enumerate(model.individuals.animals)]
     resource_energy_densities = model.resource_trait.Energy_density
@@ -386,6 +399,20 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
     lonres = Int(grid[grid.Name .== "lonres", :Value][1])
     latres = Int(grid[grid.Name .== "latres", :Value][1])
 
+    _resolve_rations!(successful_rations_cpu, prey_claimed, to_eat, best_prey_idx_cpu, best_prey_sp_cpu,
+                      best_prey_type_cpu, pred_ind_biomass_cpu, pred_abundance_cpu, pred_gut_full_cpu,
+                      prey_vuln_all_cpu, prey_biomass_all_cpu, res_biomass_cpu, agent_energy_densities,
+                      resource_energy_densities, pred_char.Max_Stomach_a.second[sp],
+                      pred_char.Max_Stomach_b.second[sp], days_in_step, sp, lonres, latres)
+
+    copyto!(@view(pred_data.successful_ration[1:end]), successful_rations_cpu)
+end
+
+# Ration referee loop (function barrier; same arithmetic and random draws as before).
+function _resolve_rations!(successful_rations_cpu, prey_claimed, to_eat, best_prey_idx_cpu, best_prey_sp_cpu,
+                           best_prey_type_cpu, pred_ind_biomass_cpu, pred_abundance_cpu, pred_gut_full_cpu,
+                           prey_vuln_all_cpu, prey_biomass_all_cpu, res_biomass_cpu, agent_energy_densities,
+                           resource_energy_densities, ms_a, ms_b, days_in_step, sp, lonres, latres)
     for i in 1:length(to_eat)
         pred_idx = to_eat[i]
         prey_idx = best_prey_idx_cpu[i]
@@ -424,7 +451,7 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
         # Calculate stomach capacity on a per-individual basis first
         ind_biomass = max(0.0, pred_ind_biomass_cpu[i])
         my_abundance = max(1.0, Float64(pred_abundance_cpu[i]))
-        ind_max_stomach_allometric = pred_char.Max_Stomach_a.second[sp] * (ind_biomass ^ pred_char.Max_Stomach_b.second[sp])
+        ind_max_stomach_allometric = ms_a * (ind_biomass ^ ms_b)
         ind_max_stomach_capped = ind_biomass 
         school_max_stomach = min(ind_max_stomach_allometric, ind_max_stomach_capped) * my_abundance
         
@@ -443,7 +470,7 @@ function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32}
         end
     end
 
-    copyto!(@view(pred_data.successful_ration[1:end]), successful_rations_cpu)
+    return nothing
 end
 
 # ===================================================================
@@ -824,6 +851,131 @@ end
     end
 end
 
+# --- STEP 2b: Per-run size tables for the resource size spectrum ---
+# Everything in these tables depends only on the resource traits and the size-bin
+# thresholds, which are fixed for a run. They used to be recomputed (erf/exp/pow) for
+# every cell, resource, predator bin and prey bin on every step. They are now computed
+# once, on the model's own device with the same Float32 expressions, so the values
+# (and the results) are bit-for-bit the ones the kernels computed before.
+@kernel function resource_size_tables_kernel!(
+    prop_tab, mid_tab, ind_biom_tab, out_bin_tab, pred_mean_tab, pred_out_bin_tab,
+    resource_traits, size_bin_thresholds, output_bin_thresholds, n_species::Int32
+)
+    b, r = @index(Global, NTuple)
+    dim = n_species + r
+    if r <= size(resource_traits, 1) && size(resource_traits, 2) >= 9
+        μ = Float32(resource_traits[r, 8])
+        σ = Float32(resource_traits[r, 9])
+        if b == 1
+            # True biological mean size (lognormal)
+            pm = exp(μ + 0.5f0 * σ^2)
+            pred_mean_tab[r] = pm
+            if dim >= 1 && dim <= size(output_bin_thresholds, 2)
+                pred_out_bin_tab[r] = find_species_size_bin(pm, dim, output_bin_thresholds)
+            end
+        end
+        if ((b + 1) <= size(size_bin_thresholds, 1) &&
+            dim >= 1 && dim <= size(size_bin_thresholds, 2))
+            lower = size_bin_thresholds[b, dim]
+            upper = size_bin_thresholds[b+1, dim]
+            prop_tab[b, r] = calculate_proportion_in_bin(lower, upper, μ, σ)
+            mid = lower + (upper - lower) * 0.5f0
+            mid_tab[b, r] = mid
+            ind_biom_tab[b, r] = resource_traits[r, 5] * (mid / 10f0)^resource_traits[r, 6]
+            if dim <= size(output_bin_thresholds, 2)
+                out_bin_tab[b, r] = find_species_size_bin(mid, dim, output_bin_thresholds)
+            end
+        end
+    end
+end
+
+"""
+    resource_predation_cache(model)
+
+Builds (once per model) the resource trait matrix, the size tables above, the agent
+energy densities and the two scratch grids `resource_predation!` needs every step.
+"""
+function resource_predation_cache(model::MarineModel)
+    get!(model_cache(model), :resource_predation) do
+        arch = model.arch
+        g = model.depths.grid
+        lonres = Int(g[g.Name .== "lonres", :Value][1])
+        latres = Int(g[g.Name .== "latres", :Value][1])
+        depthres = Int(g[g.Name .== "depthres", :Value][1])
+        n_sp = Int(model.n_species)
+        n_res = Int(model.n_resource)
+        rt = model.resource_trait
+
+        cell_size_deg = Float32(g[g.Name .== "cellsize", :Value][1])
+        depth_res_m = Float32(g[g.Name .== "depthmax", :Value][1] / depthres)
+
+        n_thresholds = Int32(size(model.size_bin_thresholds, 1) - 2)
+        n_bins = Int(n_thresholds) + 1
+
+        trait_order = [:Min_Prey, :Max_Prey, :Daily_Ration, :Handling_Time, :LWR_a, :LWR_b, :Energy_density]
+        traits_cpu = zeros(Float32, n_res, length(trait_order) + 2)
+        for (i, name) in enumerate(trait_order)
+            traits_cpu[:, i] .= Float32.(rt[!, name])
+        end
+        for r in 1:n_res
+            μ, σ = lognormal_params_from_minmax(rt.Min_Size[r], rt.Max_Size[r])
+            traits_cpu[r, length(trait_order) + 1] = Float32(μ)
+            traits_cpu[r, length(trait_order) + 2] = Float32(σ)
+        end
+        traits = array_type(arch)(traits_cpu)
+        energy_densities = array_type(arch)([Float32(animal.p.Energy_density.second[sp])
+                                             for (sp, animal) in enumerate(model.individuals.animals)])
+
+        AT = array_type(arch)
+        prop_tab = AT(zeros(Float32, n_bins, n_res))
+        mid_tab = AT(zeros(Float32, n_bins, n_res))
+        ind_biom_tab = AT(zeros(Float32, n_bins, n_res))
+        out_bin_tab = AT(zeros(Int, n_bins, n_res))
+        pred_mean_tab = AT(zeros(Float32, n_res))
+        pred_out_bin_tab = AT(zeros(Int, n_res))
+        if n_res > 0
+            k! = resource_size_tables_kernel!(device(arch), 64, (n_bins, n_res))
+            k!(prop_tab, mid_tab, ind_biom_tab, out_bin_tab, pred_mean_tab, pred_out_bin_tab,
+               traits, model.size_bin_thresholds, model.output_bin_thresholds, Int32(n_sp))
+            KernelAbstractions.synchronize(device(arch))
+        end
+
+        eaten = AT(zeros(Float32, lonres, latres, depthres, n_res, n_bins, n_sp))
+        weight = AT(zeros(Float32, lonres, latres, depthres, n_res, n_bins, n_sp))
+
+        (; lonres, latres, depthres, n_sp, n_res, n_thresholds, cell_size_deg, depth_res_m,
+           traits, energy_densities, prop_tab, mid_tab, ind_biom_tab, out_bin_tab,
+           pred_mean_tab, pred_out_bin_tab, eaten, weight,
+           sp_ids = ntuple(Int32, n_sp))
+    end
+end
+
+# Sum of biomass_school * energy_density * biomass_ind over the living agents of one
+# species in a cell whose length lies inside [min_s, max_s] (the weight that shares a
+# predator's consumption among the agents of that species).
+@inline function _cell_agent_weight(cs, ce, sid, al, ln, bs, bi, ed, cell, min_s, max_s)
+    w = 0.0f0
+    if 1 <= cell <= length(cs)
+        c_start = cs[cell]
+        c_end = ce[cell]
+        if c_start > 0
+            for kk in c_start:c_end
+                if kk >= 1 && kk <= length(sid)
+                    i = sid[kk]
+                    if i >= 1 && i <= length(al) && al[i] == 1.0f0
+                        if i <= length(ln) && i <= length(bs) && i <= length(bi)
+                            if ln[i] >= min_s && ln[i] <= max_s
+                                w += bs[i] * ed * bi[i]
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return w
+end
+
 # --- STEP 3: Calculate Potential Mortality (OFT Weighted) ---
 @kernel function calculate_potential_mortality!(
     agent_biomass_eaten_grid,
@@ -838,12 +990,13 @@ end
     all_prey_biomass_ind,
     consumption_array,
     size_bin_thresholds,
-    output_bin_thresholds,
     n_species::Int32,
     n_resources::Int32,
     n_thresholds::Int32,
     resource_traits,
     agent_energy_densities,
+    prop_tab, mid_tab, ind_biom_tab, out_bin_tab, pred_mean_tab, pred_out_bin_tab,
+    sp_ids,
     dt::Float32,
     cell_size_deg::Float32,
     depth_res_m::Float32,
@@ -864,88 +1017,89 @@ end
         total_predator_biomass::Float32 = resource_biomass[x, y, z, r]
 
         if total_predator_biomass > 1.0f-9 && size(resource_traits, 2) >= 9
-            pred_μ = Float32(resource_traits[r,8])
-            pred_σ = Float32(resource_traits[r,9])
+            predator_dim_idx = n_species + r
+            # True biological mean size (lognormal), from the per-run table
+            predator_mean_size = pred_mean_tab[r]
+            min_prey_size = resource_traits[r, 1] * predator_mean_size
+            max_prey_size = resource_traits[r, 2] * predator_mean_size
+            cell_volume_m3 = (cell_size_deg * 111320.0f0)^2.0f0 * depth_res_m
+            cell_idx_surv = get_cell_id(x, y, z, lonres, latres)
 
-            for pred_bin in 1:n_resource_size_bins
-                predator_dim_idx = n_species + r
-                
-                # Verify that row indices and column indices of size_bin_thresholds are strictly inside boundary layout
-                if (pred_bin >= 1 && (pred_bin + 1) <= size(size_bin_thresholds, 1) &&
-                    predator_dim_idx >= 1 && predator_dim_idx <= size(size_bin_thresholds, 2))
+            # Agent survey. It depends only on the predator's prey size range, which is
+            # the same for every predator size bin, so it is done once per cell and
+            # resource rather than once per bin (same summation order, same values).
+            total_agent_biomass::Float32 = 0.0f0
+            total_agent_energy::Float32 = 0.0f0
+            agent_weighted_preference::Float32 = 0.0f0
+            for sp in 1:length(all_prey_cell_starts)
+                prey_cell_starts_arr = gpu_get_tuple_element(all_prey_cell_starts, sp)
+                prey_cell_ends_arr   = gpu_get_tuple_element(all_prey_cell_ends, sp)
+                prey_sorted_id_arr   = gpu_get_tuple_element(all_prey_sorted_id, sp)
+                prey_alive_arr       = gpu_get_tuple_element(all_prey_alive, sp)
+                prey_length_arr      = gpu_get_tuple_element(all_prey_length, sp)
+                prey_biomass_school_arr = gpu_get_tuple_element(all_prey_biomass_school, sp)
+                prey_biomass_ind_arr = gpu_get_tuple_element(all_prey_biomass_ind, sp)
 
-                    lower_bound_pred = size_bin_thresholds[pred_bin, predator_dim_idx]
-                    upper_bound_pred = size_bin_thresholds[pred_bin+1, predator_dim_idx]
-                    
-                    # True biological mean size (lognormal)
-                    predator_mean_size = exp(pred_μ + 0.5f0 * pred_σ^2)
-
-                    proportion_in_bin = calculate_proportion_in_bin(lower_bound_pred, upper_bound_pred, pred_μ, pred_σ)
-                    pred_biom::Float32 = total_predator_biomass * proportion_in_bin
-
-                    if pred_biom > 1.0f-9
-                        min_prey_ratio = resource_traits[r, 1]
-                        max_prey_ratio = resource_traits[r, 2]
-                        
-                        min_prey_size = min_prey_ratio * predator_mean_size
-                        max_prey_size = max_prey_ratio * predator_mean_size
-                        
-                        total_agent_biomass::Float32 = 0.0f0
-                        total_agent_energy::Float32 = 0.0f0
-                        total_weighted_preference::Float32 = 0.0f0 
-
-                        # Agent Survey
-                        cell_idx_surv = get_cell_id(x, y, z, lonres, latres)
-                        
-                        # Unrolled compile-time safe element loops over NTuple fields
-                        for sp in 1:length(all_prey_cell_starts)
-                            prey_cell_starts_arr = gpu_get_tuple_element(all_prey_cell_starts, sp)
-                            prey_cell_ends_arr   = gpu_get_tuple_element(all_prey_cell_ends, sp)
-                            prey_sorted_id_arr   = gpu_get_tuple_element(all_prey_sorted_id, sp)
-                            prey_alive_arr       = gpu_get_tuple_element(all_prey_alive, sp)
-                            prey_length_arr      = gpu_get_tuple_element(all_prey_length, sp)
-                            prey_biomass_school_arr = gpu_get_tuple_element(all_prey_biomass_school, sp)
-                            prey_biomass_ind_arr = gpu_get_tuple_element(all_prey_biomass_ind, sp)
-
-                            n_cells_sp = length(prey_cell_starts_arr)
-                            
-                            if 1 <= cell_idx_surv <= n_cells_sp
-                                c_start = prey_cell_starts_arr[cell_idx_surv]
-                                c_end   = prey_cell_ends_arr[cell_idx_surv]
-                                if c_start > 0
-                                    for kk in c_start:c_end
-                                        if kk >= 1 && kk <= length(prey_sorted_id_arr)
-                                            i = prey_sorted_id_arr[kk]
-                                            if i >= 1 && i <= length(prey_alive_arr) && prey_alive_arr[i] == 1.0f0
-                                                # Guard lookups using each array's own individual bounds
-                                                if i <= length(prey_length_arr) && i <= length(prey_biomass_school_arr) && i <= length(prey_biomass_ind_arr)
-                                                    if prey_length_arr[i] >= min_prey_size && prey_length_arr[i] <= max_prey_size
-                                                        biom = prey_biomass_school_arr[i]
-                                                        energy_density_sp = sp <= length(agent_energy_densities) ? agent_energy_densities[sp] : 0.0f0
-                                                        energy = biom * energy_density_sp
-                                                        total_agent_biomass += biom
-                                                        total_agent_energy += energy
-                                                        total_weighted_preference += energy * prey_biomass_ind_arr[i]
-                                                    end
-                                                end
-                                            end
+                n_cells_sp = length(prey_cell_starts_arr)
+                if 1 <= cell_idx_surv <= n_cells_sp
+                    c_start = prey_cell_starts_arr[cell_idx_surv]
+                    c_end   = prey_cell_ends_arr[cell_idx_surv]
+                    if c_start > 0
+                        for kk in c_start:c_end
+                            if kk >= 1 && kk <= length(prey_sorted_id_arr)
+                                i = prey_sorted_id_arr[kk]
+                                if i >= 1 && i <= length(prey_alive_arr) && prey_alive_arr[i] == 1.0f0
+                                    if i <= length(prey_length_arr) && i <= length(prey_biomass_school_arr) && i <= length(prey_biomass_ind_arr)
+                                        if prey_length_arr[i] >= min_prey_size && prey_length_arr[i] <= max_prey_size
+                                            biom = prey_biomass_school_arr[i]
+                                            energy_density_sp = sp <= length(agent_energy_densities) ? agent_energy_densities[sp] : 0.0f0
+                                            energy = biom * energy_density_sp
+                                            total_agent_biomass += biom
+                                            total_agent_energy += energy
+                                            agent_weighted_preference += energy * prey_biomass_ind_arr[i]
                                         end
                                     end
                                 end
                             end
                         end
+                    end
+                end
+            end
 
+            # Per-species share weights (also independent of the predator size bin).
+            sp_weights = map(sp_ids) do sp
+                total_agent_energy > 1.0f-9 ? _cell_agent_weight(
+                    gpu_get_tuple_element(all_prey_cell_starts, sp),
+                    gpu_get_tuple_element(all_prey_cell_ends, sp),
+                    gpu_get_tuple_element(all_prey_sorted_id, sp),
+                    gpu_get_tuple_element(all_prey_alive, sp),
+                    gpu_get_tuple_element(all_prey_length, sp),
+                    gpu_get_tuple_element(all_prey_biomass_school, sp),
+                    gpu_get_tuple_element(all_prey_biomass_ind, sp),
+                    sp <= length(agent_energy_densities) ? agent_energy_densities[sp] : 0.0f0,
+                    cell_idx_surv, min_prey_size, max_prey_size) : 0.0f0
+            end
+
+            for pred_bin in 1:n_resource_size_bins
+                # Verify that row indices and column indices of size_bin_thresholds are strictly inside boundary layout
+                if (pred_bin >= 1 && (pred_bin + 1) <= size(size_bin_thresholds, 1) &&
+                    predator_dim_idx >= 1 && predator_dim_idx <= size(size_bin_thresholds, 2))
+
+                    proportion_in_bin = prop_tab[pred_bin, r]
+                    pred_biom::Float32 = total_predator_biomass * proportion_in_bin
+
+                    if pred_biom > 1.0f-9
+                        total_weighted_preference::Float32 = agent_weighted_preference
                         total_resource_biomass::Float32 = 0.0f0
                         total_resource_energy::Float32 = 0.0f0
                         
-                        # Resource Survey
+                        # Resource Survey (reads the live resource grid, which this kernel
+                        # updates as it goes, so it stays inside the predator-bin loop)
                         for prey_r in 1:n_resources
                             # No Cannibalism: Background resource species r cannot target background resource species prey_r if they match
                             if prey_r != r && prey_r <= size(resource_biomass, 4)
                                 total_prey_biomass = resource_biomass[x, y, z, prey_r]
                                 if total_prey_biomass > 1.0f-9 && prey_r <= size(resource_traits, 1) && size(resource_traits, 2) >= 9
-                                    prey_μ = resource_traits[prey_r, 8]
-                                    prey_σ = resource_traits[prey_r, 9]
                                     energy_density_r = resource_traits[prey_r, 7]
                                     for prey_bin in 1:n_resource_size_bins
                                         prey_dim_idx = n_species + prey_r
@@ -954,21 +1108,16 @@ end
                                         if (prey_bin >= 1 && (prey_bin + 1) <= size(size_bin_thresholds, 1) &&
                                             prey_dim_idx >= 1 && prey_dim_idx <= size(size_bin_thresholds, 2))
 
-                                            lower_bound_prey = size_bin_thresholds[prey_bin, prey_dim_idx]
-                                            upper_bound_prey = size_bin_thresholds[prey_bin+1, prey_dim_idx]
-                                            prey_mean_size = lower_bound_prey + (upper_bound_prey - lower_bound_prey) * 0.5f0
+                                            prey_mean_size = mid_tab[prey_bin, prey_r]
 
                                             if prey_mean_size >= min_prey_size && prey_mean_size <= max_prey_size
-                                                proportion_in_prey_bin = calculate_proportion_in_bin(lower_bound_prey, upper_bound_prey, prey_μ, prey_σ)
+                                                proportion_in_prey_bin = prop_tab[prey_bin, prey_r]
 
                                                 biomass_in_prey_bin = total_prey_biomass * proportion_in_prey_bin
                                                 if biomass_in_prey_bin > 0.0f0
-                                                    a_prey = resource_traits[prey_r, 5]
-                                                    b_prey = resource_traits[prey_r, 6]
-                                                    prey_ind_biom = a_prey * (prey_mean_size / 10f0)^b_prey
+                                                    prey_ind_biom = ind_biom_tab[prey_bin, prey_r]
                                                     
                                                     energy = biomass_in_prey_bin * energy_density_r
-                                                    bin_weight = energy * prey_ind_biom
                                                     
                                                     total_resource_biomass += biomass_in_prey_bin
                                                     total_resource_energy += energy
@@ -990,7 +1139,6 @@ end
                             max_ingestion = resource_traits[r, 3] # Daily_Ration
                             h_time = resource_traits[r, 4]        # Handling_Time (days)
                             
-                            cell_volume_m3 = (cell_size_deg * 111320.0f0)^2.0f0 * depth_res_m
                             a = max_ingestion 
                             N = total_available_energy / cell_volume_m3 
                             
@@ -1005,52 +1153,25 @@ end
 
                             if total_agent_energy > 1.0f-9
                                 for sp in 1:length(all_prey_cell_starts)
-                                    prey_cell_starts_arr = gpu_get_tuple_element(all_prey_cell_starts, sp)
-                                    prey_cell_ends_arr   = gpu_get_tuple_element(all_prey_cell_ends, sp)
-                                    prey_sorted_id_arr   = gpu_get_tuple_element(all_prey_sorted_id, sp)
-                                    prey_alive_arr       = gpu_get_tuple_element(all_prey_alive, sp)
-                                    prey_length_arr      = gpu_get_tuple_element(all_prey_length, sp)
-                                    prey_biomass_school_arr = gpu_get_tuple_element(all_prey_biomass_school, sp)
-                                    prey_biomass_ind_arr = gpu_get_tuple_element(all_prey_biomass_ind, sp)
-
-                                    n_cells_sp2 = length(prey_cell_starts_arr)
-                                    if 1 <= cell_idx_surv <= n_cells_sp2
-                                        c_start2 = prey_cell_starts_arr[cell_idx_surv]
-                                        c_end2   = prey_cell_ends_arr[cell_idx_surv]
-                                        if c_start2 > 0
-                                            sp_weight = 0.0f0
-                                            energy_density_sp = sp <= length(agent_energy_densities) ? agent_energy_densities[sp] : 0.0f0
-                                            for kk in c_start2:c_end2
-                                                if kk >= 1 && kk <= length(prey_sorted_id_arr)
-                                                    i = prey_sorted_id_arr[kk]
-                                                    if i >= 1 && i <= length(prey_alive_arr) && prey_alive_arr[i] == 1.0f0
-                                                        if i <= length(prey_length_arr) && i <= length(prey_biomass_school_arr) && i <= length(prey_biomass_ind_arr)
-                                                            if prey_length_arr[i] >= min_prey_size && prey_length_arr[i] <= max_prey_size
-                                                                sp_weight += prey_biomass_school_arr[i] * energy_density_sp * prey_biomass_ind_arr[i]
-                                                            end
-                                                        end
-                                                    end
-                                                end
-                                            end
-                                            if sp_weight > 0.0f0
-                                                prop_sp = sp_weight / total_weighted_preference
-                                                biomass_eaten_sp = (total_consumption_J * prop_sp) / energy_density_sp
-                                                
-                                                # Bound check before writing to multidimensional tracking grid
-                                                if (x > 0 && x <= size(agent_biomass_eaten_grid, 1) &&
-                                                    y > 0 && y <= size(agent_biomass_eaten_grid, 2) &&
-                                                    z > 0 && z <= size(agent_biomass_eaten_grid, 3) &&
-                                                    r > 0 && r <= size(agent_biomass_eaten_grid, 4) &&
-                                                    pred_bin > 0 && pred_bin <= size(agent_biomass_eaten_grid, 5) &&
-                                                    sp > 0 && sp <= size(agent_biomass_eaten_grid, 6))
-                                                    @atomic agent_biomass_eaten_grid[x, y, z, r, pred_bin, sp] += biomass_eaten_sp
-                                                    # Weight (sum of biomass_school * biomass_ind over the agents of `sp`
-                                                    # in this cell inside the predator's prey size range) used to share
-                                                    # the cell's removal among those agents.
-                                                    if energy_density_sp > 0.0f0
-                                                        @atomic agent_prey_weight_grid[x, y, z, r, pred_bin, sp] += sp_weight / energy_density_sp
-                                                    end
-                                                end
+                                    sp_weight = gpu_get_tuple_element(sp_weights, sp)
+                                    if sp_weight > 0.0f0
+                                        energy_density_sp = sp <= length(agent_energy_densities) ? agent_energy_densities[sp] : 0.0f0
+                                        prop_sp = sp_weight / total_weighted_preference
+                                        biomass_eaten_sp = (total_consumption_J * prop_sp) / energy_density_sp
+                                        
+                                        # Bound check before writing to multidimensional tracking grid
+                                        if (x > 0 && x <= size(agent_biomass_eaten_grid, 1) &&
+                                            y > 0 && y <= size(agent_biomass_eaten_grid, 2) &&
+                                            z > 0 && z <= size(agent_biomass_eaten_grid, 3) &&
+                                            r > 0 && r <= size(agent_biomass_eaten_grid, 4) &&
+                                            pred_bin > 0 && pred_bin <= size(agent_biomass_eaten_grid, 5) &&
+                                            sp > 0 && sp <= size(agent_biomass_eaten_grid, 6))
+                                            @atomic agent_biomass_eaten_grid[x, y, z, r, pred_bin, sp] += biomass_eaten_sp
+                                            # Weight (sum of biomass_school * biomass_ind over the agents of `sp`
+                                            # in this cell inside the predator's prey size range) used to share
+                                            # the cell's removal among those agents.
+                                            if energy_density_sp > 0.0f0
+                                                @atomic agent_prey_weight_grid[x, y, z, r, pred_bin, sp] += sp_weight / energy_density_sp
                                             end
                                         end
                                     end
@@ -1062,8 +1183,6 @@ end
                                     if prey_r != r && prey_r <= size(resource_biomass, 4)
                                         total_prey_biomass = resource_biomass[x, y, z, prey_r]
                                         if total_prey_biomass > 0.0f0 && prey_r <= size(resource_traits, 1) && size(resource_traits, 2) >= 9
-                                            prey_μ = resource_traits[prey_r, 8]
-                                            prey_σ = resource_traits[prey_r, 9]
                                             energy_density_r = resource_traits[prey_r, 7]
                                             total_consumed_from_this_prey_r::Float32 = 0.0f0
                                             for prey_bin in 1:n_resource_size_bins
@@ -1071,18 +1190,14 @@ end
                                                 if (prey_bin >= 1 && (prey_bin + 1) <= size(size_bin_thresholds, 1) &&
                                                     prey_dim_idx >= 1 && prey_dim_idx <= size(size_bin_thresholds, 2))
 
-                                                    lower_bound_prey = size_bin_thresholds[prey_bin, prey_dim_idx]
-                                                    upper_bound_prey = size_bin_thresholds[prey_bin+1, prey_dim_idx]
-                                                    prey_mean_size = lower_bound_prey + (upper_bound_prey - lower_bound_prey) * 0.5f0
+                                                    prey_mean_size = mid_tab[prey_bin, prey_r]
 
                                                     if prey_mean_size >= min_prey_size && prey_mean_size <= max_prey_size
-                                                        proportion_in_prey_bin = calculate_proportion_in_bin(lower_bound_prey, upper_bound_prey, prey_μ, prey_σ)
+                                                        proportion_in_prey_bin = prop_tab[prey_bin, prey_r]
 
                                                         biomass_in_prey_bin = total_prey_biomass * proportion_in_prey_bin
                                                         if biomass_in_prey_bin > 0.0f0
-                                                            a_prey = resource_traits[prey_r, 5]
-                                                            b_prey = resource_traits[prey_r, 6]
-                                                            prey_ind_biom = a_prey * (prey_mean_size / 10f0)^b_prey
+                                                            prey_ind_biom = ind_biom_tab[prey_bin, prey_r]
                                                             
                                                             energy = biomass_in_prey_bin * energy_density_r
                                                             bin_weight = energy * prey_ind_biom
@@ -1092,9 +1207,8 @@ end
                                                             consumed_biomass = consumed_energy / energy_density_r
                                                             total_consumed_from_this_prey_r += consumed_biomass
                                                             
-                                                            predator_dim_idx = n_species + r
-                                                            pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, output_bin_thresholds)
-                                                            prey_size_bin_for_output = find_species_size_bin(prey_mean_size, prey_dim_idx, output_bin_thresholds)
+                                                            pred_size_bin_for_output = pred_out_bin_tab[r]
+                                                            prey_size_bin_for_output = out_bin_tab[prey_bin, prey_r]
                                                             
                                                             # Comprehensive bounds safety checks on write
                                                             if (_dcell(x, size(consumption_array, 1)) > 0 && _dcell(x, size(consumption_array, 1)) <= size(consumption_array, 1) &&
@@ -1137,6 +1251,8 @@ end
     agent_biomass_eaten_grid,
     agent_prey_weight_grid,
     resource_traits,
+    pred_mean_tab,
+    out_bin_tab,
     consumption_array,
     Pmort,
     size_bin_thresholds,
@@ -1174,7 +1290,7 @@ end
             total_biomass_eaten_potential::Float32 = 0.0f0
             for r in 1:size(agent_biomass_eaten_grid, 4)
                 if r <= size(resource_traits, 1) && size(resource_traits, 2) >= 9
-                    pred_mean = exp(resource_traits[r, 8] + 0.5f0 * resource_traits[r, 9]^2)
+                    pred_mean = pred_mean_tab[r]
                     in_range = length_arr[i] >= resource_traits[r, 1] * pred_mean && length_arr[i] <= resource_traits[r, 2] * pred_mean
                     if in_range
                         for pred_bin in 1:size(agent_biomass_eaten_grid, 5)
@@ -1209,17 +1325,18 @@ end
                         if biomass_school[i] > 0
                             biomass_proportion_consumed = actual_biomass_removed / biomass_school[i]
                             energy_removed = energy[i] * biomass_proportion_consumed
-                            @atomic energy[i] -= energy_removed
-                            @atomic biomass_school[i] -= actual_biomass_removed
-                            # `abundance` is an Int64 array; subtracting a Float32 here is an
-                            # atomic operand/element type mismatch that can corrupt memory.
-                            # Convert the decrement to the array's own element type.
-                            @atomic abundance[i] -= eltype(abundance)(inds_removed)
+                            # One thread owns agent i, so plain updates are race-free.
+                            energy[i] -= energy_removed
+                            biomass_school[i] -= actual_biomass_removed
+                            abundance[i] -= eltype(abundance)(inds_removed)
                         end
+
+                        my_length = length_arr[i]
+                        prey_size_bin = find_species_size_bin(my_length, sp_idx, output_bin_thresholds)
 
                         # Strictly guard sp_idx column indexing bounds of the size bin thresholds
                         if sp_idx >= 1 && sp_idx <= size(size_bin_thresholds, 2)
-                            prey_bin_P = find_species_size_bin(length_arr[i], sp_idx, output_bin_thresholds)
+                            prey_bin_P = prey_size_bin
                             
                             if (x > 0 && x <= size(Pmort, 1) && 
                                 y > 0 && y <= size(Pmort, 2) && 
@@ -1232,12 +1349,12 @@ end
                         end
                         
                         for r in 1:size(agent_biomass_eaten_grid, 4)
+                            pred_mean_l = r <= length(pred_mean_tab) ? pred_mean_tab[r] : 0.0f0
                             for pred_bin in 1:size(agent_biomass_eaten_grid, 5)
                                 potential_eaten_by_this_bin = 0.0f0
                                 if sp_idx <= size(agent_biomass_eaten_grid, 6) && r <= size(resource_traits, 1)
                                     w_cell = agent_prey_weight_grid[x, y, z, r, pred_bin, sp_idx]
-                                    pred_mean_l = exp(resource_traits[r, 8] + 0.5f0 * resource_traits[r, 9]^2)
-                                    if w_cell > 0.0f0 && length_arr[i] >= resource_traits[r, 1] * pred_mean_l && length_arr[i] <= resource_traits[r, 2] * pred_mean_l
+                                    if w_cell > 0.0f0 && my_length >= resource_traits[r, 1] * pred_mean_l && my_length <= resource_traits[r, 2] * pred_mean_l
                                         potential_eaten_by_this_bin = agent_biomass_eaten_grid[x, y, z, r, pred_bin, sp_idx] * min(my_weight / w_cell, 1.0f0)
                                     end
                                 end
@@ -1252,14 +1369,8 @@ end
                                     if (pred_bin >= 1 && (pred_bin + 1) <= size(size_bin_thresholds, 1) &&
                                         predator_dim_idx >= 1 && predator_dim_idx <= size(size_bin_thresholds, 2))
 
-                                        local predator_mean_size::Float32
-                                        lower_bound = size_bin_thresholds[pred_bin, predator_dim_idx]
-                                        upper_bound = size_bin_thresholds[pred_bin+1, predator_dim_idx]
-                                        predator_mean_size = lower_bound + (upper_bound - lower_bound) * 0.5f0
-                                        
-                                        pred_size_bin_for_output = find_species_size_bin(predator_mean_size, predator_dim_idx, output_bin_thresholds)
-                                        my_length = length_arr[i]
-                                        prey_size_bin = find_species_size_bin(my_length, sp_idx, output_bin_thresholds)
+                                        # Output bin of the predator bin's midpoint (per-run table)
+                                        pred_size_bin_for_output = out_bin_tab[pred_bin, r]
                                         
                                         # Safety bounds check before final tracking matrix logging
                                         if (_dcell(x, size(consumption_array, 1)) > 0 && _dcell(x, size(consumption_array, 1)) <= size(consumption_array, 1) &&
@@ -1291,57 +1402,28 @@ end
 function resource_predation!(model::MarineModel, output::MarineOutputs)
     arch = model.arch
     build_spatial_index!(model)
-    g = model.depths.grid
-    lonres = Int(g[g.Name .== "lonres", :Value][1])
-    latres = Int(g[g.Name .== "latres", :Value][1])
-    depthres = Int(g[g.Name .== "depthres", :Value][1])
-    n_sp = model.n_species
-    n_res = Int(model.n_resource)
-    rt = model.resource_trait
+    if Int(model.n_resource) == 0; return; end
 
-    if n_res == 0; return; end
+    c = resource_predation_cache(model)
+    # Scratch grids are reused between steps; zero them instead of reallocating.
+    fill!(c.eaten, 0.0f0)
+    fill!(c.weight, 0.0f0)
 
-    grid_params = (
-        cell_size_deg = Float32(g[g.Name .== "cellsize", :Value][1]),
-        depth_res_m = Float32(g[g.Name .== "depthmax", :Value][1] / depthres)
-    )
-
-    size_bin_thresholds = model.size_bin_thresholds
-    n_thresholds = Int32(size(size_bin_thresholds,1)-2)
-    n_resource_size_bins = n_thresholds + 1
-    
-    resource_total_biomass = model.resources.biomass 
-    agent_biomass_eaten_grid = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_res, n_resource_size_bins, n_sp))
-    agent_prey_weight_grid = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_res, n_resource_size_bins, n_sp))
-
-    trait_order = [:Min_Prey, :Max_Prey, :Daily_Ration, :Handling_Time, :LWR_a, :LWR_b, :Energy_density]
-    traits_cpu = zeros(Float32, n_res, length(trait_order) + 2)
-    for (i, name) in enumerate(trait_order)
-        traits_cpu[:, i] .= Float32.(rt[!, name])
-    end
-    for r in 1:n_res
-        μ, σ = lognormal_params_from_minmax(rt.Min_Size[r], rt.Max_Size[r])
-        traits_cpu[r, length(trait_order) + 1] = Float32(μ)
-        traits_cpu[r, length(trait_order) + 2] = Float32(σ)
-    end
-
-    resource_traits_matrix = array_type(arch)(traits_cpu)
-    agent_energy_densities_gpu = array_type(arch)([Float32(animal.p.Energy_density.second[sp]) for (sp, animal) in enumerate(model.individuals.animals)])
-
+    animals = model.individuals.animals
     # Convert all focal prey data struct properties to standard NTuples of standard 1D CuArrays
-    all_prey_cell_starts = tuple((animal.data.cell_starts for animal in model.individuals.animals)...)
-    all_prey_cell_ends   = tuple((animal.data.cell_ends for animal in model.individuals.animals)...)
-    all_prey_sorted_id   = tuple((animal.data.sorted_id for animal in model.individuals.animals)...)
-    all_prey_alive       = tuple((animal.data.alive for animal in model.individuals.animals)...)
-    all_prey_length      = tuple((animal.data.length for animal in model.individuals.animals)...)
-    all_prey_biomass_school = tuple((animal.data.biomass_school for animal in model.individuals.animals)...)
-    all_prey_biomass_ind = tuple((animal.data.biomass_ind for animal in model.individuals.animals)...)
+    all_prey_cell_starts = tuple((animal.data.cell_starts for animal in animals)...)
+    all_prey_cell_ends   = tuple((animal.data.cell_ends for animal in animals)...)
+    all_prey_sorted_id   = tuple((animal.data.sorted_id for animal in animals)...)
+    all_prey_alive       = tuple((animal.data.alive for animal in animals)...)
+    all_prey_length      = tuple((animal.data.length for animal in animals)...)
+    all_prey_biomass_school = tuple((animal.data.biomass_school for animal in animals)...)
+    all_prey_biomass_ind = tuple((animal.data.biomass_ind for animal in animals)...)
 
-    kernel_calc = calculate_potential_mortality!(device(arch), (8,8,4,1), (lonres, latres, depthres, n_res))
+    kernel_calc = calculate_potential_mortality!(device(arch), (8,8,4,1), (c.lonres, c.latres, c.depthres, c.n_res))
     kernel_calc(
-        agent_biomass_eaten_grid,
-        agent_prey_weight_grid,
-        resource_total_biomass,
+        c.eaten,
+        c.weight,
+        model.resources.biomass,
         all_prey_cell_starts,
         all_prey_cell_ends,
         all_prey_sorted_id,
@@ -1350,41 +1432,44 @@ function resource_predation!(model::MarineModel, output::MarineOutputs)
         all_prey_biomass_school,
         all_prey_biomass_ind,
         output.consumption,
-        size_bin_thresholds,
-        model.output_bin_thresholds,
-        Int32(n_sp),
-        Int32(n_res),
-        n_thresholds,
-        resource_traits_matrix,
-        agent_energy_densities_gpu,
+        model.size_bin_thresholds,
+        Int32(c.n_sp),
+        Int32(c.n_res),
+        c.n_thresholds,
+        c.traits,
+        c.energy_densities,
+        c.prop_tab, c.mid_tab, c.ind_biom_tab, c.out_bin_tab, c.pred_mean_tab, c.pred_out_bin_tab,
+        c.sp_ids,
         Float32(model.dt),
-        grid_params.cell_size_deg,
-        grid_params.depth_res_m,
-        Int32(lonres),
-        Int32(latres)
+        c.cell_size_deg,
+        c.depth_res_m,
+        Int32(c.lonres),
+        Int32(c.latres)
     )
 
-    # `calculate_potential_mortality!` writes agent_biomass_eaten_grid, which the
+    # `calculate_potential_mortality!` writes the eaten/weight grids, which the
     # per-species `apply_and_log_mortality!` launches below read. Force completion of
     # the producer kernel before launching the consumers so there is no read/write
     # hazard on that intermediate buffer.
     KernelAbstractions.synchronize(device(arch))
 
-    for sp_idx in 1:n_sp
-        agents = model.individuals.animals[sp_idx].data
+    for sp_idx in 1:c.n_sp
+        agents = animals[sp_idx].data
         if length(agents.x) > 0
             kernel_apply = apply_and_log_mortality!(device(arch), 256, (length(agents.x),))
             kernel_apply(
                 agents.alive, agents.pool_x, agents.pool_y, agents.pool_z, agents.biomass_ind, agents.biomass_school, agents.energy, agents.abundance, agents.length, agents.vulnerability,
-                agent_biomass_eaten_grid,
-                agent_prey_weight_grid,
-                resource_traits_matrix,
+                c.eaten,
+                c.weight,
+                c.traits,
+                c.pred_mean_tab,
+                c.out_bin_tab,
                 output.consumption,
                 output.Pmort,
-                size_bin_thresholds,
+                model.size_bin_thresholds,
                 model.output_bin_thresholds,
                 Int32(sp_idx),
-                Int32(n_sp)
+                Int32(c.n_sp)
             )
         end
     end

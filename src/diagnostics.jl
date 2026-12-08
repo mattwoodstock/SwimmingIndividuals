@@ -54,7 +54,7 @@ tracking_on() = budget_on() || RESIDUAL_M[]
 function update_explicit_mortality!(model, sp::Int)
     RESIDUAL_M[] || return
     d = model.individuals.animals[sp].data
-    alive = Array(d.alive); age = Array(d.age); ab = Array(d.abundance)
+    alive = host_array(d.alive); age = host_array(d.age); ab = host_array(d.abundance)   # read-only
     lv = Float32(model.individuals.animals[sp].p.Larval_Duration[2][sp])
     n = sum(Float64(ab[i]) for i in eachindex(alive) if alive[i] == 1.0f0 && age[i] >= lv; init=0.0)
     w = clamp(model.dt / (RESIDUAL_M_WINDOW[] * 1440.0), 0.0, 1.0)

@@ -195,7 +195,7 @@ end
 
                         proportion_removed = biomass_of_catch / biomass_school[i]
                         @atomic energy[i] -= energy[i] * proportion_removed
-                        @atomic abundance[i] -= Float32(inds_to_catch)
+                        abundance[i] -= eltype(abundance)(Float32(inds_to_catch))   # one thread per agent; same integer result as the old atomic
                         @atomic biomass_school[i] -= biomass_of_catch
                         if abundance[i] <= 0.0f0
                             alive[i] = 0.0f0
@@ -229,7 +229,7 @@ end
                                 # Remove from school
                                 proportion_removed = biomass_of_catch / biomass_school[i]
                                 @atomic energy[i] -= energy[i] * proportion_removed
-                                @atomic abundance[i] -= Float32(inds_to_catch)
+                                abundance[i] -= eltype(abundance)(Float32(inds_to_catch))   # one thread per agent; same integer result as the old atomic
                                 @atomic biomass_school[i] -= biomass_of_catch
 
                                 if abundance[i] <= 0.0f0

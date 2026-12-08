@@ -26,6 +26,7 @@ function setup_and_run_model(config_filename="files.csv")
     end
 
     ## 1. Load configuration databases
+    clear_csv_cache!()   # inputs may differ between runs in one session (calibration)
     files = CSV.read(config_path, DataFrame)
     
     # Resolve scenario and results directories

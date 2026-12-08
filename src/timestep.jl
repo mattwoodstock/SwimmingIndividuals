@@ -126,7 +126,7 @@ function TimeStep!(sim::MarineSimulation)
     for spec in 1:species
         # Dynamic storage resizing pass
         if model.iteration % 10 == 0
-            n_alive = count(x -> x == 1.0f0, Array(model.individuals.animals[spec].data.alive))
+            n_alive = count(x -> x == 1.0f0, host_array(model.individuals.animals[spec].data.alive))
             current_maxN = length(model.individuals.animals[spec].data.x)
             if n_alive > current_maxN * 0.90
                 resize_agent_storage!(model, spec, floor(Int, current_maxN * 1.5))
@@ -138,8 +138,8 @@ function TimeStep!(sim::MarineSimulation)
         larval_duration = species_chars.Larval_Duration[2][spec]
 
         # Filter indices on CPU for biological eligibility
-        cpu_alive = Array(species_data.alive)
-        cpu_age = Array(species_data.age)
+        cpu_alive = host_array(species_data.alive)   # read-only here (no copy on the CPU)
+        cpu_age = host_array(species_data.age)
         
         alive_indices = Vector{Int32}(findall(i -> cpu_alive[i] == 1.0f0, eachindex(cpu_alive)))
         modeled_indices = Vector{Int32}(findall(i -> cpu_alive[i] == 1.0f0 && cpu_age[i] >= larval_duration, eachindex(cpu_alive)))
@@ -186,13 +186,13 @@ function TimeStep!(sim::MarineSimulation)
             # it run periodically with no change to the merge algorithm itself.
             if RUNTIME_CONFIG[:merge_every] <= 1 || (model.iteration % RUNTIME_CONFIG[:merge_every] == 0)
                 print("merge | ")
-                data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(species_data))))
-                size_bin_thresholds_cpu = Array(model.size_bin_thresholds)
+                data_cpu = host_view(species_data)   # in place on the CPU; a host copy on the GPU
+                size_bin_thresholds_cpu = host_array(model.size_bin_thresholds)
 
                 merge_agents!(data_cpu, spec, size_bin_thresholds_cpu, Int(sim.ΔT), Int64(round(species_chars.School_Size[2][spec])))
 
                 # Sync consolidated results back to device memory
-                copyto!(species_data, data_cpu)
+                sync_to_device!(species_data, data_cpu)
             end
         end
         

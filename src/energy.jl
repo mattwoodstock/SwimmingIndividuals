@@ -31,7 +31,7 @@ function read_recruitment_params(model::MarineModel, sp::Int, spawner_map::Abstr
     have_file = any(model.files.File .== "recruitment_env")
     row = nothing
     if have_file
-        df = CSV.read(model.files[model.files.File .== "recruitment_env", :Destination][1], DataFrame)
+        df = cached_csv_for(model.files, "recruitment_env")
         ridx = findfirst(==(species_name), df.Species)
         if ridx !== nothing
             row = df[ridx, :]
@@ -72,16 +72,17 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
 
     # Generic host copy of EVERY agent field (so fields added to
     # construct_individuals flow through energetics and reproduction unchanged).
-    data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(agent_data_device))))
+    # (host_view: on the CPU the device arrays are used in place, without copying.)
+    data_cpu = host_view(agent_data_device)
 
     daily_births = model.daily_birth_counters[sp]
-    temp_cpu = Array(temp)
-    size_bin_thresholds_cpu = Array(model.output_bin_thresholds)   # output (Smort/Omort) bins
-    smort_cpu = Array(outputs.Smort)
-    omort_cpu = Array(outputs.Omort)   # "other" mortality (senescence etc.)
+    temp_cpu = host_array(temp)
+    size_bin_thresholds_cpu = host_array(model.output_bin_thresholds)   # output (Smort/Omort) bins
+    smort_cpu = host_array(outputs.Smort)
+    omort_cpu = host_array(outputs.Omort)   # "other" mortality (senescence etc.)
 
     # --- 2. COMPUTE BIOENERGETICS ON CPU ---
-    spawn_season = CSV.read(model.files[model.files.File .== "reproduction", :Destination][1], DataFrame)
+    spawn_season = cached_csv_for(model.files, "reproduction")   # parsed once per run
     species_name = p_cpu.SpeciesLong.second[sp]
     row_idx = findfirst(==(species_name), spawn_season.Species)
     
@@ -114,8 +115,139 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
     # Taxon-specific bioenergetics (see taxon_energetics in this file).
     tx = taxon_energetics(p_cpu, sp)
 
+    # Trait values used per agent, looked up once (raw values: same types as before).
+    tr = (Larval_Duration = _raw_trait(p_cpu, :Larval_Duration, sp),
+          Energy_density = _raw_trait(p_cpu, :Energy_density, sp),
+          Taxa = _raw_trait(p_cpu, :Taxa, sp),
+          MR_type = _raw_trait(p_cpu, :MR_type, sp),
+          Max_Size = _raw_trait(p_cpu, :Max_Size, sp),
+          Activity_Mult = _raw_trait(p_cpu, :Activity_Mult, sp),
+          Resp_a = _raw_trait(p_cpu, :Resp_a, sp),
+          Resp_b = _raw_trait(p_cpu, :Resp_b, sp),
+          Resp_q = _raw_trait(p_cpu, :Resp_q, sp),
+          LWR_a = _raw_trait(p_cpu, :LWR_a, sp),
+          LWR_b = _raw_trait(p_cpu, :LWR_b, sp),
+          L_mat = _raw_trait(p_cpu, :L_mat, sp),
+          A_max_years = Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) > 0 ?
+                        Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) : 25.0)
+    _energy_agents!(data_cpu, temp_cpu, smort_cpu, omort_cpu, size_bin_thresholds_cpu,
+                    tr, tx, dt, sp, RUNTIME_CONFIG[:graded_starvation] == 1)
+
+    ## Double check that larvae cannot lose energy
+    larval_mask = (data_cpu.alive .== 1.0) .& (data_cpu.age .<= p_cpu.Larval_Duration.second[sp])
+    if any(larval_mask)
+        data_cpu.cost[larval_mask] .= 0.0f0
+    end
+    
+    # --- Process Reproduction on the CPU ---
+    repro_inds = findall((data_cpu.repro_energy .> (data_cpu.biomass_school .* Float32(p_cpu.Energy_density.second[sp]) .* 0.01f0)) .& 
+                         (data_cpu.alive .== 1.0) .& 
+                         (data_cpu.age .> p_cpu.Larval_Duration.second[sp]))
+
+    if !isempty(repro_inds) && spawn_val > 0
+        parent_data_for_repro = (
+            x = data_cpu.x[repro_inds], y = data_cpu.y[repro_inds], z = data_cpu.z[repro_inds],
+            pool_x = data_cpu.pool_x[repro_inds], pool_y = data_cpu.pool_y[repro_inds], pool_z = data_cpu.pool_z[repro_inds],
+            biomass_ind = data_cpu.biomass_ind[repro_inds], generation = data_cpu.generation[repro_inds]
+        )
+
+        # --- Environmental & density-dependent recruitment inputs ---------------
+        parent_temp = Float32.(temp_cpu[repro_inds])
+
+        # Local conspecific spawner biomass per parent cell.
+        grid_r = model.depths.grid
+        lonres_r = Int(grid_r[grid_r.Name .== "lonres", :Value][1])
+        latres_r = Int(grid_r[grid_r.Name .== "latres", :Value][1])
+        spawner_map = zeros(Float32, lonres_r, latres_r)
+        @inbounds for k in eachindex(data_cpu.alive)
+            if data_cpu.alive[k] == 1.0f0 && data_cpu.mature[k] == 1.0f0
+                px = data_cpu.pool_x[k]; py = data_cpu.pool_y[k]
+                if 1 <= px <= lonres_r && 1 <= py <= latres_r
+                    spawner_map[px, py] += data_cpu.biomass_school[k]
+                end
+            end
+        end
+        local_spawner_biomass = Float32[
+            (1 <= data_cpu.pool_x[i] <= lonres_r && 1 <= data_cpu.pool_y[i] <= latres_r) ?
+                spawner_map[data_cpu.pool_x[i], data_cpu.pool_y[i]] : 0.0f0
+            for i in repro_inds
+        ]
+
+        # Recruitment parameters (per species)
+        T_opt, T_sd, dd_beta, sigma_R = read_recruitment_params(model, sp, spawner_map)
+
+        repro_result = calculate_new_offspring_cpu(
+            p_cpu, parent_data_for_repro, data_cpu.repro_energy[repro_inds],
+            spawn_val, sp, current_date, daily_births;
+            parent_temp = parent_temp,
+            local_spawner_biomass = local_spawner_biomass,
+            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R
+        )
+        
+        if repro_result !== nothing
+            new_offspring, daily_births_update = repro_result
+            model.daily_birth_counters[sp] = daily_births_update
+
+            num_new = new_offspring === nothing ? 0 : length(new_offspring.x)
+
+            if num_new > 0
+                dead_slots = findall(data_cpu.alive .== 0)
+                
+                if num_new > length(dead_slots)
+                    current_maxN = length(data_cpu.x)
+                    needed_slots = num_new - length(dead_slots)
+                    new_maxN = max(floor(Int, current_maxN * 1.5), current_maxN + needed_slots)
+                    
+                    sync_to_device!(model.individuals.animals[sp].data, data_cpu)
+                    sync_to_device!(outputs.Smort, smort_cpu)
+                    sync_to_device!(outputs.Omort, omort_cpu)
+
+                    resize_agent_storage!(model, sp, new_maxN)
+
+                    agent_data_device = model.individuals.animals[sp].data
+                    data_cpu = host_view(agent_data_device)
+                    smort_cpu = host_array(outputs.Smort)
+                    omort_cpu = host_array(outputs.Omort)
+                    
+                    dead_slots = findall(data_cpu.alive .== 0)
+                end
+
+                num_to_add = min(num_new, length(dead_slots))
+
+                if num_to_add > 0
+                    slots_to_fill = @view dead_slots[1:num_to_add]
+                    for (field, values) in pairs(new_offspring)
+                        getproperty(data_cpu, field)[slots_to_fill] .= @view(values[1:num_to_add])
+                    end
+                    data_cpu.alive[slots_to_fill] .= 1.0
+                    # reset per-agent hydrodynamic / habitat state for new recruits
+                    hasproperty(data_cpu, :vulnerability) && (data_cpu.vulnerability[slots_to_fill] .= 1.0f0)
+                    for f in (:reynolds, :struct_assoc, :stay_flag, :residence)
+                        hasproperty(data_cpu, f) && (getproperty(data_cpu, f)[slots_to_fill] .= 0.0f0)
+                    end
+                end
+            end
+        end
+        
+        safe_spawn_val = clamp(Float32(spawn_val), 0.0f0, 1.0f0)
+        data_cpu.repro_energy[repro_inds] .*= (1.0f0 - safe_spawn_val)
+    end
+
+    # --- 3. UPDATE: Copy the modified CPU data back to the original device arrays ---
+    sync_to_device!(outputs.Smort, smort_cpu)
+    sync_to_device!(outputs.Omort, omort_cpu)
+    sync_to_device!(model.individuals.animals[sp].data, data_cpu)
+
+    return nothing
+end
+
+# Per-agent bioenergetics for one species (function barrier: every argument has a
+# concrete type here, so the loop compiles to type-stable code; the arithmetic and the
+# order of random draws are exactly those of the original inline loop).
+function _energy_agents!(data_cpu, temp_cpu, smort_cpu, omort_cpu, size_bin_thresholds_cpu,
+                         tr, tx, dt, sp::Int, graded::Bool)
     for ind in 1:length(data_cpu.x)
-        if (data_cpu.alive[ind] == 1.0) && (data_cpu.age[ind] > p_cpu.Larval_Duration.second[sp])
+        if (data_cpu.alive[ind] == 1.0) && (data_cpu.age[ind] > tr.Larval_Duration)
 
             # Gather Agent Properties
             my_temp = temp_cpu[ind]
@@ -129,12 +261,12 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             my_mature = data_cpu.mature[ind]
 
             # Get Species-Specific Trait Codes
-            energy_ed = p_cpu.Energy_density.second[sp]
-            taxa_code = p_cpu.Taxa.second[sp]
-            energy_type_code = p_cpu.MR_type.second[sp]
-            max_size = p_cpu.Max_Size.second[sp]
+            energy_ed = tr.Energy_density
+            taxa_code = tr.Taxa
+            energy_type_code = tr.MR_type
+            max_size = tr.Max_Size
 
-            activity_multiplier = p_cpu.Activity_Mult.second[sp]
+            activity_multiplier = tr.Activity_Mult
 
             # --- Respiration (R) ---
             R = 0.0
@@ -169,9 +301,9 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
                     cost_active = (rmr * activity_multiplier) * my_active_time
                     R_ind = cost_resting + cost_active
                 else # Default
-                    resp_a = p_cpu.Resp_a.second[sp]
-                    resp_b = p_cpu.Resp_b.second[sp]
-                    resp_q = p_cpu.Resp_q.second[sp]
+                    resp_a = tr.Resp_a
+                    resp_b = tr.Resp_b
+                    resp_q = tr.Resp_q
                     
                     # Robust handling of standard metabolic weight-scaling conventions.
                     # Prevents SMR double weight-scaling when positive literature exponents are loaded.
@@ -250,14 +382,14 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             # ===================================================================
             # --- Growth & Reproduction Logic ---
             # ===================================================================
-            lwr_a = p_cpu.LWR_a.second[sp]
-            lwr_b = p_cpu.LWR_b.second[sp]
+            lwr_a = tr.LWR_a
+            lwr_b = tr.LWR_b
             
             growth_energy = 0.0
             repro_energy_gain = 0.0
 
             if surplus_energy > 0.0
-                L50 = p_cpu.L_mat.second[sp]
+                L50 = tr.L_mat
 
                 if my_mature != 0.0 && tx.determinate
                     # Determinate growth (e.g. queen conch: the shell lip flares at
@@ -349,7 +481,7 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             # persistent deficit therefore dies off over about as long as it took to
             # drain its reserve. Default (`school`): the whole school dies at once.
             if my_energy < 0.0
-                if RUNTIME_CONFIG[:graded_starvation] == 1 && my_abundance > 1 && reserve_cap > 0.0
+                if graded && my_abundance > 1 && reserve_cap > 0.0
                     frac = clamp(-my_energy / reserve_cap, 0.0, 1.0)
                     n_dead = min(my_abundance, Int64(floor(my_abundance * frac + rand())))
                 else
@@ -372,8 +504,7 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             # --- Senescence (Strict Maximum Age Cutoff) ---
             # Senescence now acts strictly as a terminal cutoff at Max_Age (e.g., 25 years),
             # rather than building up an exponential probability hazard curve over time.
-            A_max_years = Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) > 0 ?
-                          Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) : 25.0
+            A_max_years = tr.A_max_years
             age_years = data_cpu.age[ind] / 365.0
             
             if age_years >= A_max_years
@@ -394,112 +525,6 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             data_cpu.ration_biomass[ind] = 0.0
         end
     end
-
-    ## Double check that larvae cannot lose energy
-    larval_mask = (data_cpu.alive .== 1.0) .& (data_cpu.age .<= p_cpu.Larval_Duration.second[sp])
-    if any(larval_mask)
-        data_cpu.cost[larval_mask] .= 0.0f0
-    end
-    
-    # --- Process Reproduction on the CPU ---
-    repro_inds = findall((data_cpu.repro_energy .> (data_cpu.biomass_school .* Float32(p_cpu.Energy_density.second[sp]) .* 0.01f0)) .& 
-                         (data_cpu.alive .== 1.0) .& 
-                         (data_cpu.age .> p_cpu.Larval_Duration.second[sp]))
-
-    if !isempty(repro_inds) && spawn_val > 0
-        parent_data_for_repro = (
-            x = data_cpu.x[repro_inds], y = data_cpu.y[repro_inds], z = data_cpu.z[repro_inds],
-            pool_x = data_cpu.pool_x[repro_inds], pool_y = data_cpu.pool_y[repro_inds], pool_z = data_cpu.pool_z[repro_inds],
-            biomass_ind = data_cpu.biomass_ind[repro_inds], generation = data_cpu.generation[repro_inds]
-        )
-
-        # --- Environmental & density-dependent recruitment inputs ---------------
-        parent_temp = Float32.(temp_cpu[repro_inds])
-
-        # Local conspecific spawner biomass per parent cell.
-        grid_r = model.depths.grid
-        lonres_r = Int(grid_r[grid_r.Name .== "lonres", :Value][1])
-        latres_r = Int(grid_r[grid_r.Name .== "latres", :Value][1])
-        spawner_map = zeros(Float32, lonres_r, latres_r)
-        @inbounds for k in eachindex(data_cpu.alive)
-            if data_cpu.alive[k] == 1.0f0 && data_cpu.mature[k] == 1.0f0
-                px = data_cpu.pool_x[k]; py = data_cpu.pool_y[k]
-                if 1 <= px <= lonres_r && 1 <= py <= latres_r
-                    spawner_map[px, py] += data_cpu.biomass_school[k]
-                end
-            end
-        end
-        local_spawner_biomass = Float32[
-            (1 <= data_cpu.pool_x[i] <= lonres_r && 1 <= data_cpu.pool_y[i] <= latres_r) ?
-                spawner_map[data_cpu.pool_x[i], data_cpu.pool_y[i]] : 0.0f0
-            for i in repro_inds
-        ]
-
-        # Recruitment parameters (per species)
-        T_opt, T_sd, dd_beta, sigma_R = read_recruitment_params(model, sp, spawner_map)
-
-        repro_result = calculate_new_offspring_cpu(
-            p_cpu, parent_data_for_repro, data_cpu.repro_energy[repro_inds],
-            spawn_val, sp, current_date, daily_births;
-            parent_temp = parent_temp,
-            local_spawner_biomass = local_spawner_biomass,
-            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R
-        )
-        
-        if repro_result !== nothing
-            new_offspring, daily_births_update = repro_result
-            model.daily_birth_counters[sp] = daily_births_update
-
-            num_new = new_offspring === nothing ? 0 : length(new_offspring.x)
-
-            if num_new > 0
-                dead_slots = findall(data_cpu.alive .== 0)
-                
-                if num_new > length(dead_slots)
-                    current_maxN = length(data_cpu.x)
-                    needed_slots = num_new - length(dead_slots)
-                    new_maxN = max(floor(Int, current_maxN * 1.5), current_maxN + needed_slots)
-                    
-                    copyto!(model.individuals.animals[sp].data, data_cpu)
-                    copyto!(outputs.Smort, smort_cpu)
-                    copyto!(outputs.Omort, omort_cpu)
-
-                    resize_agent_storage!(model, sp, new_maxN)
-
-                    agent_data_device = model.individuals.animals[sp].data
-                    data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(agent_data_device))))
-                    smort_cpu = Array(outputs.Smort)
-                    omort_cpu = Array(outputs.Omort)
-                    
-                    dead_slots = findall(data_cpu.alive .== 0)
-                end
-
-                num_to_add = min(num_new, length(dead_slots))
-
-                if num_to_add > 0
-                    slots_to_fill = @view dead_slots[1:num_to_add]
-                    for (field, values) in pairs(new_offspring)
-                        getproperty(data_cpu, field)[slots_to_fill] .= @view(values[1:num_to_add])
-                    end
-                    data_cpu.alive[slots_to_fill] .= 1.0
-                    # reset per-agent hydrodynamic / habitat state for new recruits
-                    hasproperty(data_cpu, :vulnerability) && (data_cpu.vulnerability[slots_to_fill] .= 1.0f0)
-                    for f in (:reynolds, :struct_assoc, :stay_flag, :residence)
-                        hasproperty(data_cpu, f) && (getproperty(data_cpu, f)[slots_to_fill] .= 0.0f0)
-                    end
-                end
-            end
-        end
-        
-        safe_spawn_val = clamp(Float32(spawn_val), 0.0f0, 1.0f0)
-        data_cpu.repro_energy[repro_inds] .*= (1.0f0 - safe_spawn_val)
-    end
-
-    # --- 3. UPDATE: Copy the modified CPU data back to the original device arrays ---
-    copyto!(outputs.Smort, smort_cpu)
-    copyto!(outputs.Omort, omort_cpu)
-    copyto!(model.individuals.animals[sp].data, data_cpu)
-
     return nothing
 end
 
