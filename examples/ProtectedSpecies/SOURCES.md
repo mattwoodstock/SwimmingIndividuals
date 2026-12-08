@@ -65,7 +65,7 @@ Turtle length–weight relationships are fitted to hatchling and adult masses (e
   - 140 for large whales (about 2× Kleiber).
   - 60 for manatees, whose metabolic rate is about 25–35 % of Kleiber (Irvine 1983).
 - Sea turtles
-  - Resting metabolism is 0.3 ml O₂ kg⁻¹ min⁻¹ for a 50 kg turtle at 25 °C, with a mass exponent of 0.83 (green turtle). Q₁₀ is 2.5. This gives `Resp_a` 0.394, `Resp_b` 0.83 and `Resp_q` 0.0916 (mg O₂ h⁻¹, g, °C).
+  - Resting metabolism is 0.3 ml O₂ kg⁻¹ min⁻¹ for a 50 kg turtle at 25 °C, with a mass exponent of 0.83 (green turtle). Q₁₀ is 2.5. This gives `Resp_a` 0.394, `Resp_b` 0.83 and `Resp_q` 0.0916 (mg O₂ day⁻¹, g, °C).
   - Leatherbacks are gigantotherms with an elevated metabolism that responds weakly to water temperature: `Resp_a` doubled, `Resp_q` 0.04.
 - Grazing
   - Green turtles: seagrass and algae, up to 3 % of body mass per day at 2,400 J/g, with 50 % egested.

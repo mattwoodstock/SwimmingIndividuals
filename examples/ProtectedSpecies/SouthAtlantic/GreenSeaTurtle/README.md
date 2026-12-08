@@ -9,7 +9,7 @@ Stock: **North Atlantic DPS**. Status: ESA threatened. Group: sea turtle.
 | Growth (VB) | L∞ 1050 mm, K 0.07 yr⁻¹, t₀ -0.7 |
 | Length–weight | W(g) = 0.286 · L(cm)^2.86 |
 | Maturity / M | 900 mm / 0.08 yr⁻¹ |
-| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/h) |
+| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/day) |
 | Feeding | preys on Krill & Large Zooplankton, Gelatinous Zooplankton (prey/predator length 0.02–0.5); grazes seagrass, coral_reef at up to 0.03 g/g/day (2400 J/g, egestion 0.5) |
 | Dives (day / night) | 2–15 m / 2–10 m; 30 min at depth, 1 min at the surface |
 | Depth range (optimum) | 0–100 m (1–20) |

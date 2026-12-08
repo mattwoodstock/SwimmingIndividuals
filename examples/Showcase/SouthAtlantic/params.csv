@@ -1,0 +1,26 @@
+Name,Value,Description
+numspec,8,Number of modeled (agent) species
+numresource,10,Number of resource groups
+nts,120,Number of time steps (60 days)
+spinup,0,No spin-up (equilibrium start)
+model_dt,720,Minutes per time step
+n_iter,1,Number of replicate runs
+output_size_bins,10,Size bins for population outputs
+output_dt,7200,Minutes between outputs (5 days)
+num_foraging_attempts,20,Foraging attempts per step
+plt_diags,0,1 = write diagnostic maps
+start_year,2014,Calendar year the simulation begins
+start_month,1,Start month
+start_day,1,Start day
+seed,2014,RNG seed
+merge_every,4,Merge similar agents every N steps
+advection,1,Currents displace agents (Reynolds-number weighted)
+migration_perception,1,Perception during DVM/dives per species traits
+ocean_time_interp,linear,Blend monthly forcing records linearly
+init_population,equilibrium,"Start from the stable age/size structure (Linf, K, t0, M)"
+starvation,graded,"Exhausted reserves kill part of a school, not all of it"
+natural_mortality,residual,Apply only the part of M not simulated as predation/starvation
+spinup_biomass,none,No biomass nudging
+spinup_nudge_days,30,Days between spin-up rescalings
+diet_output,total,Domain-wide diet matrix (predator x prey x size bins)
+mortality_budget,5,Deaths by cause every 5 days

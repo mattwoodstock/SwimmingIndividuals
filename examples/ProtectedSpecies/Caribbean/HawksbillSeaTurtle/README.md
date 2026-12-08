@@ -9,7 +9,7 @@ Stock: **Caribbean (Puerto Rico & USVI)**. Status: ESA endangered. Group: sea tu
 | Growth (VB) | L∞ 850 mm, K 0.1 yr⁻¹, t₀ -0.51 |
 | Length–weight | W(g) = 0.217 · L(cm)^2.86 |
 | Maturity / M | 750 mm / 0.1 yr⁻¹ |
-| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/h) |
+| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/day) |
 | Feeding | preys on Krill & Large Zooplankton (prey/predator length 0.02–0.5); grazes coral_reef, hard_bottom at up to 0.02 g/g/day (1500 J/g, egestion 0.35) |
 | Dives (day / night) | 5–30 m / 2–15 m; 35 min at depth, 1 min at the surface |
 | Depth range (optimum) | 0–100 m (2–30) |

@@ -121,6 +121,9 @@ function setup_and_run_model(config_filename="files.csv")
                      parse(Float64, string(_opt_param(params, "residual_m_window_days", "30"))))
     # Spatial diet matrix output (output.jl): "spatial" (default) or "none".
     DIET_OUTPUT[] = lowercase(string(_opt_param(params, "diet_output", "spatial"))) != "none"
+    let m = lowercase(string(_opt_param(params, "diet_output", "spatial")))
+        DIET_MODE[] = m == "none" ? :none : m == "total" ? :total : :spatial
+    end
     # Mortality budget by cause (diagnostics.jl): off unless mortality_budget = 1.
     mb = parse(Int, string(_opt_param(params, "mortality_budget", "0")))
     if mb > 0

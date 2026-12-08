@@ -9,6 +9,7 @@ It is architecture-aware and will create arrays on the GPU if the model
 is configured to run on a GPU.
 """
 const DIET_OUTPUT = Ref{Bool}(true)
+const DIET_MODE = Ref{Symbol}(:spatial)
 
 function generate_outputs(model::MarineModel, n_bins::Int32)
     arch = model.arch
@@ -23,10 +24,11 @@ function generate_outputs(model::MarineModel, n_bins::Int32)
     # --- Create output arrays with the new PREDATOR size dimension ---
     # Dimensions are: [lon, lat, depth, pred_sp, prey_sp, pred_bin, prey_bin]
     
-    # params.csv `diet_output,none` keeps a single-cell diet array (every write is
-    # bounds-checked, so diets are simply not recorded). The full array is
-    # lon x lat x depth x species² x bins² (22 GB for the SEDAR Gulf grid).
-    dl = DIET_OUTPUT[] ? (lonres, latres, depthres) : (1, 1, 1)
+    # params.csv `diet_output`: `spatial` keeps the full array, lon x lat x depth x
+    # species² x bins² (22 GB for the SEDAR Gulf grid); `total` sums it over space
+    # (one cell: species² x bins², the domain-wide diet); `none` records nothing
+    # (an empty array: every write is bounds-checked).
+    dl = DIET_MODE[] == :spatial ? (lonres, latres, depthres) : DIET_MODE[] == :total ? (1, 1, 1) : (0, 0, 0)
     consumption = array_type(arch)(zeros(Float32, dl..., n_total_species, n_total_species, n_bins, n_bins))
     
     # Mortalities track predation ON agents.

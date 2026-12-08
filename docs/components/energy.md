@@ -192,7 +192,7 @@ The `MR_type` trait selects a set of bioenergetic defaults (`taxon_energetics` i
 
 | MR_type | Taxon | Respiration | SDA | Egestion | Excretion | Other defaults |
 |---|---|---|---|---|---|---|
-| 1 | fish (default) | `Resp_a · W^Resp_b · exp(Resp_q · T)` mg O₂ h⁻¹ | 0.15 | 0.20 | 0.08 | |
+| 1 | fish (default) | `Resp_a · W^Resp_b · exp(Resp_q · T)` mg O₂ day⁻¹ (with `Resp_b` < 0, `Resp_a · W^Resp_b` is per gram) | 0.15 | 0.20 | 0.08 | |
 | 2 | marine mammal | field metabolic rate `FMR_coef · kg^0.75` kcal day⁻¹ (×1.2 when active), independent of water temperature | 0.12 | 0.10 | 0.05 | `FMR_coef` 350; `Repro_Mode` birth |
 | 3 | deep-sea | depth- and temperature-dependent (Drazen) | 0.15 | 0.20 | 0.08 | |
 | 4 | crustacean (decapod) | allometric, as fish | 0.12 | 0.15 | 0.07 | `Molt_Increment` 0.08, `Molt_Cost` 0.10 |
@@ -207,7 +207,7 @@ The `MR_type` trait selects a set of bioenergetic defaults (`taxon_energetics` i
 
 **Parameter sources** (as used in the examples):
 
-- Spiny lobster (`MR_type` 4): `Resp_a` 0.202, `Resp_b` 0.814, `Resp_q` 0.117, from Crear & Forteath (2000), *Panulirus cygnus*: log₁₀ MO₂ = 0.814 log₁₀ W + 0.051 T − 2.075. This agrees with 22–29 mg O₂ kg⁻¹ h⁻¹ measured for *P. interruptus* (Díaz-Iglesias et al. 2004).
+- Spiny lobster (`MR_type` 4): `Resp_a` 0.202, `Resp_b` 0.814, `Resp_q` 0.117, from Crear & Forteath (2000), *Panulirus cygnus*: log₁₀ MO₂ = 0.814 log₁₀ W + 0.051 T − 2.075 (mg O₂ h⁻¹), i.e. `Resp_a` = 24 · 10^−2.075 mg O₂ day⁻¹. This agrees with 22–29 mg O₂ kg⁻¹ h⁻¹ measured for *P. interruptus* (Díaz-Iglesias et al. 2004).
 - Queen conch (`MR_type` 5): `Resp_a` 0.223, `Resp_b` 0.75, `Resp_q` 0.0693. These are generic gastropod values; we found no adult measurement.
 - Sea turtles (`MR_type` 6): `Resp_a` 0.394, `Resp_b` 0.83, `Resp_q` 0.0916. That is a resting rate of 0.3 ml O₂ kg⁻¹ min⁻¹ for a 50 kg turtle at 25 °C, with a mass exponent of 0.83 (green turtle) and a Q₁₀ of 2.5.
   - Leatherbacks keep warm bodies (gigantothermy). They use twice the rate with a weak temperature response (`Resp_q` 0.04).

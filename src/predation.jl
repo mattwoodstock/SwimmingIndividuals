@@ -342,6 +342,10 @@ function diet_mask(model::MarineModel, sp::Int)
 end
 const _DIET_WARNED = Dict{Int,Bool}()
 
+# Diet array cell for a grid cell: with `diet_output = total` the array has one
+# spatial cell and every consumption is summed into it.
+@inline _dcell(i, n) = n == 1 ? oneunit(i) : i
+
 # --- STEP 2: Resolve Consumption Conflicts (CPU Referee) ---
 function resolve_consumption!(model::MarineModel, sp::Int, to_eat::Vector{Int32})
     pred_data = model.individuals.animals[sp].data
@@ -579,15 +583,15 @@ end
                             px, py, pz = pool_x[pred_idx], pool_y[pred_idx], pool_z[pred_idx]
                             
                             # Comprehensive boundary safety checks before modifying multi-dimensional grid arrays
-                            if (px > 0 && px <= size(consumption_array, 1) && 
-                                py > 0 && py <= size(consumption_array, 2) && 
-                                pz > 0 && pz <= size(consumption_array, 3) &&
+                            if (_dcell(px, size(consumption_array, 1)) > 0 && _dcell(px, size(consumption_array, 1)) <= size(consumption_array, 1) && 
+                                _dcell(py, size(consumption_array, 2)) > 0 && _dcell(py, size(consumption_array, 2)) <= size(consumption_array, 2) && 
+                                _dcell(pz, size(consumption_array, 3)) > 0 && _dcell(pz, size(consumption_array, 3)) <= size(consumption_array, 3) &&
                                 predator_sp_idx > 0 && predator_sp_idx <= size(consumption_array, 4) &&
                                 prey_dim_idx > 0 && prey_dim_idx <= size(consumption_array, 5) &&
                                 pred_size_bin > 0 && pred_size_bin <= size(consumption_array, 6) &&
                                 prey_size_bin > 0 && prey_size_bin <= size(consumption_array, 7))
                                 
-                                @atomic consumption_array[px, py, pz, predator_sp_idx, prey_dim_idx, pred_size_bin, prey_size_bin] += effective_biomass
+                                @atomic consumption_array[_dcell(px, size(consumption_array, 1)), _dcell(py, size(consumption_array, 2)), _dcell(pz, size(consumption_array, 3)), predator_sp_idx, prey_dim_idx, pred_size_bin, prey_size_bin] += effective_biomass
                             end
 
                             if prey_type == 1
@@ -1093,15 +1097,15 @@ end
                                                             prey_size_bin_for_output = find_species_size_bin(prey_mean_size, prey_dim_idx, output_bin_thresholds)
                                                             
                                                             # Comprehensive bounds safety checks on write
-                                                            if (x > 0 && x <= size(consumption_array, 1) &&
-                                                                y > 0 && y <= size(consumption_array, 2) &&
-                                                                z > 0 && z <= size(consumption_array, 3) &&
+                                                            if (_dcell(x, size(consumption_array, 1)) > 0 && _dcell(x, size(consumption_array, 1)) <= size(consumption_array, 1) &&
+                                                                _dcell(y, size(consumption_array, 2)) > 0 && _dcell(y, size(consumption_array, 2)) <= size(consumption_array, 2) &&
+                                                                _dcell(z, size(consumption_array, 3)) > 0 && _dcell(z, size(consumption_array, 3)) <= size(consumption_array, 3) &&
                                                                 predator_dim_idx > 0 && predator_dim_idx <= size(consumption_array, 4) &&
                                                                 prey_dim_idx > 0 && prey_dim_idx <= size(consumption_array, 5) &&
                                                                 pred_size_bin_for_output > 0 && pred_size_bin_for_output <= size(consumption_array, 6) &&
                                                                 prey_size_bin_for_output > 0 && prey_size_bin_for_output <= size(consumption_array, 7))
                                                                 
-                                                                @atomic consumption_array[x, y, z, predator_dim_idx, prey_dim_idx, pred_size_bin_for_output, prey_size_bin_for_output] += consumed_biomass
+                                                                @atomic consumption_array[_dcell(x, size(consumption_array, 1)), _dcell(y, size(consumption_array, 2)), _dcell(z, size(consumption_array, 3)), predator_dim_idx, prey_dim_idx, pred_size_bin_for_output, prey_size_bin_for_output] += consumed_biomass
                                                             end
                                                         end
                                                     end
@@ -1258,15 +1262,15 @@ end
                                         prey_size_bin = find_species_size_bin(my_length, sp_idx, output_bin_thresholds)
                                         
                                         # Safety bounds check before final tracking matrix logging
-                                        if (x > 0 && x <= size(consumption_array, 1) &&
-                                            y > 0 && y <= size(consumption_array, 2) &&
-                                            z > 0 && z <= size(consumption_array, 3) &&
+                                        if (_dcell(x, size(consumption_array, 1)) > 0 && _dcell(x, size(consumption_array, 1)) <= size(consumption_array, 1) &&
+                                            _dcell(y, size(consumption_array, 2)) > 0 && _dcell(y, size(consumption_array, 2)) <= size(consumption_array, 2) &&
+                                            _dcell(z, size(consumption_array, 3)) > 0 && _dcell(z, size(consumption_array, 3)) <= size(consumption_array, 3) &&
                                             predator_dim_idx > 0 && predator_dim_idx <= size(consumption_array, 4) &&
                                             sp_idx > 0 && sp_idx <= size(consumption_array, 5) &&
                                             pred_size_bin_for_output > 0 && pred_size_bin_for_output <= size(consumption_array, 6) &&
                                             prey_size_bin > 0 && prey_size_bin <= size(consumption_array, 7))
                                             
-                                            @atomic consumption_array[x, y, z, predator_dim_idx, sp_idx, pred_size_bin_for_output, prey_size_bin] += logged_biomass
+                                            @atomic consumption_array[_dcell(x, size(consumption_array, 1)), _dcell(y, size(consumption_array, 2)), _dcell(z, size(consumption_array, 3)), predator_dim_idx, sp_idx, pred_size_bin_for_output, prey_size_bin] += logged_biomass
                                         end
                                     end
                                 end

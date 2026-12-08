@@ -9,7 +9,7 @@ Stock: **Northwest Atlantic DPS (Puerto Rico & USVI nesting)**. Status: ESA enda
 | Growth (VB) | L∞ 1550 mm, K 0.22 yr⁻¹, t₀ -0.18 |
 | Length–weight | W(g) = 0.24 · L(cm)^2.86 |
 | Maturity / M | 1350 mm / 0.1 yr⁻¹ |
-| Energetics | MR_type 6: reptile resting metabolism R = 0.79 · W^0.83 · e^(0.04 T) (mg O2/h) |
+| Energetics | MR_type 6: reptile resting metabolism R = 0.79 · W^0.83 · e^(0.04 T) (mg O2/day) |
 | Feeding | preys on Gelatinous Zooplankton (prey/predator length 0.0005–0.15) |
 | Dives (day / night) | 50–300 m / 10–60 m; 15 min at depth, 3 min at the surface |
 | Depth range (optimum) | 0–6000 m (50–3000) |

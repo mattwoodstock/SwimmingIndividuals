@@ -9,7 +9,7 @@ Stock: **Northwest Atlantic Ocean DPS**. Status: ESA threatened. Group: sea turt
 | Growth (VB) | L∞ 950 mm, K 0.07 yr⁻¹, t₀ -0.69 |
 | Length–weight | W(g) = 0.28 · L(cm)^2.86 |
 | Maturity / M | 870 mm / 0.07 yr⁻¹ |
-| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/h) |
+| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/day) |
 | Feeding | preys on Benthic Crustaceans, Krill & Large Zooplankton, Gelatinous Zooplankton (prey/predator length 0.01–0.7) |
 | Dives (day / night) | 5–80 m / 5–40 m; 25 min at depth, 2 min at the surface |
 | Depth range (optimum) | 0–2000 m (10–100) |

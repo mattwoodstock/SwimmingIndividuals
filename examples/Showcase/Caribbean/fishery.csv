@@ -1,0 +1,13 @@
+FisheryName,Species,Role,SelectivityType,L50,Slope,L50_2,Slope_2,Quota,StartDay,EndDay,XMin,XMax,YMin,YMax,ZMin,ZMax,SlotMin,SlotMax,BagLimit,NVessel,QuotaMode,HarvestRate,QuotaMin,QuotaMax,Blim,Bthr,DiscardMort_a,DiscardMort_b,Encounter
+SPL_Commercial,Spiny Lobster,target,logistic,71.2,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,90,89,100000,100000,300,rate,0.15,0,0,0,0,0.05,0.0,0.000411
+SPL_Recreational,Spiny Lobster,target,logistic,71.2,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,90,89,100000,2,5000,rate,0.15,0,0,0,0,0.05,0.0,0.000411
+QC_Commercial,Queen Conch,target,logistic,183.2,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,60,229,100000,100000,300,rate,0.1,0,0,0,0,0.05,0.0,0.000274
+QC_Recreational,Queen Conch,target,logistic,183.2,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,60,229,100000,2,5000,rate,0.1,0,0,0,0,0.05,0.0,0.000274
+SPF_Commercial,Stoplight Parrotfish,target,logistic,160,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,50,0,100000,100000,300,rate,0.1,0,0,0,0,0.1,0.003,0.000274
+SPF_Recreational,Stoplight Parrotfish,target,logistic,160,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,50,0,100000,2,5000,rate,0.1,0,0,0,0,0.1,0.003,0.000274
+YTS_Commercial,Yellowtail Snapper,target,logistic,198.4,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,70,248,100000,100000,300,rate,0.075,0,0,0,0,0.1,0.003,0.000205
+YTS_Recreational,Yellowtail Snapper,target,logistic,198.4,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,70,248,100000,2,5000,rate,0.075,0,0,0,0,0.1,0.003,0.000205
+RH_Commercial,Red Hind,target,logistic,200,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,100,0,100000,100000,300,rate,0.075,0,0,0,0,0.1,0.003,0.000205
+RH_Recreational,Red Hind,target,logistic,200,0.03,0,0,1,0,365,-75.0,-58.0,10.0,22.0,0,100,0,100000,2,5000,rate,0.075,0,0,0,0,0.1,0.003,0.000205
+EI_Gillnet,Hawksbill Sea Turtle,target,logistic,21,0.05,0,0,1000000.0,0,365,-75.0,-58.0,10.0,22.0,0,30,100000,100000,0,1000,fixed,0,0,0,0,0,0.5,0,2.74e-05
+CM_Gillnet,Green Sea Turtle,target,logistic,25,0.05,0,0,1000000.0,0,365,-75.0,-58.0,10.0,22.0,0,30,100000,100000,0,1000,fixed,0,0,0,0,0,0.5,0,2.74e-05

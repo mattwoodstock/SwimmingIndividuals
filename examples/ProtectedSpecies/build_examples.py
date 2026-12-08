@@ -146,7 +146,7 @@ def readme(s, d, region):
                         f"{float(t.split(':')[2]):.0%})" for t in s["threats"].split("|") if t)
     energ = (f"mammal field metabolic rate {s['fmr_coef']} kcal kg^-0.75 d^-1" if s["mr_type"] == "2"
              else f"reptile resting metabolism R = {s['resp'].split(';')[0]} · W^{s['resp'].split(';')[1]} · "
-                  f"e^({s['resp'].split(';')[2]} T) (mg O2/h)")
+                  f"e^({s['resp'].split(';')[2]} T) (mg O2/day)")
     ex = extra(s)
     feeding = []
     if s.get("diet"):

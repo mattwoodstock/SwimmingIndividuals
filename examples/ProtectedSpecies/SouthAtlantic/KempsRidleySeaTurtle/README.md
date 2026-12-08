@@ -9,7 +9,7 @@ Stock: **Global (Gulf and NW Atlantic)**. Status: ESA endangered. Group: sea tur
 | Growth (VB) | L∞ 680 mm, K 0.18 yr⁻¹, t₀ -0.37 |
 | Length–weight | W(g) = 0.222 · L(cm)^2.9 |
 | Maturity / M | 600 mm / 0.12 yr⁻¹ |
-| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/h) |
+| Energetics | MR_type 6: reptile resting metabolism R = 0.394 · W^0.83 · e^(0.0916 T) (mg O2/day) |
 | Feeding | preys on Benthic Crustaceans, Krill & Large Zooplankton, Gelatinous Zooplankton (prey/predator length 0.01–0.7) |
 | Dives (day / night) | 5–40 m / 5–30 m; 20 min at depth, 1 min at the surface |
 | Depth range (optimum) | 0–200 m (2–50) |
