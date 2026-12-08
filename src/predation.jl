@@ -941,7 +941,9 @@ function resource_predation_cache(model::MarineModel)
         end
 
         eaten = AT(zeros(Float32, lonres, latres, depthres, n_res, n_bins, n_sp))
-        weight = AT(zeros(Float32, lonres, latres, depthres, n_res, n_bins, n_sp))
+        # The share weight depends on the cell, resource group and prey species but not
+        # on the predator size bin, so it is stored once per (cell, group, species).
+        weight = AT(zeros(Float32, lonres, latres, depthres, n_res, n_sp))
 
         (; lonres, latres, depthres, n_sp, n_res, n_thresholds, cell_size_deg, depth_res_m,
            traits, energy_densities, prop_tab, mid_tab, ind_biom_tab, out_bin_tab,
@@ -1170,8 +1172,10 @@ end
                                             # Weight (sum of biomass_school * biomass_ind over the agents of `sp`
                                             # in this cell inside the predator's prey size range) used to share
                                             # the cell's removal among those agents.
+                                            # (only this work item writes [x, y, z, r, :], and the
+                                            # value is the same for every predator size bin)
                                             if energy_density_sp > 0.0f0
-                                                @atomic agent_prey_weight_grid[x, y, z, r, pred_bin, sp] += sp_weight / energy_density_sp
+                                                agent_prey_weight_grid[x, y, z, r, sp] = sp_weight / energy_density_sp
                                             end
                                         end
                                     end
@@ -1295,7 +1299,7 @@ end
                     if in_range
                         for pred_bin in 1:size(agent_biomass_eaten_grid, 5)
                             if sp_idx <= size(agent_biomass_eaten_grid, 6)
-                                w_cell = agent_prey_weight_grid[x, y, z, r, pred_bin, sp_idx]
+                                w_cell = agent_prey_weight_grid[x, y, z, r, sp_idx]
                                 if w_cell > 0.0f0
                                     total_biomass_eaten_potential += agent_biomass_eaten_grid[x, y, z, r, pred_bin, sp_idx] * min(my_weight / w_cell, 1.0f0)
                                 end
@@ -1353,7 +1357,7 @@ end
                             for pred_bin in 1:size(agent_biomass_eaten_grid, 5)
                                 potential_eaten_by_this_bin = 0.0f0
                                 if sp_idx <= size(agent_biomass_eaten_grid, 6) && r <= size(resource_traits, 1)
-                                    w_cell = agent_prey_weight_grid[x, y, z, r, pred_bin, sp_idx]
+                                    w_cell = agent_prey_weight_grid[x, y, z, r, sp_idx]
                                     if w_cell > 0.0f0 && my_length >= resource_traits[r, 1] * pred_mean_l && my_length <= resource_traits[r, 2] * pred_mean_l
                                         potential_eaten_by_this_bin = agent_biomass_eaten_grid[x, y, z, r, pred_bin, sp_idx] * min(my_weight / w_cell, 1.0f0)
                                     end
