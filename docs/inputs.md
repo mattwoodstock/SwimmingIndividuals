@@ -75,6 +75,7 @@ Columns are `Name,Value[,Description]`. All values are read as text and parsed, 
 | `residual_m_floor`, `residual_m_window_days` | optional | Residual mode: minimum applied M as a fraction of `M` (default 0) and averaging window of the explicit mortality (default 30 days) |
 | `spinup_biomass` | optional | `none` (default), `rescale` (rescale each species to its `Biomass` at the end of the spin-up) or `nudge` (also every `spinup_nudge_days`, default 30, during the spin-up) |
 | `diet_output` | optional | `spatial` (default: diet matrix by cell, depth, species and size; lon × lat × depth × species² × bins² values) or `none` (not recorded; saves memory on large grids) |
+| `output_format` | optional | `hdf5` (default: agent and resource snapshots as compressed HDF5 with typed columns) or `csv` (plain text, as in earlier versions) |
 | `mortality_budget` | optional | N > 0 = write `MortalityBudget.csv` (deaths and births by cause) every N days |
 | `advection` | optional | 1 (default) = currents displace agents; 0 = off |
 | `migration_perception` | optional | 1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species |

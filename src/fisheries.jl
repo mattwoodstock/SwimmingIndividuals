@@ -140,7 +140,8 @@ end
     fishery_idx::Int32,
     allowed,
     discard_biomass_per_fishery,
-    discard_inds_per_fishery
+    discard_inds_per_fishery,
+    fm_idx::Int32
 )
     i = @index(Global)
 
@@ -189,7 +190,7 @@ end
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]
                         size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
 
-                        @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_of_catch
+                        @atomic Fmort[px, py, pz, fm_idx, 1, size_bin] += biomass_of_catch
                         @atomic bycatch_biomass_per_fishery[fishery_idx] += biomass_of_catch
                         @atomic bycatch_inds_per_fishery[fishery_idx]    += inds_to_catch
 
@@ -221,7 +222,7 @@ end
                                 px, py, pz = pool_x[i], pool_y[i], pool_z[i]
                                 size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
 
-                                @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_of_catch
+                                @atomic Fmort[px, py, pz, fm_idx, 1, size_bin] += biomass_of_catch
                                 @atomic biomass_caught_per_fishery[fishery_idx] += biomass_of_catch
                                 @atomic inds_caught_per_fishery[fishery_idx] += inds_to_catch
                                 @atomic length_caught_per_fishery[fishery_idx] += len_arr[i] * inds_to_catch
@@ -253,7 +254,7 @@ end
                         biomass_dead = min(dead * biomass_ind[i], biomass_school[i])
                         px, py, pz = pool_x[i], pool_y[i], pool_z[i]
                         size_bin = find_species_size_bin(len_arr[i], sp_idx, size_bin_thresholds)
-                        @atomic Fmort[px, py, pz, fishery_idx, sp_idx, size_bin] += biomass_dead
+                        @atomic Fmort[px, py, pz, fm_idx, 1, size_bin] += biomass_dead
                         @atomic discard_biomass_per_fishery[fishery_idx] += biomass_dead
                         @atomic discard_inds_per_fishery[fishery_idx] += dead
                         proportion_removed = biomass_dead / biomass_school[i]
@@ -343,7 +344,8 @@ function fishing!(model::MarineModel, sp::Int, day::Int, outputs::MarineOutputs)
                     Int32(fishery_id),
                     allowed,
                     discard_biomass_per_fishery,
-                    discard_inds_per_fishery
+                    discard_inds_per_fishery,
+                    Int32(FMORT_PAIRS[][fishery_id, sp])   # compact Fmort slot
                 )
             end
         end

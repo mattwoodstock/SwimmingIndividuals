@@ -6,6 +6,62 @@
 # output interval), the rate denominator falls back to the current standing
 # biomass; thereafter it is the standing biomass at the START of each interval.
 const _BIOMASS_REF_READY = Ref(false)
+
+# params.csv `output_format`: :hdf5 (default) or :csv for the Individual and
+# Resource snapshots (set in setup_and_run_model).
+const OUTPUT_FORMAT = Ref{Symbol}(:hdf5)
+
+"""
+    individual_table(model) -> NamedTuple of columns
+
+One row per living agent, every column with the element type of the agent field
+it comes from (Species is the species index).
+"""
+function individual_table(model)
+    fields = (Individual = :unique_id, X = :x, Y = :y, Z = :z, Length = :length,
+              Abundance = :abundance, Biomass = :biomass_school, Biomass_init = :biomass_init,
+              Fullness = :gut_fullness, Ration_b = :ration_biomass, Ration_e = :ration_energy,
+              Energy = :energy, Cost = :cost, Age = :age, Generation = :generation,
+              Reynolds = :reynolds, StructureAssoc = :struct_assoc, Vulnerability = :vulnerability,
+              ResidenceDays = :residence, Mature = :mature)
+    animals = Tuple(model.individuals.animals)   # positional (species index) access
+    masks = [host_array(a.data.alive) .== 1.0 for a in animals]
+    species = Int[]
+    for k in eachindex(animals)
+        append!(species, fill(k, count(masks[k])))
+    end
+    cols = map(fields) do fld
+        parts = [host_array(getproperty(animals[k].data, fld))[masks[k]] for k in eachindex(animals)]
+        reduce(vcat, parts)
+    end
+    # Biomass_init documents the pre-predation biomass so % ration plots are not
+    # skewed by post-predation biomass deflation.
+    return merge((Species = species,), cols)
+end
+
+"""
+    write_table(stem, cols)
+
+Writes a column table as `stem.h5` (one compressed dataset per column; default)
+or `stem.csv` (params.csv `output_format,csv`).
+"""
+function write_table(stem::AbstractString, cols::NamedTuple)
+    if OUTPUT_FORMAT[] == :csv
+        CSV.write(stem * ".csv", DataFrame(cols))
+    else
+        h5open(stem * ".h5", "w") do file
+            for (k, v) in pairs(cols)
+                if isempty(v)
+                    file[string(k)] = v
+                else
+                    file[string(k), chunk = (min(length(v), 65536),), deflate = 4, shuffle = true] = v
+                end
+            end
+            HDF5.attributes(file)["columns"] = join(string.(keys(cols)), ",")
+        end
+    end
+    return nothing
+end
 const _LAST_ITERATION = Ref(0)
 
 reset_biomass_ref_state!() = (
@@ -40,53 +96,8 @@ function timestep_results(sim::MarineSimulation)
     !isdir(individual_dir) && mkpath(individual_dir)
     !isdir(population_dir) && mkpath(population_dir)
 
-    # --- 1. Gather individual data for CSV output ---
-    Sp, Ind, x, y, z, lengths, abundance, biomass, biomass_init, gut_fullness, ration_biomass, ration_energy, energy, cost, age, generation = [],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]
-    reynolds, struct_assoc, vulnerability, residence = Float32[], Float32[], Float32[], Float32[]
-    mature = Float32[]
-
-    for (species_index, animal) in enumerate(model.individuals.animals)
-        spec_dat = animal.data
-        
-        # Pull data from the device to the CPU and filter for living agents
-        alive_mask = Array(spec_dat.alive) .== 1.0
-        
-        append!(Sp, fill(species_index, count(alive_mask)))
-        # Match unique_id as defined in the agent StructArray
-        append!(Ind, Array(spec_dat.unique_id)[alive_mask])
-        append!(x, Array(spec_dat.x)[alive_mask])
-        append!(y, Array(spec_dat.y)[alive_mask])
-        append!(z, Array(spec_dat.z)[alive_mask])
-        append!(lengths, Array(spec_dat.length)[alive_mask])
-        append!(abundance, Array(spec_dat.abundance)[alive_mask])
-        # Match biomass_school as defined in the agent StructArray
-        append!(biomass, Array(spec_dat.biomass_school)[alive_mask])
-        append!(biomass_init, Array(spec_dat.biomass_init)[alive_mask])
-        append!(gut_fullness, Array(spec_dat.gut_fullness)[alive_mask])
-        append!(ration_biomass, Array(spec_dat.ration_biomass)[alive_mask])
-        append!(ration_energy, Array(spec_dat.ration_energy)[alive_mask])
-        append!(energy, Array(spec_dat.energy)[alive_mask])
-        append!(cost, Array(spec_dat.cost)[alive_mask])
-        append!(age, Array(spec_dat.age)[alive_mask])
-        append!(generation, Array(spec_dat.generation)[alive_mask])
-        append!(reynolds, Array(spec_dat.reynolds)[alive_mask])
-        append!(struct_assoc, Array(spec_dat.struct_assoc)[alive_mask])
-        append!(vulnerability, Array(spec_dat.vulnerability)[alive_mask])
-        append!(residence, Array(spec_dat.residence)[alive_mask])
-        append!(mature, Array(spec_dat.mature)[alive_mask])
-    end
-    
-    # Save individual data to CSV
-    # FIX: Exporting Biomass_init prevents post-predation biomass deflation from skewing % ration plots.
-    ind_df = DataFrame(
-        Species = Sp, Individual = Ind, X = x, Y = y, Z = z, 
-        Length = lengths, Abundance = abundance, Biomass = biomass, Biomass_init = biomass_init,
-        Fullness = gut_fullness, Ration_b = ration_biomass, Ration_e = ration_energy, 
-        Energy = energy, Cost = cost, Age = age, Generation = generation,
-        Reynolds = reynolds, StructureAssoc = struct_assoc, Vulnerability = vulnerability,
-        ResidenceDays = residence, Mature = mature
-    )
-    CSV.write(joinpath(individual_dir, "IndividualResults_$(run)_$(ts).csv"), ind_df)
+    # --- 1. Individual (agent) snapshot ---
+    write_table(joinpath(individual_dir, "IndividualResults_$(run)_$(ts)"), individual_table(model))
 
     # --- 2. Calculate time interval in Years for annualizing rates ---
     elapsed_iterations = _BIOMASS_REF_READY[] ? (model.iteration - _LAST_ITERATION[]) : model.iteration
@@ -110,7 +121,7 @@ function timestep_results(sim::MarineSimulation)
     O_rate = arch_arr(zeros(Float32, size(outputs.Omort)))
 
     kF = fishing_mortality_kernel!(device(arch), (8, 8, 1, 1, 1, 1), size(outputs.Fmort))
-    kF(F_rate, denom, outputs.Fmort, interval_years)
+    kF(F_rate, denom, outputs.Fmort, interval_years, array_type(arch)(FMORT_PAIR_SP[]))
     kS = starvation_mortality_kernel!(device(arch), (8, 8, 1, 1, 1), size(outputs.Smort))
     kS(S_rate, denom, outputs.Smort, interval_years)
     kP = starvation_mortality_kernel!(device(arch), (8, 8, 1, 1, 1), size(outputs.Pmort))
@@ -119,21 +130,21 @@ function timestep_results(sim::MarineSimulation)
     kO(O_rate, denom, outputs.Omort, interval_years)
     KernelAbstractions.synchronize(device(arch))
 
-    cpu_F       = Array(F_rate)
+    cpu_F       = host_array(F_rate)
     cpu_S       = Array(S_rate)
     cpu_P       = Array(P_rate)
     cpu_O       = Array(O_rate)
     cpu_biomass  = Array(outputs.biomass)
     cpu_abund    = Array(outputs.abundance)
 
-    cpu_DC_full = Array(outputs.consumption)
+    cpu_DC_full = host_array(outputs.consumption)
     cpu_DC = dropdims(sum(cpu_DC_full, dims = 7), dims = 7)  # [lon,lat,depth,pred_sp,prey_sp,pred_bin]
     cpu_DC_full = nothing
 
     # Save spatially-explicit Population Results to HDF5
     h5_path = joinpath(population_dir, "Population_Results_$(run)_$(ts).h5")
     h5open(h5_path, "w") do file
-        file["F",         deflate = 4, shuffle = true] = cpu_F   # fishing      [lon,lat,depth,fishery,sp,bin]
+        write_fishing_rates(file, cpu_F, length(model.fishing), Int(model.n_species))   # fishing [lon,lat,depth,fishery,sp,bin]
         file["S",         deflate = 4, shuffle = true] = cpu_S   # starvation   [lon,lat,depth,sp,bin]
         file["P",         deflate = 4, shuffle = true] = cpu_P   # predation    [lon,lat,depth,sp,bin]
         file["O",         deflate = 4, shuffle = true] = cpu_O   # other/senesc [lon,lat,depth,sp,bin]
@@ -143,9 +154,9 @@ function timestep_results(sim::MarineSimulation)
     end
 
     # --- 3b. Spatially-integrated mortality time series (Annualized) ---
-    bmort = Array(outputs.Fmort); smort = Array(outputs.Smort)
-    pmort = Array(outputs.Pmort); omort = Array(outputs.Omort)
-    cpu_denom = Array(denom)
+    bmort = host_array(outputs.Fmort); smort = host_array(outputs.Smort)
+    pmort = host_array(outputs.Pmort); omort = host_array(outputs.Omort)
+    cpu_denom = host_array(denom)
     
     # Mathematical correction: Dividies the instant rate by elapsed years to get a true annual rate (Z)
     inst(kill, bio) = (bio > 0f0 && interval_years > 0.0f0) ? -log(max(1f-6, 1f0 - clamp(kill / bio, 0f0, 1f0))) / interval_years : 0f0
@@ -156,7 +167,7 @@ function timestep_results(sim::MarineSimulation)
         write_header && println(io, "run,iteration,species,F,S,P,O,Z,biomass,abundance")
         for sp in 1:model.n_species
             denom_sp = sum(@view cpu_denom[:, :, :, sp, :])
-            F_sp = inst(sum(@view bmort[:, :, :, :, sp, :]), denom_sp)
+            F_sp = inst(fishing_kill_sum(bmort, sp), denom_sp)
             S_sp = inst(sum(@view smort[:, :, :, sp, :]), denom_sp)
             P_sp = inst(sum(@view pmort[:, :, :, sp, :]), denom_sp)
             O_sp = inst(sum(@view omort[:, :, :, sp, :]), denom_sp)
@@ -178,6 +189,42 @@ function timestep_results(sim::MarineSimulation)
     _LAST_ITERATION[] = model.iteration
 end
 
+# Writes the compact fishing-rate array as the full [lon, lat, depth, fishery,
+# species, bin] dataset "F": only the (fishery, species) pairs that can catch
+# anything are written; HDF5 fills the rest with zeros without storing them.
+function write_fishing_rates(file, cpu_F, n_fish::Int, n_sp::Int)
+    lonres, latres, depthres, _, _, n_bins = size(cpu_F)
+    full = (lonres, latres, depthres, n_fish, n_sp, n_bins)
+    if prod(full) == 0
+        file["F"] = zeros(Float32, full)
+        return
+    end
+    ds = create_dataset(file, "F", datatype(Float32), dataspace(full);
+                        chunk = (lonres, latres, depthres, 1, 1, 1), deflate = 4, shuffle = true)
+    for (k, (f, sp)) in enumerate(zip(FMORT_PAIR_FISHERY[], FMORT_PAIR_SP[]))
+        ds[:, :, :, f, sp, :] = cpu_F[:, :, :, k, 1, :]
+    end
+    return
+end
+
+# Total fishing kill of species `sp`, summed in exactly the order (and so to exactly
+# the value) that summing the full [lon,lat,depth,fishery,species,bin] array's
+# species slice gives: bin, then fishery, then depth, lat, lon; the fisheries that
+# cannot catch `sp` only ever contributed zeros.
+function fishing_kill_sum(bmort, sp::Int)
+    acc = 0.0f0
+    P = FMORT_PAIRS[]
+    lonres, latres, depthres = size(bmort, 1), size(bmort, 2), size(bmort, 3)
+    @inbounds for b in 1:size(bmort, 6), f in 1:size(P, 1)
+        k = P[f, sp]
+        k == 0 && continue
+        for d in 1:depthres, j in 1:latres, i in 1:lonres
+            acc += bmort[i, j, d, k, 1, b]
+        end
+    end
+    return acc
+end
+
 """
     resource_results(model::MarineModel, run::Integer, ts::Integer)
 
@@ -191,22 +238,27 @@ function resource_results(model::MarineModel, run::Integer, ts::Integer)
     resource_dir = joinpath(res_dir, "Resource")
     !isdir(resource_dir) && mkpath(resource_dir)
     
-    # Gathering data for Resource results
-    cpu_res = Array(model.resources.biomass)
-    lonres, latres, depthres, n_res = size(cpu_res)
-    
-    lons, lats, depths, res_ids, biomass_density = [], [], [], [], []
-    
-    for r in 1:n_res, k in 1:depthres, j in 1:latres, i in 1:lonres
-        val = cpu_res[i, j, k, r]
-        if val > 1e-6 # Sparse threshold for CSV output
-            push!(lons, i); push!(lats, j); push!(depths, k)
-            push!(res_ids, r); push!(biomass_density, val)
+    cpu_res = host_array(model.resources.biomass)
+    stem = joinpath(resource_dir, "resource_results_$(run)_$(ts)")
+    if OUTPUT_FORMAT[] == :csv
+        lonres, latres, depthres, n_res = size(cpu_res)
+        lons, lats, depths, res_ids = Int[], Int[], Int[], Int[]
+        biomass_density = eltype(cpu_res)[]
+        for r in 1:n_res, k in 1:depthres, j in 1:latres, i in 1:lonres
+            val = cpu_res[i, j, k, r]
+            if val > 1e-6 # Sparse threshold for CSV output
+                push!(lons, i); push!(lats, j); push!(depths, k)
+                push!(res_ids, r); push!(biomass_density, val)
+            end
+        end
+        res_df = DataFrame(LonIndex=lons, LatIndex=lats, DepthIndex=depths, ResourceID=res_ids, BiomassDensity=biomass_density)
+        CSV.write(stem * ".csv", res_df)
+    else
+        # Dense, compressed grid [lon, lat, depth, resource] (exact values, no threshold)
+        h5open(stem * ".h5", "w") do file
+            file["BiomassDensity", deflate = 4, shuffle = true] = Array(cpu_res)
         end
     end
-    
-    res_df = DataFrame(LonIndex=lons, LatIndex=lats, DepthIndex=depths, ResourceID=res_ids, BiomassDensity=biomass_density)
-    CSV.write(joinpath(resource_dir, "resource_results_$(run)_$(ts).csv"), res_df)
 end
 
 """
@@ -332,11 +384,13 @@ end
 """
 Calculates instantaneous fishing mortality (F) from the 6D fishing mortality array (Annualized).
 """
-@kernel function fishing_mortality_kernel!(Rate, biomass_by_size, fishing_mortality, interval_years::Float32)
+# `fishing_mortality` is the compact [lon, lat, depth, pair, 1, bin] array; pair_sp
+# gives the species of each (fishery, species) pair.
+@kernel function fishing_mortality_kernel!(Rate, biomass_by_size, fishing_mortality, interval_years::Float32, pair_sp)
     lon, lat, depth, fishery, prey_sp, prey_bin = @index(Global, NTuple)
     
     @inbounds if fishing_mortality[lon, lat, depth, fishery, prey_sp, prey_bin] > 0
-        biomass_val = biomass_by_size[lon, lat, depth, prey_sp, prey_bin]
+        biomass_val = biomass_by_size[lon, lat, depth, pair_sp[fishery], prey_bin]
         mort_val = fishing_mortality[lon, lat, depth, fishery, prey_sp, prey_bin]
         
         @inbounds if biomass_val > 0

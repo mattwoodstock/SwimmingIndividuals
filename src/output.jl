@@ -9,6 +9,24 @@ It is architecture-aware and will create arrays on the GPU if the model
 is configured to run on a GPU.
 """
 const DIET_OUTPUT = Ref{Bool}(true)
+
+# (fishery, species) -> compact Fmort slot (0 = that fishery never catches it), and
+# the fishery / species of each slot.
+const FMORT_PAIRS = Ref(zeros(Int, 0, 0))
+const FMORT_PAIR_FISHERY = Ref(Int[])
+const FMORT_PAIR_SP = Ref(Int[])
+function set_fmort_pairs!(model)
+    nf, nsp = length(model.fishing), Int(model.n_species)
+    P = zeros(Int, nf, nsp); pf = Int[]; ps = Int[]
+    for (f, fishery) in enumerate(model.fishing), sp in 1:nsp
+        name = model.individuals.animals[sp].p.SpeciesLong.second[sp]
+        if name in fishery.target_species || name in fishery.bycatch_species
+            push!(pf, f); push!(ps, sp); P[f, sp] = length(ps)
+        end
+    end
+    FMORT_PAIRS[] = P; FMORT_PAIR_FISHERY[] = pf; FMORT_PAIR_SP[] = ps
+    return nothing
+end
 const DIET_MODE = Ref{Symbol}(:spatial)
 
 function generate_outputs(model::MarineModel, n_bins::Int32)
@@ -42,8 +60,13 @@ function generate_outputs(model::MarineModel, n_bins::Int32)
     Pmort = array_type(arch)(zeros(Float32, lonres, latres, depthres, model.n_species, n_bins))
     Omort = array_type(arch)(zeros(Float32, lonres, latres, depthres, model.n_species, n_bins))
 
-    # Fishing mortality is ON agents FROM fisheries (biomass caught, Float32 g)
-    Fmort = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_fish, model.n_species, n_bins))
+    # Fishing mortality is ON agents FROM fisheries (biomass caught, Float32 g).
+    # Stored compactly: one slot per (fishery, species) pair that can actually be
+    # caught (targets and bycatch), [lon, lat, depth, pair, 1, bin], instead of
+    # every fishery x every species. The output file still holds the full
+    # [lon, lat, depth, fishery, species, bin] array (analysis.jl).
+    set_fmort_pairs!(model)
+    Fmort = array_type(arch)(zeros(Float32, lonres, latres, depthres, length(FMORT_PAIR_SP[]), 1, n_bins))
     
     abundance = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_total_species,n_bins))
     biomass = array_type(arch)(zeros(Float32, lonres, latres, depthres, n_total_species,n_bins))

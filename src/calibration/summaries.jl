@@ -41,6 +41,15 @@ struct RunOutputs
     dates::Function
 end
 
+# Reads selected columns of an output table written as CSV or as HDF5 (one dataset
+# per column; params.csv `output_format`).
+function read_output_table(path::AbstractString, cols)
+    endswith(path, ".h5") || return CSV.read(path, DataFrame; select=cols)
+    h5open(path, "r") do f
+        DataFrame([c => read(f[string(c)]) for c in cols if haskey(f, string(c))])
+    end
+end
+
 function load_outputs(run_files::AbstractString)
     res = joinpath(dirname(run_files), "results")
     dates = iteration_dates(run_files)
@@ -52,14 +61,14 @@ function load_outputs(run_files::AbstractString)
         isdir(dir) || return out
         for f in readdir(dir)
             m = match(rx, f); m === nothing && continue
-            d = CSV.read(joinpath(dir, f), DataFrame; select=cols)
+            d = read_output_table(joinpath(dir, f), cols)
             d.run .= parse(Int, m[1]); d.ts .= parse(Int, m[2])
             append!(out, d; cols=:union)
         end
         nrow(out) > 0 && (out.date = dates.(out.ts))
         out
     end
-    ind = readall(joinpath(res, "Individual"), r"^IndividualResults_(\d+)_(\d+)\.csv$",
+    ind = readall(joinpath(res, "Individual"), r"^IndividualResults_(\d+)_(\d+)\.(?:csv|h5)$",
                   [:Species, :X, :Y, :Z, :Length, :Abundance, :Biomass, :Age, :Mature, :StructureAssoc])
     fish = readall(joinpath(res, "Fishery"), r"^FisheryResults_(\d+)-(\d+)\.csv$",
                    [:Name, :Tonnage, :DeadDiscard_Tonnage])

@@ -217,14 +217,26 @@ showcase <- function(region, res_dir = RES_DIR) {
 }
 step_date <- function(sc, ts) sc$start + (as.numeric(ts) * sc$dt) / 1440
 
+#' Output table written as CSV or as HDF5 (one dataset per column; the model's
+#' default, params.csv `output_format`). 64-bit integers are returned as doubles.
+read_table <- function(path, select = NULL) {
+  if (!grepl("\\.h5$", path)) return(if (is.null(select)) fread(path) else fread(path, select = select))
+  h <- hdf5r::H5File$new(path, mode = "r"); on.exit(h$close_all())
+  cols <- if (is.null(select)) strsplit(hdf5r::h5attr(h, "columns"), ",")[[1]] else select
+  cols <- cols[vapply(cols, function(n) h$exists(n), logical(1))]
+  as.data.table(setNames(lapply(cols, function(n) {
+    v <- h[[n]]$read(); if (inherits(v, "integer64")) as.numeric(v) else v
+  }), cols))
+}
+
 #' Individual (agent) snapshots: one row per live agent per output step.
 read_individuals <- function(sc, every = 1) {
-  f <- list.files(file.path(sc$dir, "Individual"), "^IndividualResults_\\d+_\\d+\\.csv$", full.names = TRUE)
+  f <- list.files(file.path(sc$dir, "Individual"), "^IndividualResults_\\d+_\\d+\\.(csv|h5)$", full.names = TRUE)
   if (!length(f)) return(NULL)
-  ts <- as.integer(sub(".*_(\\d+)\\.csv$", "\\1", f)); o <- order(ts); f <- f[o]; ts <- ts[o]
+  ts <- as.integer(sub(".*_(\\d+)\\.(csv|h5)$", "\\1", f)); o <- order(ts); f <- f[o]; ts <- ts[o]
   keep <- seq(1, length(f), by = every)
   rbindlist(lapply(keep, function(i) {
-    d <- fread(f[i]); d[, `:=`(ts = ts[i], date = step_date(sc, ts[i]))]; d
+    d <- read_table(f[i]); d[, `:=`(ts = ts[i], date = step_date(sc, ts[i]))]; d
   }))[, species := factor(sc$species[Species], levels = sc$species)][]
 }
 
@@ -275,12 +287,12 @@ species_colours <- function(sc) setNames(pal_n(length(sc$species)), short_name(s
 
 #' Individual snapshots for the first and last output only (files are large).
 read_individuals_ends <- function(sc) {
-  f <- list.files(file.path(sc$dir, "Individual"), "^IndividualResults_\\d+_\\d+\\.csv$", full.names = TRUE)
+  f <- list.files(file.path(sc$dir, "Individual"), "^IndividualResults_\\d+_\\d+\\.(csv|h5)$", full.names = TRUE)
   if (!length(f)) return(NULL)
-  ts <- as.integer(sub(".*_(\\d+)\\.csv$", "\\1", f))
+  ts <- as.integer(sub(".*_(\\d+)\\.(csv|h5)$", "\\1", f))
   pick <- unique(c(which.min(ts), which.max(ts)))
   rbindlist(lapply(pick, function(i) {
-    d <- fread(f[i], select = c("Species", "X", "Y", "Z", "Length", "Abundance", "Biomass", "Age",
+    d <- read_table(f[i], select = c("Species", "X", "Y", "Z", "Length", "Abundance", "Biomass", "Age",
                                 "Energy", "Reynolds", "StructureAssoc", "Mature"))
     d[, `:=`(ts = ts[i], date = step_date(sc, ts[i]), when = if (ts[i] == max(ts)) "last" else "first")]
   }))[, species := factor(short_name(sc$species[Species]), levels = short_name(sc$species))][]

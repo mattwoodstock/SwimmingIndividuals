@@ -125,6 +125,9 @@ function setup_and_run_model(config_filename="files.csv")
     let m = lowercase(string(_opt_param(params, "diet_output", "spatial")))
         DIET_MODE[] = m == "none" ? :none : m == "total" ? :total : :spatial
     end
+    # Individual / resource snapshot format (analysis.jl): `hdf5` (default; typed,
+    # compressed columns) or `csv` (plain text, as in earlier versions).
+    OUTPUT_FORMAT[] = lowercase(string(_opt_param(params, "output_format", "hdf5"))) == "csv" ? :csv : :hdf5
     # Mortality budget by cause (diagnostics.jl): off unless mortality_budget = 1.
     mb = parse(Int, string(_opt_param(params, "mortality_budget", "0")))
     if mb > 0

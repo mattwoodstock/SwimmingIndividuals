@@ -48,9 +48,9 @@ Written under `res_dir`:
 
 | Path | Content |
 |---|---|
-| `Individual/IndividualResults_<run>_<step>.csv` | One row per agent: species, ID, position (`X`, `Y`, `Z`), `Length`, `Abundance`, `Biomass`, `Biomass_init`, `Fullness`, rations, `Energy`, `Cost`, `Age`, `Generation`, `Reynolds`, `StructureAssoc` (fraction associated with structure), `Vulnerability` (predation multiplier after refuge), `ResidenceDays` and `Mature` |
+| `Individual/IndividualResults_<run>_<step>.h5` | One row per agent, stored as one compressed HDF5 dataset per column (`.csv` with `output_format,csv`): species, ID, position (`X`, `Y`, `Z`), `Length`, `Abundance`, `Biomass`, `Biomass_init`, `Fullness`, rations, `Energy`, `Cost`, `Age`, `Generation`, `Reynolds`, `StructureAssoc` (fraction associated with structure), `Vulnerability` (predation multiplier after refuge), `ResidenceDays` and `Mature` |
 | `Population/…` (HDF5) | Mortality rates (natural, predation, fishing, other) and diet matrices by size class and cell |
-| `Resource/…` | Resource biomass density by cell and depth |
+| `Resource/resource_results_<run>_<step>.h5` | Resource biomass density, dataset `BiomassDensity` [lon, lat, depth, resource] (compressed; with `output_format,csv` a sparse CSV of cells above 1e-6) |
 | `Fishery/FisheryResults_<run>-<step>.csv` | Catch, effort, quota use, bycatch and dead discards per fishery |
 | `Checkpoint/` | Restart files when `checkpoint_every > 0` |
 | `MortalityBudget.csv` | With `mortality_budget = 1`: per output interval and species, abundance and the numbers (larvae, post-larval) and biomass removed by natural M, starvation, maximum age, predation by agents, predation by resources and fishing, and recruits added |
@@ -58,3 +58,8 @@ Written under `res_dir`:
 | `diags/` | Environment and capacity maps when `plt_diags = 1` |
 
 Source: [`src/timestep.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/timestep.jl), [`src/analysis.jl`](https://github.com/mattwoodstock/SwimmingIndividuals/blob/main/src/analysis.jl)
+
+### Output formats and memory
+
+Agent and resource snapshots are written as compressed HDF5 by default (typed columns: about one third of the CSV size for agents and one sixth for resources), with exactly the values the model holds. Set `output_format,csv` in `params.csv` for plain-text files instead. In R, `read_table()` in `examples/Figures/R/common.R` reads either format (package `hdf5r`); in Julia, `HDF5.h5open(f -> read(f["Length"]), path)` reads one column. The fishing-mortality accumulator is held in memory only for the (fishery, species) pairs that can catch anything; the `F` dataset in `Population_Results_*.h5` keeps its full [lon, lat, depth, fishery, species, bin] layout. On large grids, `diet_output,total` (or `none`) avoids the spatial diet array, which is usually the largest output in memory.
+
