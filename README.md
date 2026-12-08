@@ -23,6 +23,36 @@
 - **Calibration to Field Data (new):** ABC-SMC with a Gaussian-process emulator fits any trait, fishery, habitat or run parameter to life-history data, survey indices, landings, compositions, spatial and diet patterns, running candidates on local workers/GPUs or as SLURM job arrays (`run_calibration.jl`).
 - **Environment-Aware Migration (new):** DVM and dive cycles respect the sea floor and thermal/O₂ limits, can track prey layers, and can forage in transit. Each is a per-species switch, with a global override.
 
+## Figures
+
+`examples/Figures` has R scripts that turn model inputs and outputs into
+manuscript-ready figures (vector PDF and 300 dpi PNG). They cover theory,
+methods, model set-up, regional results and cross-region capacities, and each
+caption cites its sources. Legends and the full reference list are in
+[`examples/Figures/FIGURES.md`](examples/Figures/FIGURES.md).
+
+```bash
+Rscript examples/Figures/make_figures.R
+```
+
+**Bioenergetics by taxon.** Metabolic scaling, thermal sensitivity, assimilation, allocation, molt-step growth and the functional response:
+
+![Figure 1](images/figures/fig01_bioenergetics.png)
+
+**Model schedule.** One time step, with its inputs, the source files for each process, and its outputs:
+
+![Figure 3](images/figures/fig03_schedule.png)
+
+**Model domains.** Bathymetry, dominant benthic habitat and management zones for the Gulf of Mexico, US South Atlantic and US Caribbean:
+
+![Figure 4](images/figures/fig04_domains.png)
+
+**Ocean forcing.** Seasonal surface and bottom temperature and bottom oxygen from the CEFI MOM6-COBALT hindcast:
+
+![Figure 5](images/figures/fig05_forcing.png)
+
+<!-- results-figures -->
+
 ---
 
 ## Function Reference
@@ -199,11 +229,11 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
 | Path | Contents |
 |---|---|
 | `src/` | Model source (`calibration/` submodule, `data_manager.jl` for on-demand example data) |
-| `examples/` | Example scenarios (`SEDAR/` stock examples, `ProtectedSpecies/` mammals and turtles; shared regional data in `*/data/`) |
+| `examples/` | Example scenarios (`SEDAR/` stock examples, `ProtectedSpecies/` mammals and turtles, `Showcase/` multispecies regional runs; shared regional data in `*/data/`) and `Figures/` (R figure scripts) |
 | `docs/` | Quarto user guide |
 | `tools/data_prep/` | Python builders for forcing, habitat and data bundles (`requirements.txt`) |
 | `tools/analysis/`, `tools/hpc/` | R post-processing scripts; example SLURM scripts |
-| `images/` | Figures used in this README |
+| `images/` | Figures used in this README (`images/figures/` is written by `examples/Figures/make_figures.R`) |
 | `run_scenario.jl`, `run_calibration.jl` | Entry scripts |
 
 The GPU is used automatically when CUDA is functional; otherwise the model runs on the CPU (start Julia with `-t auto` to use all cores).
