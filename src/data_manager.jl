@@ -91,7 +91,7 @@ end
 function _download_bundle(man::Dict{String,String}, dir::AbstractString)
     bundle = get(man, "bundle", "")
     isempty(bundle) && return false
-    urls = _split_list(get(man, "url", ""))
+    urls = String.(_split_list(get(man, "url", "")))
     mirror = get(ENV, "SI_DATA_MIRROR", "")
     isempty(mirror) || pushfirst!(urls, rstrip(mirror, '/') * "/" * bundle)
     isempty(urls) && return false
@@ -100,7 +100,7 @@ function _download_bundle(man::Dict{String,String}, dir::AbstractString)
     for url in urls
         try
             @info "Downloading example data bundle $bundle" url
-            Downloads.download(url, archive)
+            Downloads.download(String(url), archive)
             want = lowercase(get(man, "sha256", ""))
             if !isempty(want)
                 got = _sha256_file(archive)
