@@ -43,6 +43,9 @@ Outputs are written to `examples/Showcase/<Region>/results`. Set `SI_RESULTS`
 to read them from another folder (one sub-folder per region). These short runs
 show what the model produces. They are not calibrated projections.
 
+On a CPU the showcases need about 8 GB (South Atlantic, Gulf of Mexico) to
+12 GB (Caribbean) of memory, so run them one at a time on a 16 GB machine.
+
 **R packages:** ggplot2 (≥ 3.4), patchwork, data.table, ncdf4, scales, sf,
 rnaturalearthdata, hdf5r and ragg.
 
