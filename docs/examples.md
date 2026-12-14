@@ -7,6 +7,7 @@ title: "Examples and Example Data"
 | Example | Focus |
 |---|---|
 | `examples/SEDAR/<Region>/<Stock>` | One example per SEDAR-assessed stock in the Gulf, the US South Atlantic and the US Caribbean (below) |
+| `examples/ProtectedSpecies/<Region>/<Species>` | Marine mammals and sea turtles on the SEDAR regional grids (below) |
 | `examples/Mackerel`, `examples/DVM`, `examples/Diver` | Manuscript examples: king mackerel fisheries; diel vertical migration; air-breathing divers (Gulf data in `examples/GulfOfMexicoData`) |
 
 Run any of them from the repository root:
@@ -17,20 +18,34 @@ julia run_scenario.jl examples/SEDAR/GulfOfMexico/RedSnapper
 
 ## SEDAR stock examples
 
-The Southeast Data, Assessment, and Review (SEDAR) process assesses the stocks of the Gulf, South Atlantic and Caribbean fishery management councils, the HMS sharks, and interstate stocks. `examples/SEDAR` holds one example per assessed stock:
+The Southeast Data, Assessment, and Review (SEDAR) process assesses the stocks of the Gulf, South Atlantic and Caribbean fishery management councils, the HMS sharks, and interstate stocks. `examples/SEDAR` holds one example per assessed stock and region:
 
 | Region | Domain | Stocks |
 |---|---|---|
-| `GulfOfMexico` | 98.0–80.4° W, 23.5–30.9° N | 27: reef fish (snappers, groupers, tilefish, amberjack, triggerfish, hogfish), coastal pelagics (cobia, king and Spanish mackerel), Gulf menhaden, red drum, 8 HMS sharks |
-| `SouthAtlantic` | 81.6–74.5° W, 24.3–36.6° N | 31: reef fish (incl. black sea bass, snowy grouper, blueline and golden tilefish, red porgy, wreckfish), mutton and yellowtail snapper, coastal pelagics, Atlantic menhaden, red drum, spiny lobster, 8 HMS sharks |
+| `GulfOfMexico` | 98.0–80.4° W, 23.5–30.9° N | 31: reef fish (snappers, groupers, tilefish, amberjack, triggerfish, hogfish), mutton and yellowtail snapper, black and goliath grouper, coastal pelagics (cobia, king and Spanish mackerel), Gulf menhaden, red drum, spiny lobster, 8 HMS sharks |
+| `SouthAtlantic` | 81.6–74.5° W, 24.3–36.6° N | 32: reef fish (incl. black sea bass, snowy grouper, blueline and golden tilefish, red porgy, wreckfish), mutton and yellowtail snapper, black and goliath grouper, coastal pelagics, Atlantic menhaden, red drum, spiny lobster, 8 HMS sharks |
 | `Caribbean` | 75.0–58.0° W, 10.0–22.0° N | 8: spiny lobster, queen conch, queen triggerfish, yellowtail snapper, stoplight parrotfish, red hind, mutton and silk snapper |
 
 The Caribbean domain extends well beyond the US EEZ, from Hispaniola and the Mona Passage to the Lesser Antilles. This lets larvae from upstream sources reach Puerto Rico and the USVI. US fisheries are restricted to the US EEZ by a `fishery_closures` rule (`*,us_eez,only`).
 
+**Stocks shared by the Gulf and South Atlantic councils.** Mutton snapper (SEDAR 79), yellowtail snapper (SEDAR 96), black grouper (SEDAR 19), goliath grouper (SEDAR 47) and spiny lobster are each assessed as one stock for both councils. Each has an example in `GulfOfMexico` and one in `SouthAtlantic`. The two use the same life history, and each region's `Biomass` is its share of the stock (`stock_share` in `species_table.csv`):
+
+* mutton and yellowtail snapper use the jurisdictional ABC apportionment (18 % and 25 % Gulf);
+* black grouper, goliath grouper and spiny lobster are split 50/50, because the assessments give no regional split.
+
+Run both examples to model the whole stock. Hogfish (SEDAR 94) and scamp (SEDAR 68) are assessed in the same SEDAR, but as two stocks, so their regional examples have separate life histories.
+
 **Design.**
 
-* **One focal species per example.** Each stock is the only agent species. Its prey, competitors and predators are the region's resource groups, so every example runs quickly and can be calibrated on its own.
-* **Shared regional data.** All stocks in a region use the same grid, bathymetry, habitat, fishery zones, food web and ocean forcing, in `examples/SEDAR/<Region>/data/`. Results are therefore comparable across stocks.
+* **One focal species per example.** Each stock is the only agent species. Its prey, competitors and predators are resource groups, so every example runs quickly and can be calibrated on its own.
+* **Species-specific food webs.** Each example edits the regional base web by the rules of its guild (`examples/SEDAR/food_web_guilds.csv`):
+    * its key prey become its `Diet`, adding groups the base web lacks (deep-water squid, slope fishes, molluscs, urchins, sponges) from `food_web_library.csv`;
+    * specific predators are added (seabirds, pelagic fishes and large sharks);
+    * the other assessed stocks it competes with become a competitor group, with their assessment biomass;
+    * base groups that already contain the stock lose its biomass.
+
+    Each README lists the prey, predators and competitors. `examples/SEDAR/FOOD_WEBS.md` describes the rules and sources.
+* **Shared regional data.** All stocks in a region use the same grid, bathymetry, habitat, fishery zones, base food web and ocean forcing, in `examples/SEDAR/<Region>/data/`.
 * **Habitat.**
     * *Gulf:* dbSEABED sediments and rock, UNEP-WCMC coral reefs, the FWC Unified Florida Reef Tract Map, and platforms and artificial reefs.
     * *South Atlantic:* usSEABED sediments and rock, UNEP-WCMC coral reefs, and the FWC map.
@@ -44,6 +59,41 @@ Growth, length–weight, maturity, natural mortality, maximum age and spawning s
 :::
 
 `examples/SEDAR/STOCKS.md` lists every stock with its folder and assessment.
+
+## Protected species examples
+
+`examples/ProtectedSpecies` models marine mammals and sea turtles on the SEDAR regional grids and forcing, with food webs built by the same guild rules:
+
+| Region | Species |
+|---|---|
+| `GulfOfMexico` | bottlenose dolphin, sperm whale, Rice's whale, Kemp's ridley, loggerhead and green turtles, Florida manatee |
+| `SouthAtlantic` | bottlenose dolphin, loggerhead, green, Kemp's ridley and leatherback turtles, Florida manatee |
+| `Caribbean` | hawksbill, green and leatherback turtles, Antillean manatee |
+
+```bash
+julia run_scenario.jl examples/ProtectedSpecies/GulfOfMexico/KempsRidleySeaTurtle
+```
+
+They show the non-fish options:
+
+- **Diving air breathers.** `Type = pelagic_diver`, with no advection and no oxygen limit.
+- **Taxon energetics.**
+  - Mammals use a field metabolic rate (`MR_type` 2, `FMR_coef`).
+  - Turtles use reptile respiration (`MR_type` 6).
+  - Offspring are costed at birth or hatchling size (`Repro_Mode = birth`).
+- **Diet restriction (`Diet`).**
+  - Leatherbacks eat gelatinous zooplankton.
+  - Sperm whales eat deep-water squid.
+  - Rice's whales eat slope and mesopelagic fishes.
+  - Hawksbills eat sponges.
+- **Grazing on seagrass and reef habitat (`Graze_*`).** Green turtles, hawksbills and manatees.
+- **Human-caused mortality.** Bycatch and vessel strikes are modelled as fleets with no retention and a post-release mortality.
+
+Where the regional food web already contains the species as a resource group (bottlenose dolphin), the example drops that group from its web.
+
+::: {.callout-warning}
+These are demonstrations, not assessments. Mammal abundances follow NOAA stock assessment reports, but sea-turtle biomass is an order-of-magnitude placeholder. `examples/ProtectedSpecies/SOURCES.md` lists the sources and assumptions. Right and humpback whales migrate out of the domain and are not included. Regenerate with `python3 examples/ProtectedSpecies/build_examples.py` after editing `species_table.csv`.
+:::
 
 ## Example data on demand
 

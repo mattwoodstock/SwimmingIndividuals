@@ -1,6 +1,6 @@
 # Calibration: Yellowedge Grouper (Gulf of Mexico (Gulf of America))
 
-Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1005 mm TL, K = 0.059, t₀ = -4.75; L50 = 549 mm; M = 0.073 yr⁻¹; maximum age 85 y; sources: SEDAR 85: growth, LW, L50, M, max age). Replace them with the age, length and maturity data of SEDAR 85 (2023) where you have them.
+Life-history targets (`data/*.csv`) are generated from the values in `examples/SEDAR/species_table.csv` (von Bertalanffy L∞ = 1005 mm TL, K = 0.059, t₀ = -4.75; L50 = 549 mm; M = 0.073 yr⁻¹; maximum age 85 y; sources: SEDAR 85: growth, LW, L50, M, max age; LW from SEDAR 85 SS inputs (1.71e-5 kg, 2.91)). Replace them with the age, length and maturity data of SEDAR 85 (2023) where you have them.
 
 The time-series targets (`index`, `landings`, `length_comp`) are disabled until you add the assessment's survey indices, landings and length compositions as `data/index.csv`, `data/landings.csv` and `data/length_comp.csv` (column layouts in docs/components/calibration.md). To test identifiability first, write synthetic versions of these files from a run at known parameter values (a twin experiment) and switch them on:
 

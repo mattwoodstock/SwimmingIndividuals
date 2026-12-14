@@ -1,0 +1,14 @@
+SpeciesLong,SpeciesShort,Type,mu1,mu2,mu3,sigma1,sigma2,sigma3,lambda1,lambda2,lambda3
+Turf Algae & Detritus,turf,Distribution,1,5,15,1,3,8,0.5,0.3,0.2
+Copepods & Small Zoop.,cope,Distribution,5,20,50,5,10,20,0.5,0.3,0.2
+Krill & Large Zooplankton,kril,Distribution,10,40,100,8,15,30,0.4,0.4,0.2
+Clupeids & Sardines,clup,Distribution,3,10,25,3,6,12,0.5,0.3,0.2
+Benthic Crustaceans,bent,Distribution,15,40,90,10,20,40,0.4,0.35,0.25
+Demersal Forage Fishes,deme,Distribution,8,25,70,6,12,30,0.4,0.4,0.2
+Cephalopods,ceph,Distribution,10,40,100,8,20,30,0.4,0.4,0.2
+Jacks & Barracuda,jack,Distribution,5,20,50,5,10,20,0.4,0.4,0.2
+Lionfish (invasive),lion,Distribution,15,40,100,10,20,40,0.4,0.35,0.25
+Reef Sharks,reef,Distribution,5,20,60,5,10,25,0.4,0.4,0.2
+Seabirds,s,Distribution,1,2,4,1,1,2,0.5,0.3,0.2
+Large Sharks,ls,Distribution,10,40,100,10,20,40,0.4,0.4,0.2
+Dolphinfish & Tunas,dt,Distribution,5,30,100,5,15,40,0.5,0.3,0.2

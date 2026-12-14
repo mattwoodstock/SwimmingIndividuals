@@ -8,9 +8,13 @@ species_table.csv:
                                            ocean forcing (downloaded on demand) and the
                                            regional food web (resource groups)
 
-Each stock is the only agent species; prey, competitors and predators are the
-region's resource groups. Every stock in a region shares the same environment
-and habitat, so results are comparable across stocks.
+Each stock is the only agent species; prey, competitors and predators are
+resource groups. Every stock in a region shares the same environment and habitat.
+The food web starts from the region's base web and is edited per stock by the
+rules of its guild (food_web.py, food_web_guilds.csv, food_web_library.csv):
+key prey groups are added and named in the `Diet` trait, the other assessed
+stocks it competes with become a competitor group, specific predators are added,
+and base groups that already contain the stock lose its biomass.
 
 species_table.csv is the single source of the life-history values. Growth,
 length-weight, maturity, natural mortality, maximum age and spawning season come
@@ -23,6 +27,7 @@ this script after editing the table:
     python3 examples/SEDAR/build_examples.py
 """
 import csv, os, re
+import food_web
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EX = os.path.dirname(HERE)
@@ -48,18 +53,6 @@ def fnum(x):
     x = float(x)
     return str(int(x)) if x == int(x) and abs(x) < 1e9 else f"{x:.6g}"
 
-# ------------------------------------------------------------------ regional food web
-def shared_web(region):
-    """Resource groups shared by every stock of a region, read from <Region>/data/:
-    resource_traits.csv (+ z_pool / growth_seasonality files), resource_envi_pref.csv
-    and resource_benthic_pref.csv."""
-    d = os.path.join(HERE, region, "data")
-    res = [r[0] for r in read(os.path.join(d, "resource_traits.csv"))[1:]]
-    env = [r for r in read(os.path.join(d, "resource_envi_pref.csv"))[1:] if r and r[0] in res]
-    ben_all = read(os.path.join(d, "resource_benthic_pref.csv"))
-    ben = [r for r in ben_all[1:] if r and r[0] in res]
-    return res, env, ben, ben_all[0]
-
 # ------------------------------------------------------------------ species files
 TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass", "Min_Size", "Max_Size", "Max_Age",
               "LWR_a", "LWR_b", "Swim_velo", "Surface_Interval", "Dive_Interval", "Dive_Min_Day", "Dive_Max_Day",
@@ -69,13 +62,30 @@ TRAIT_COLS = ["SpeciesLong", "SpeciesShort", "Type", "Taxa", "MR_type", "Biomass
               "Z_Reference", "Advection", "Re50", "Re_slope", "Larval_Depth", "Forage_In_Transit",
               "Env_Limited_Migration", "Temp_Min", "Temp_Max", "O2_Min", "Prey_Tracking", "Linf", "K", "t0"]
 
+def extra_traits(s):
+    """Optional traits from the `extra_traits` column: Key=Value pairs separated by ';'.
+    A value may itself contain ';' (habitat lists), so a token without '=' is appended
+    to the previous value."""
+    out = {}
+    last = None
+    for tok in (s.get("extra_traits") or "").split(";"):
+        tok = tok.strip()
+        if not tok:
+            continue
+        if "=" in tok:
+            k, v = tok.split("=", 1); out[k.strip()] = v.strip(); last = k.strip()
+        elif last:
+            out[last] += ";" + tok
+    return out
+
 def traits_row(s):
     shark = s["group"] == "HMS shark"; benthic = s["mode"] == "benthic"; pelagic = s["mode"] == "pelagic"
     larval = float(s["larval_size"])
-    return [s["stock"], s["short"], "non_mig", 1, 1, s["biomass"], fnum(max(larval, 1.0)), s["max_size"], s["max_age"],
+    ra, rb, rq = (s.get("resp") or "0.6;-0.25;0.069").split(";")
+    return [s["stock"], s["short"], "non_mig", 1, int(s.get("mr_type") or 1), s["biomass"], fnum(max(larval, 1.0)), s["max_size"], s["max_age"],
             s["lwr_a"], s["lwr_b"], s["swim"], 0, 0, 0, 0, 0, 0, s["min_prey"], s["max_prey"], s["energy"],
             0.1, 0.25, 0.67, 0.5, fnum(larval), s["pld"], 0.5 if shark else 0.01, s["school"], s["lmat"],
-            0.6, -0.25, 0.069, 1.2 if benthic else (1.8 if pelagic else 1.5), s["m"], s["move_km"],
+            ra, rb, rq, 1.2 if benthic else (1.8 if pelagic else 1.5), s["m"], s["move_km"],
             "surface" if pelagic else "bottom", 0 if shark else 1, 300, 2, s["larval_depth"], 1, 1,
             s["tmin"], s["tmax"], s["o2min"], 0, s["linf"], s["k"], s["t0"]]
 
@@ -244,11 +254,30 @@ def calibration(s, d, region):
                 f"julia run_calibration.jl examples/SEDAR/{region}/{folder(st)}/calibration/calibration.csv\n"
                 "```\n")
 
-def readme(s, d, region):
+def joint_text(s, region):
+    """Paragraph for stocks assessed as one unit for both the Gulf and South Atlantic councils."""
+    if not s.get("joint_with"):
+        return ""
+    other_region, other_stock = s["joint_with"].split("/")
+    share = float(s["stock_share"])
+    return (f"**Jointly assessed stock.** {s['assessment']} assesses {s['stock'].lower()} as one stock for the "
+            f"Gulf and South Atlantic councils. This example models the {REGION_NAME[region]} part "
+            f"({share:.0%} of the stock; see Sources for how the share was set). Its `Biomass` "
+            f"({s['biomass']} t/km² over this domain) is that share of the stock biomass, so the two examples "
+            f"add up to the whole stock. The {REGION_NAME[other_region]} part is "
+            f"[`../../{other_region}/{folder(other_stock)}`](../../{other_region}/{folder(other_stock)}). "
+            "Life history is the same in both; habitat, closures and fishery zones are regional.\n\n")
+
+def readme(s, d, region, web_text=""):
     with open(os.path.join(d, "README.md"), "w") as f:
+        council = COUNCIL[region]
+        if s.get("joint_with"):
+            council = "GMFMC and SAFMC"
+        if s["group"] in ("HMS shark", "interstate"):
+            council = "NOAA HMS" if s["group"] == "HMS shark" else "interstate / council"
         f.write(f"# {s['stock']} (*{s['scientific']}*) — {REGION_NAME[region]}\n\n"
-                f"Stock assessment: **{s['assessment']}** ({COUNCIL[region] if s['group'] not in ('HMS shark', 'interstate') else ('NOAA HMS' if s['group'] == 'HMS shark' else 'interstate / council')}). "
-                f"Group: {s['group']}.\n\n"
+                f"Stock assessment: **{s['assessment']}** ({council}). "
+                f"Group: {s['group']}.\n\n" + joint_text(s, region) +
                 "| Input | Value |\n|---|---|\n"
                 f"| Maximum size / age | {s['max_size']} mm {s['basis']} / {s['max_age']} y |\n"
                 f"| Growth (VB) | L∞ {s['linf']} mm, K {s['k']} yr⁻¹, t₀ {s['t0']} |\n"
@@ -265,8 +294,9 @@ def readme(s, d, region):
                 "values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against "
                 f"{s['assessment']} before research use (edit `examples/SEDAR/species_table.csv` and re-run "
                 "`python3 examples/SEDAR/build_examples.py`).\n\n"
-                f"The environment, habitat, fishery zones and food web are shared by every {region} stock "
-                f"(`../data/`). Ocean forcing (NOAA CEFI MOM6, {YEARS[0]}–{YEARS[1]}) is downloaded automatically on first run.\n\n"
+                + web_text +
+                f"The environment, habitat and fishery zones are shared by every {region} stock "
+                f"(`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, {YEARS[0]}–{YEARS[1]}) is downloaded automatically on first run.\n\n"
                 "```bash\n"
                 f"julia run_scenario.jl examples/SEDAR/{region}/{folder(s['stock'])}\n"
                 "```\n")
@@ -278,11 +308,18 @@ def main():
         data = os.path.join(HERE, region, "data")
         g = {r[0]: r[1] for r in read(os.path.join(data, "grid.csv"))[1:]}
         bounds = (g["xllcorner"], g["xurcorner"], g["yllcorner"], g["yulcorner"])
-        res, renv, rben, ben_h = shared_web(region)
+        ben_h = read(os.path.join(data, "resource_benthic_pref.csv"))[0]
         for s in [r for r in rows if r["region"] == region]:
             d = os.path.join(HERE, region, folder(s["stock"]))
             os.makedirs(d, exist_ok=True)
-            wcsv(os.path.join(d, "traits.csv"), TRAIT_COLS, [traits_row(s)])
+            ex = extra_traits(s)
+            regional = [r for r in rows if r["region"] == region]
+            web_files, web, diet, web_summary = food_web.build(
+                region, s, "stock", s["guild"], regional, d, s["min_prey"], s["max_prey"],
+                (float(s["larval_size"]), float(s["max_size"])))
+            res, renv, rben = web.order, web.env_rows(), web.benthic_rows()
+            ex["Diet"] = diet
+            wcsv(os.path.join(d, "traits.csv"), TRAIT_COLS + list(ex), [traits_row(s) + list(ex.values())])
             zh = ["SpeciesLong", "SpeciesShort", "Type", "mu1", "mu2", "mu3", "sigma1", "sigma2", "sigma3", "lambda1", "lambda2", "lambda3"]
             wcsv(os.path.join(d, "z_distributions_day.csv"), zh, [zdist_row(s)])
             wcsv(os.path.join(d, "z_distributions_night.csv"), zh, [zdist_row(s)])
@@ -300,29 +337,30 @@ def main():
             wcsv(os.path.join(d, "params.csv"), ["Name", "Value", "Description"],
                  [(n, len(res) if v is None else v, desc) for n, v, desc in params_rows()])
             files = [("scen_dir", f"examples/SEDAR/{region}/{folder(s['stock'])}"), ("res_dir", "results/baseline"),
-                     ("focal_trait", "traits.csv"), ("resource_trait", "../data/resource_traits.csv"),
+                     ("focal_trait", "traits.csv"),
                      ("focal_z_dist_night", "z_distributions_night.csv"), ("focal_z_dist_day", "z_distributions_day.csv"),
                      ("grid", "../data/grid.csv"), ("params", "params.csv"),
-                     ("resource_z_dist_night", "../data/z_pool_distributions_night.csv"),
-                     ("resource_z_dist_day", "../data/z_pool_distributions_day.csv"),
                      ("fisheries", "fishery.csv"), ("envi_pref", "envi_pref.csv"), ("reproduction", "reproduction.csv"),
-                     ("growth_seasonality", "../data/growth_seasonality.csv"), ("recruitment_env", "recruitment_env.csv"),
+                     ("recruitment_env", "recruitment_env.csv"),
                      ("ocean_forcing", "../data/ocean_forcing.csv"), ("benthic_raster", "../data/benthic_habitat.nc"),
                      ("benthic_pref", "benthic_pref.csv"), ("fishery_zones", "../data/fishery_zones.nc"),
-                     ("fishery_closures", "fishery_closures.csv")]
+                     ("fishery_closures", "fishery_closures.csv")] + web_files
             if region == "GulfOfMexico":
                 files.append(("structures", "../data/structures.csv"))
             wcsv(os.path.join(d, "files.csv"), ["File", "Destination"], files)
             calibration(s, d, region)
-            readme(s, d, region)
+            readme(s, d, region, food_web.readme_section(web_summary, len(res)))
             index.setdefault(region, []).append(s)
     # region index
     with open(os.path.join(HERE, "STOCKS.md"), "w") as f:
-        f.write("# SEDAR stock examples\n\nGenerated by `build_examples.py` from `species_table.csv`.\n\n")
+        f.write("# SEDAR stock examples\n\nGenerated by `build_examples.py` from `species_table.csv`.\n\n"
+                "Stocks assessed as one unit for the Gulf and South Atlantic councils have an example in each region. "
+                "Each example holds that region's share of the stock biomass (`stock_share` in the table).\n\n")
         for region, ss in index.items():
             f.write(f"## {REGION_NAME[region]}\n\n| Stock | Folder | Assessment | Group |\n|---|---|---|---|\n")
             for s in ss:
-                f.write(f"| {s['stock']} (*{s['scientific']}*) | `{region}/{folder(s['stock'])}` | {s['assessment']} | {s['group']} |\n")
+                j = f" (joint with `{s['joint_with'].split('/')[0]}`, {float(s['stock_share']):.0%} of the stock here)" if s.get("joint_with") else ""
+                f.write(f"| {s['stock']} (*{s['scientific']}*) | `{region}/{folder(s['stock'])}` | {s['assessment']}{j} | {s['group']} |\n")
             f.write("\n")
     print({k: len(v) for k, v in index.items()})
 

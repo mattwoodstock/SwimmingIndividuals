@@ -62,7 +62,8 @@ Columns are `Name,Value[,Description]`. All values are read as text and parsed, 
 | `num_foraging_attempts` | yes | Maximum foraging iterations per step |
 | `n_iter` | yes | Number of replicate runs |
 | `plt_diags` | yes | 1 = write diagnostic maps of environment and capacity |
-| `output_size_bins` | optional | Size bins for population outputs (default 10) |
+| `output_size_bins` | optional | Size bins (log-spaced from `Min_Size` to `Max_Size` per species) for every output array: mortality, diet, biomass and abundance (default 10). Outputs only; does not change the dynamics |
+| `size_bins` | optional | Size bins used by the dynamics: the resource size spectrum seen by resource predators and the size groups for agent merging (default 10) |
 | `start_year`, `start_month`, `start_day` | optional | Calendar date at the end of spin-up (default 2026-01-01) |
 | `seed` | optional | RNG seed for reproducible runs |
 | `maxN` | optional | Initial agent storage per species (default 500000; it grows automatically) |
@@ -74,6 +75,8 @@ Columns are `Name,Value[,Description]`. All values are read as text and parsed, 
 | `residual_m_floor`, `residual_m_window_days` | optional | Residual mode: minimum applied M as a fraction of `M` (default 0) and averaging window of the explicit mortality (default 30 days) |
 | `spinup_biomass` | optional | `none` (default), `rescale` (rescale each species to its `Biomass` at the end of the spin-up) or `nudge` (also every `spinup_nudge_days`, default 30, during the spin-up) |
 | `diet_output` | optional | `spatial` (default: diet matrix by cell, depth, species and size; lon × lat × depth × species² × bins² values) or `none` (not recorded; saves memory on large grids) |
+| `output_format` | optional | `hdf5` (default: agent and resource snapshots as compressed HDF5 with typed columns) or `csv` (plain text, as in earlier versions) |
+| `step_rates` | optional | `calendar` (default: fishing seasons, bag limits, effort and spawning follow the calendar, so results do not depend on `model_dt`; see [Time Step](#time-step-model_dt)) or `legacy` (the earlier per-step rules: one bag limit and one effort unit per species per step, monthly spawning fraction applied every step) |
 | `mortality_budget` | optional | N > 0 = write `MortalityBudget.csv` (deaths and births by cause) every N days |
 | `advection` | optional | 1 (default) = currents displace agents; 0 = off |
 | `migration_perception` | optional | 1 (default) = per-species perception during DVM and dives; 0 = original behavior for all species |
@@ -107,7 +110,7 @@ One row per species. Columns are matched **by name**, so their order does not ma
 |---|---|
 | `SpeciesLong`, `SpeciesShort` | Names; `SpeciesLong` links all other files |
 | `Type` | Behavior: `non_mig`, `dvm_strong`, `dvm_weak`, `pelagic_diver` |
-| `Taxa`, `MR_type` | Respiration model selectors (`MR_type` 1 = standard fish, 2 = cetacean, 3 = deep-sea; `Taxa` selects the deep-sea coefficient set) |
+| `Taxa`, `MR_type` | Metabolic type: 1 = fish (default), 2 = marine mammal, 3 = deep-sea, 4 = crustacean, 5 = mollusc, 6 = reptile (sea turtle). Sets the respiration model and the default assimilation, molting and offspring-cost settings (see [Energy](components/energy.md#taxon-specific-bioenergetics)); `Taxa` selects the deep-sea coefficient set |
 | `Biomass` | Initial biomass density (g m⁻²) over the domain |
 | `Min_Size`, `Max_Size` | Initial length range (mm) and maximum length |
 | `LWR_a`, `LWR_b` | Weight (g) = a · L(cm)^b |
@@ -141,6 +144,14 @@ One row per species. Columns are matched **by name**, so their order does not ma
 | `Linf`, `K`, `t0` | from `Max_Size`, `Max_Age` | von Bertalanffy growth (mm, yr⁻¹, yr) used by `init_population = equilibrium` |
 | `Length_CV` | 0.1 | Spread of length at age in the equilibrium start |
 | `Init_GSI` | 0.05 | Equilibrium start: gonad energy of mature fish as a fraction of body energy |
+| `Diet` | all prey | Prey the species may eat, as resource-group or species names separated by `;`. The size window (`Min_Prey`–`Max_Prey`) still applies |
+| `FMR_coef` | 350 | `MR_type` 2: field metabolic rate, kcal kg^-0.75 day^-1 (Kleiber's basal rate is 70) |
+| `SDA`, `Egestion`, `Excretion` | by `MR_type` | Fractions of consumption lost to specific dynamic action, faeces and excretion |
+| `Molt_Increment`, `Molt_Cost` | 0.08, 0.10 for `MR_type` 4 | Crustaceans: length grows in steps of this fraction (0 = continuous growth); each molt costs this fraction of body energy |
+| `Determinate_Growth` | 1 for `MR_type` 5, else 0 | Stop length growth at maturity and put all surplus energy into reproduction |
+| `Repro_Mode` | `birth` for `MR_type` 2 and 6, else `broadcast` | `birth`: each offspring costs the energy of an animal of `Larval_Size` (live-bearers, turtles); `broadcast`: offspring are costed as pelagic eggs |
+| `Graze_Habitat` | off | Habitat types grazed (`;`-separated names from the benthic raster, e.g. `seagrass;coral_reef`) |
+| `Graze_Ration`, `Graze_ED`, `Graze_Half`, `Graze_Band_m` | 0.02, 2500, 0.2, 5 | Grazing: maximum daily intake (g g⁻¹ day⁻¹), forage energy density (J g⁻¹), habitat cover giving half the maximum, and the height above the sea floor within which an agent can graze |
 
 ## Resource Traits (`resource_trait.csv`)
 
@@ -180,7 +191,7 @@ Available variable names depend on the environment source:
 
 ## Reproduction, Recruitment and Resource Seasonality
 
-* **`reproduction.csv`:** `Species` plus 12 month columns (`Jan`… or `January`…) giving the fraction of reproductive energy spawned each month.
+* **`reproduction.csv`:** `Species` plus 12 month columns (`Jan`… or `January`…) giving the fraction of reproductive energy spawned each month. Each step spawns 1 − (1 − f)^(dt / minutes in the month), so the monthly total is f for any time step (f = 1 spawns all reserves every step). The recruitment deviation (`sigma_R`) is drawn once per species and month.
 * **`recruitment_env.csv`** (optional): `Species, T_opt, T_sd, sigma_R, dd_halfsat`. These set the thermal window for egg and larval survival, lognormal recruitment variability, and local density dependence (blank = automatic).
 * **`growth_seasonality.csv`:** `Species` plus 12 full month names; multipliers of each resource group's growth rate.
 
@@ -200,10 +211,16 @@ One row per fishery and species. A file containing only the header disables fish
 | `StartDay`, `EndDay` | Open season (day of year) |
 | `XMin`, `XMax`, `YMin`, `YMax`, `ZMin`, `ZMax` | Fishing area (degrees) and depth range (m) |
 | `SlotMin`, `SlotMax` | Retained size slot (mm) |
-| `BagLimit`, `NVessel` | Per-vessel daily bag and number of vessels |
+| `BagLimit`, `NVessel` | Per-vessel daily bag and number of vessels. The fleet may land `BagLimit × NVessel` fish of each species per open day: steps of a day or more allow that times the open days in the step; shorter steps share one daily bag |
 | `QuotaMode`, `HarvestRate`, `QuotaMin`, `QuotaMax`, `Blim`, `Bthr`, `Bref` | Optional biomass-linked quota rule (`rate`) with a hockey-stick harvest control rule |
 | `DiscardMort_a`, `DiscardMort_b` | Optional release mortality for fish encountered outside the retained slot: P(death) = a + b × depth (m). Dead discards are logged per fishery |
 | `Encounter` | Optional daily probability that a school meets the gear (default 1 = every step). Use values below 1 for fleets that only discard (e.g. closed-season encounters) |
+
+Effort is counted in fishing days: each fishery adds the open (in-season) days of a step once per step in which it fishes, so `CPUE` in the fishery results is catch (t) per fishing day. Seasons, bag limits and encounter rates are applied over the open days of each step (a weekly step with three open days fishes for three days).
+
+### Time Step (`model_dt`)
+
+Rates are stated per day, month or year and scaled to the step: respiration, gut evacuation, natural mortality, resource growth and mortality, movement range, fishing encounter, effort, bag limits and spawning. A run with a weekly step should therefore give the same totals as a daily one, apart from sampling noise and the coarser interactions within a step. Two limits remain. With steps of a day or longer, the time of day never changes, so diel vertical migration and day/night behaviour are not resolved (use steps of 12 h or less for those). Date-aware rules (closures, the month for forcing and spawning) use the date at the start of each step.
 
 ### Fishery Zones and Closures (`fishery_zones`, `fishery_closures`)
 

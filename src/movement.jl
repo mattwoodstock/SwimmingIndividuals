@@ -540,14 +540,29 @@ end
 # General Habitat-Seeking Movement
 # ===================================================================
 
+# Per-species A* path cache, kept while the habitat (capacity) field is unchanged.
+# Paths are a pure function of (habitat, start, goal), so reusing one is exact. The
+# cache is dropped when the field changes and capped in size.
+const _PATH_CACHE_MAX = 500_000
+function habitat_path_cache!(model, sp::Int, habitat::Matrix{Float32})
+    caches = get!(() -> Dict{Int, Any}(), model_cache(model), :path_cache)
+    entry = get(caches, sp, nothing)
+    if entry === nothing || entry.habitat != habitat || length(entry.paths) > _PATH_CACHE_MAX
+        entry = (habitat = copy(habitat), paths = Dict{Tuple{Int, Int}, Vector{Tuple{Int,Int}}}())
+        caches[sp] = entry
+    end
+    return entry.paths::Dict{Tuple{Int, Int}, Vector{Tuple{Int,Int}}}
+end
+
 function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArray)
     arch = model.arch; animal_data = model.individuals.animals[sp].data; animal_param = model.individuals.animals[sp].p
-    cpu_time = Array(time); cpu_x, cpu_y, cpu_z = Array(animal_data.x), Array(animal_data.y), Array(animal_data.z)
-    cpu_pool_x, cpu_pool_y, cpu_pool_z = Array(animal_data.pool_x), Array(animal_data.pool_y), Array(animal_data.pool_z)
-    cpu_length = Array(animal_data.length); cpu_alive = Array(animal_data.alive); cpu_active = Array(animal_data.active)
+    # Read-only host views (no copy on the CPU); the new_* arrays below are the copies.
+    cpu_time = host_array(time); cpu_x, cpu_y, cpu_z = host_array(animal_data.x), host_array(animal_data.y), host_array(animal_data.z)
+    cpu_pool_x, cpu_pool_y, cpu_pool_z = host_array(animal_data.pool_x), host_array(animal_data.pool_y), host_array(animal_data.pool_z)
+    cpu_length = host_array(animal_data.length); cpu_alive = host_array(animal_data.alive)
     # Site fidelity (benthic.jl): agents flagged to stay on their structure skip the
     # horizontal habitat-seeking step this timestep (they still forage).
-    cpu_stay = Array(animal_data.stay_flag)
+    cpu_stay = host_array(animal_data.stay_flag)
     bathy = bathymetry_depth_cpu(model)
     bottom_ref = lowercase(string(trait_value(animal_param, :Z_Reference, sp, "surface"))) == "bottom"
     hab_heights = bottom_ref ? abs.(depth_mixture_draws(model, sp, 360.0 <= model.t < 1080.0, length(cpu_x))) : Float32[]
@@ -555,115 +570,26 @@ function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArr
     new_x, new_y, new_z = copy(cpu_x), copy(cpu_y), copy(cpu_z)
     new_pool_x, new_pool_y, new_pool_z = copy(cpu_pool_x), copy(cpu_pool_y), copy(cpu_pool_z)
     
-    month = model.environment.ts; habitat = Array(model.capacities[:, :, month, sp]); grid = model.depths.grid
+    month = model.environment.ts; habitat = host_array(model.capacities[:, :, month, sp]); grid = model.depths.grid
     latmax = grid[grid.Name .== "yulcorner", :Value][1]; lonmin = grid[grid.Name .== "xllcorner", :Value][1]; cell_size = grid[grid.Name .== "cellsize", :Value][1]
     lonres, latres = size(habitat); maxdepth = grid[grid.Name .== "depthmax", :Value][1]; depthres = Int(grid[grid.Name .== "depthres", :Value][1]); depth_res_m = maxdepth / depthres
-    habitat_cells = [(x=i, y=j, value=habitat[i,j]) for i in 1:lonres, j in 1:latres if habitat[i,j] > 0]
-    
-    if !isempty(habitat_cells)
-        sort!(habitat_cells, by = x -> x.value, rev = true)
-        cumvals = cumsum(getfield.(habitat_cells, :value)); total_val = cumvals[end]
-
+    if any(>(0), habitat)
         # --- OPTIMIZATION: Path Cache for Memoization ---
-        # Option 2: Using Tuple of linear indices for faster key hashing
-        @inline to_idx(x, y) = (y - 1) * lonres + x
-        path_cache = Dict{Tuple{Int, Int}, Vector{Tuple{Int,Int}}}()
+        # A* paths depend only on the habitat field and the (start, goal) pair, so they
+        # are cached for as long as the habitat field is unchanged (normally a month).
+        path_cache = habitat_path_cache!(model, sp, habitat)
         cache_lock = ReentrantLock()
 
-        Threads.@threads for ind in 1:length(cpu_x)
-            if cpu_alive[ind] == 1.0 && cpu_time[ind] > 0
-                rng = Random.default_rng(); start_pool = (cpu_pool_x[ind], cpu_pool_y[ind])
-                cur_pos = (cpu_y[ind], cpu_x[ind])
-                
-                len_m = cpu_length[ind] / 1000.0; swim_speed_ms = animal_param.Swim_velo[2][sp] * len_m; max_dist = swim_speed_ms * cpu_time[ind]
+        swim_velo = animal_param.Swim_velo[2][sp]
+        move_cap_km_day = haskey(animal_param, :Move_Max_km_day) ?
+            Float64(animal_param.Move_Max_km_day[2][sp]) : 60.0
+        disp_cap_m = move_cap_km_day * 1000.0 * (model.dt / 1440.0)
 
-                # --- Realistic per-step displacement cap -----------------------
-                # Without a cap, swim_speed * (weekly timestep) lets an agent cross
-                # the whole basin in one step, so each step is effectively an i.i.d.
-                # redraw from the capacity field and monthly snapshots look
-                # identical regardless of season. We cap NET displacement to a
-                # behavioural maximum (Move_Max_km_day, default 60 km/day net —
-                # well below the raw cruising path length, reflecting that fish do
-                # not swim in a straight line for a week). This makes movement track
-                # the seasonally shifting habitat optimum rather than teleporting.
-                move_cap_km_day = haskey(animal_param, :Move_Max_km_day) ?
-                    Float64(animal_param.Move_Max_km_day[2][sp]) : 60.0
-                disp_cap_m = move_cap_km_day * 1000.0 * (model.dt / 1440.0)
-                max_dist = min(max_dist, disp_cap_m)
-
-                # 1. Vertical adjustment
-                vertical_shift = (rand(Float32) * 10.0f0) - 5.0f0; vertical_shift = clamp(vertical_shift, -max_dist, max_dist)
-                max_horizontal_dist = max(0.0, max_dist - abs(vertical_shift))
-                new_z[ind] = clamp(cpu_z[ind] + vertical_shift, 1.0f0, Float32(maxdepth))
-                new_pool_z[ind] = clamp(ceil(Int, new_z[ind] / depth_res_m), 1, depthres)
-                if cpu_stay[ind] == 1.0f0
-                    max_horizontal_dist = 0.0      # resident on structure this step
-                end
-
-                if !(1 <= start_pool[1] <= lonres && 1 <= start_pool[2] <= latres)
-                    @warn "Relocating corrupted agent $(ind) of species $sp."
-                end
-
-                if max_horizontal_dist <= 0.0
-                    # stays in place horizontally
-                elseif habitat[start_pool...] == 0
-                    res = nearest_suitable_habitat(rng, habitat, cur_pos, start_pool, max_horizontal_dist, latmax, lonmin, cell_size)
-                    if res !== nothing; new_y[ind], new_x[ind], new_pool_x[ind], new_pool_y[ind] = res; end
-                else
-                    # 2. Select goal LOCALLY (gradient following within reach).
-                    # Restrict candidate goal cells to a window around the agent
-                    # sized by how far it can travel this step, and pick among them
-                    # weighted by habitat capacity. The agent therefore climbs the
-                    # local capacity gradient toward the best *reachable* habitat,
-                    # so as the SST-driven capacity field marches north in summer /
-                    # south in winter the population follows it — instead of being
-                    # redrawn from the global field every step.
-                    cell_size_m = cell_size * 111320.0            # deg -> m (latitude scale)
-                    reach_cells = max(1, ceil(Int, max_horizontal_dist / max(cell_size_m, 1.0)))
-                    sx, sy = start_pool[1], start_pool[2]
-                    xlo = max(1, sx - reach_cells); xhi = min(lonres, sx + reach_cells)
-                    ylo = max(1, sy - reach_cells); yhi = min(latres, sy + reach_cells)
-
-                    # Weighted reservoir pick over in-window cells with capacity>0.
-                    chosen_x = sx; chosen_y = sy; wsum = 0.0
-                    @inbounds for gx in xlo:xhi, gy in ylo:yhi
-                        v = habitat[gx, gy]
-                        v <= 0 && continue
-                        # weight by capacity, mildly favouring improvement over the
-                        # current cell so movement is directed up-gradient
-                        w = Float64(v)
-                        wsum += w
-                        if rand(rng) * wsum <= w
-                            chosen_x = gx; chosen_y = gy
-                        end
-                    end
-                    goal_pool = (chosen_x, chosen_y)
-
-                    if goal_pool != start_pool
-                        # --- MEMOIZATION CHECK (Option 2) ---
-                        cache_key = (to_idx(start_pool...), to_idx(goal_pool...))
-                        path = lock(cache_lock) do
-                            get(path_cache, cache_key, nothing)
-                        end
-
-                        if isnothing(path)
-                            path = find_path(habitat, start_pool, goal_pool)
-                            if !isnothing(path)
-                                lock(cache_lock) do
-                                    path_cache[cache_key] = path
-                                end
-                            end
-                        end
-
-                        # 3. Travel along the path, bounded by the capped distance.
-                        if path !== nothing && length(path) > 1
-                            res_lat, res_lon, res_pool_y, res_pool_x = reachable_point(rng, cur_pos, path, max_horizontal_dist, latmax, lonmin, cell_size, lonres, latres)
-                            new_y[ind], new_x[ind], new_pool_y[ind], new_pool_x[ind] = res_lat, res_lon, res_pool_y, res_pool_x
-                        end
-                    end
-                end
-            end
-        end
+        _habitat_moves!(new_x, new_y, new_z, new_pool_x, new_pool_y, new_pool_z,
+                        cpu_x, cpu_y, cpu_z, cpu_pool_x, cpu_pool_y, cpu_time, cpu_length,
+                        cpu_alive, cpu_stay, habitat, swim_velo, disp_cap_m, maxdepth,
+                        depth_res_m, depthres, lonres, latres, latmax, lonmin, cell_size,
+                        sp, path_cache, cache_lock)
     end
 
     # Keep agents inside the water column of their (possibly new) cell; demersal
@@ -688,6 +614,109 @@ function movement_toward_habitat!(model::MarineModel, sp::Int, time::AbstractArr
 
     copyto!(animal_data.x, new_x); copyto!(animal_data.y, new_y); copyto!(animal_data.z, new_z)
     copyto!(animal_data.pool_x, new_pool_x); copyto!(animal_data.pool_y, new_pool_y); copyto!(animal_data.pool_z, new_pool_z)
+    return nothing
+end
+
+# Habitat-seeking moves for one species (function barrier: concrete argument types).
+# Same arithmetic and the same random draws, in the same order, as the inline loop.
+function _habitat_moves!(new_x, new_y, new_z, new_pool_x, new_pool_y, new_pool_z,
+                         cpu_x, cpu_y, cpu_z, cpu_pool_x, cpu_pool_y, cpu_time, cpu_length,
+                         cpu_alive, cpu_stay, habitat, swim_velo, disp_cap_m, maxdepth,
+                         depth_res_m, depthres, lonres, latres, latmax, lonmin, cell_size,
+                         sp, path_cache, cache_lock)
+    @inline to_idx(x, y) = (y - 1) * lonres + x
+    Threads.@threads for ind in 1:length(cpu_x)
+        if cpu_alive[ind] == 1.0 && cpu_time[ind] > 0
+            rng = Random.default_rng(); start_pool = (cpu_pool_x[ind], cpu_pool_y[ind])
+            cur_pos = (cpu_y[ind], cpu_x[ind])
+            
+            len_m = cpu_length[ind] / 1000.0; swim_speed_ms = swim_velo * len_m; max_dist = swim_speed_ms * cpu_time[ind]
+
+            # --- Realistic per-step displacement cap -----------------------
+            # Without a cap, swim_speed * (weekly timestep) lets an agent cross
+            # the whole basin in one step, so each step is effectively an i.i.d.
+            # redraw from the capacity field and monthly snapshots look
+            # identical regardless of season. We cap NET displacement to a
+            # behavioural maximum (Move_Max_km_day, default 60 km/day net —
+            # well below the raw cruising path length, reflecting that fish do
+            # not swim in a straight line for a week). This makes movement track
+            # the seasonally shifting habitat optimum rather than teleporting.
+            # (move_cap_km_day and disp_cap_m are computed once by the caller)
+            max_dist = min(max_dist, disp_cap_m)
+
+            # 1. Vertical adjustment
+            vertical_shift = (rand(Float32) * 10.0f0) - 5.0f0; vertical_shift = clamp(vertical_shift, -max_dist, max_dist)
+            max_horizontal_dist = max(0.0, max_dist - abs(vertical_shift))
+            new_z[ind] = clamp(cpu_z[ind] + vertical_shift, 1.0f0, Float32(maxdepth))
+            new_pool_z[ind] = clamp(ceil(Int, new_z[ind] / depth_res_m), 1, depthres)
+            if cpu_stay[ind] == 1.0f0
+                max_horizontal_dist = 0.0      # resident on structure this step
+            end
+
+            if !(1 <= start_pool[1] <= lonres && 1 <= start_pool[2] <= latres)
+                @warn "Relocating corrupted agent $(ind) of species $sp."
+            end
+
+            if max_horizontal_dist <= 0.0
+                # stays in place horizontally
+            elseif habitat[start_pool...] == 0
+                res = nearest_suitable_habitat(rng, habitat, cur_pos, start_pool, max_horizontal_dist, latmax, lonmin, cell_size)
+                if res !== nothing; new_y[ind], new_x[ind], new_pool_x[ind], new_pool_y[ind] = res; end
+            else
+                # 2. Select goal LOCALLY (gradient following within reach).
+                # Restrict candidate goal cells to a window around the agent
+                # sized by how far it can travel this step, and pick among them
+                # weighted by habitat capacity. The agent therefore climbs the
+                # local capacity gradient toward the best *reachable* habitat,
+                # so as the SST-driven capacity field marches north in summer /
+                # south in winter the population follows it — instead of being
+                # redrawn from the global field every step.
+                cell_size_m = cell_size * 111320.0            # deg -> m (latitude scale)
+                reach_cells = max(1, ceil(Int, max_horizontal_dist / max(cell_size_m, 1.0)))
+                sx, sy = start_pool[1], start_pool[2]
+                xlo = max(1, sx - reach_cells); xhi = min(lonres, sx + reach_cells)
+                ylo = max(1, sy - reach_cells); yhi = min(latres, sy + reach_cells)
+
+                # Weighted reservoir pick over in-window cells with capacity>0.
+                chosen_x = sx; chosen_y = sy; wsum = 0.0
+                @inbounds for gx in xlo:xhi, gy in ylo:yhi
+                    v = habitat[gx, gy]
+                    v <= 0 && continue
+                    # weight by capacity, mildly favouring improvement over the
+                    # current cell so movement is directed up-gradient
+                    w = Float64(v)
+                    wsum += w
+                    if rand(rng) * wsum <= w
+                        chosen_x = gx; chosen_y = gy
+                    end
+                end
+                goal_pool = (chosen_x, chosen_y)
+
+                if goal_pool != start_pool
+                    # --- MEMOIZATION CHECK (Option 2) ---
+                    cache_key = (to_idx(start_pool...), to_idx(goal_pool...))
+                    path = lock(cache_lock) do
+                        get(path_cache, cache_key, nothing)
+                    end
+
+                    if isnothing(path)
+                        path = find_path(habitat, start_pool, goal_pool)
+                        if !isnothing(path)
+                            lock(cache_lock) do
+                                path_cache[cache_key] = path
+                            end
+                        end
+                    end
+
+                    # 3. Travel along the path, bounded by the capped distance.
+                    if path !== nothing && length(path) > 1
+                        res_lat, res_lon, res_pool_y, res_pool_x = reachable_point(rng, cur_pos, path, max_horizontal_dist, latmax, lonmin, cell_size, lonres, latres)
+                        new_y[ind], new_x[ind], new_pool_y[ind], new_pool_x[ind] = res_lat, res_lon, res_pool_y, res_pool_x
+                    end
+                end
+            end
+        end
+    end
     return nothing
 end
 

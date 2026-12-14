@@ -1,24 +1,43 @@
 # Mutton Snapper (*Lutjanus analis*) — US South Atlantic
 
-Stock assessment: **SEDAR 79 (2023; Gulf & South Atlantic)** (SAFMC). Group: reef fish.
+Stock assessment: **SEDAR 79 (2023; Gulf & South Atlantic)** (GMFMC and SAFMC). Group: reef fish.
+
+**Jointly assessed stock.** SEDAR 79 (2023; Gulf & South Atlantic) assesses mutton snapper as one stock for the Gulf and South Atlantic councils. This example models the US South Atlantic part (82% of the stock; see Sources for how the share was set). Its `Biomass` (0.01 t/km² over this domain) is that share of the stock biomass, so the two examples add up to the whole stock. The Gulf of Mexico (Gulf of America) part is [`../../GulfOfMexico/MuttonSnapper`](../../GulfOfMexico/MuttonSnapper). Life history is the same in both; habitat, closures and fishery zones are regional.
 
 | Input | Value |
 |---|---|
-| Maximum size / age | 940 mm FL / 42 y |
+| Maximum size / age | 926 mm TL / 42 y |
 | Growth (VB) | L∞ 847 mm, K 0.163 yr⁻¹, t₀ -1.115 |
-| Length–weight | W(g) = 0.0042 · L(cm)^3.32 |
-| Maturity L50 / M | 403 mm / 0.11 yr⁻¹ |
+| Length–weight | W(g) = 0.00663 · L(cm)^3.16 |
+| Maturity L50 / M | 422 mm / 0.129 yr⁻¹ |
 | Depth (optimum) | 2–120 m (15–60) |
 | Temperature (optimum; `temp-bottom`) | 16–32 °C (20–29) |
-| Spawning (Jan–Dec) | 0 0 0.3 0.7 1 0.7 0.3 0 0 0 0 0 |
+| Spawning (Jan–Dec) | 0 0 0.1 0.7 1 1 0.6 0.2 0.1 0 0 0 |
 | Early life | 2.0 mm, 30 d, drift depth 10 m |
 | Habitat (juvenile < 200 mm) | seagrass:20|mangrove:10 |
 | Habitat (adult) | hard_bottom:8|coral_reef:15|artificial_reef:20 |
 | Fisheries | commercial + recreational, harvest rate F = 0.10 yr⁻¹, minimum size 457 mm |
 
-**Sources.** SEDAR 79: growth, M, max age, A50 -> L50, spawning; LW FishBase (Atlantic coast, n=445). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 79 (2023; Gulf & South Atlantic) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
+**Sources.** SEDAR 79: growth (TL), LW (TLmax), L50 422 mm TL, max age 42, M = 5.4/tmax (longevity estimate), spawning (core Apr-Jul); size limit 18 in TL; one stock for both councils: ABC apportioned 82% South Atlantic, 18% Gulf (SEDAR 79). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 79 (2023; Gulf & South Atlantic) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+12 resource groups: the regional web, edited for this species (guild `reef_snapper` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Krill & Large Zooplankton, Benthic Crustaceans, Demersal Forage Fishes, Cephalopods, Clupeids (Menhaden-Sardine) |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Reef Snappers & Sea Basses |
+| Predators of early life stages only | Clupeids (Menhaden-Sardine), Demersal Forage Fishes, Cephalopods |
+| Competitors (groups holding the other stocks of its guild) | Reef Snappers & Sea Basses |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Reef Snappers & Sea Basses: red snapper (0.03), vermilion snapper (0.05), black sea bass (0.05), yellowtail snapper (0.05) t/km² (species_table.csv; total 0.18).
+
+**Diet sources.** Fish, crabs, shrimp, squid and (juveniles) zooplankton: red snapper (Szedlmayer & Lee 2004; Wells et al. 2008), gray and lane snapper (Starck & Schroeder 1971), mutton and yellowtail snapper (Randall 1967). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every SouthAtlantic stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/SouthAtlantic/MuttonSnapper

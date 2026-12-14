@@ -4,7 +4,13 @@
 
 1. Install Julia (1.10 or newer; tested with 1.12).
 2. Clone or download the repository and open a terminal in its root folder.
-3. Run the scenario script. On the first run it brings the package environment up to date (`Pkg.resolve()` and `Pkg.instantiate()`) and precompiles, which takes a few minutes:
+3. Install the dependencies once (and again after pulling an update that changes `Project.toml`). This resolves the pinned environment, installs it, prepares CUDA and precompiles, which takes a few minutes:
+
+```bash
+julia setup.jl
+```
+
+4. Run a scenario. `run_scenario.jl` only activates the environment (it calls `setup.jl` itself if the package cannot be loaded, e.g. on a fresh cloud machine), so later runs start in seconds:
 
 ```bash
 julia run_scenario.jl examples/Mackerel

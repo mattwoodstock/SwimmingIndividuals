@@ -19,6 +19,22 @@
 # ===================================================================
 const _RECRUIT_PARAM_WARNED = Ref(false)
 
+# One recruitment deviation per species per month (a year-class/cohort effect),
+# so the number of deviations drawn does not depend on model_dt. `nothing` (legacy
+# step_rates) draws a new deviation at every spawning step as before.
+function monthly_rec_dev(model, sp::Int, current_date::Date, sigma_R::Float64)
+    RUNTIME_CONFIG[:legacy_step_rates] == 1 && return nothing
+    sigma_R > 0.0 || return 1.0f0
+    devs = get!(() -> Dict{Int, Tuple{Int, Int, Float32}}(), model_cache(model), :rec_dev)::Dict{Int, Tuple{Int, Int, Float32}}
+    y, m = year(current_date), month(current_date)
+    cached = get(devs, sp, nothing)
+    if cached === nothing || cached[1] != y || cached[2] != m
+        cached = (y, m, Float32(exp(sigma_R * randn() - 0.5 * sigma_R^2)))
+        devs[sp] = cached
+    end
+    return cached[3]
+end
+
 function read_recruitment_params(model::MarineModel, sp::Int, spawner_map::AbstractMatrix)
     species_name = model.individuals.animals[sp].p.SpeciesLong.second[sp]
 
@@ -31,7 +47,7 @@ function read_recruitment_params(model::MarineModel, sp::Int, spawner_map::Abstr
     have_file = any(model.files.File .== "recruitment_env")
     row = nothing
     if have_file
-        df = CSV.read(model.files[model.files.File .== "recruitment_env", :Destination][1], DataFrame)
+        df = cached_csv_for(model.files, "recruitment_env")
         ridx = findfirst(==(species_name), df.Species)
         if ridx !== nothing
             row = df[ridx, :]
@@ -72,16 +88,17 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
 
     # Generic host copy of EVERY agent field (so fields added to
     # construct_individuals flow through energetics and reproduction unchanged).
-    data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(agent_data_device))))
+    # (host_view: on the CPU the device arrays are used in place, without copying.)
+    data_cpu = host_view(agent_data_device)
 
     daily_births = model.daily_birth_counters[sp]
-    temp_cpu = Array(temp)
-    size_bin_thresholds_cpu = Array(model.size_bin_thresholds)
-    smort_cpu = Array(outputs.Smort)
-    omort_cpu = Array(outputs.Omort)   # "other" mortality (senescence etc.)
+    temp_cpu = host_array(temp)
+    size_bin_thresholds_cpu = host_array(model.output_bin_thresholds)   # output (Smort/Omort) bins
+    smort_cpu = host_array(outputs.Smort)
+    omort_cpu = host_array(outputs.Omort)   # "other" mortality (senescence etc.)
 
     # --- 2. COMPUTE BIOENERGETICS ON CPU ---
-    spawn_season = CSV.read(model.files[model.files.File .== "reproduction", :Destination][1], DataFrame)
+    spawn_season = cached_csv_for(model.files, "reproduction")   # parsed once per run
     species_name = p_cpu.SpeciesLong.second[sp]
     row_idx = findfirst(==(species_name), spawn_season.Species)
     
@@ -111,265 +128,35 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
         end
     end
     
-    for ind in 1:length(data_cpu.x)
-        if (data_cpu.alive[ind] == 1.0) && (data_cpu.age[ind] > p_cpu.Larval_Duration.second[sp])
-
-            # Gather Agent Properties
-            my_temp = temp_cpu[ind]
-            my_consumed = data_cpu.ration_energy[ind]
-            my_weight_ind = data_cpu.biomass_ind[ind]
-            my_active_time = data_cpu.active[ind] / dt
-            my_abundance = data_cpu.abundance[ind]
-            my_z = data_cpu.z[ind]
-            my_length = data_cpu.length[ind]
-            my_energy = data_cpu.energy[ind]
-            my_mature = data_cpu.mature[ind]
-
-            # Get Species-Specific Trait Codes
-            energy_ed = p_cpu.Energy_density.second[sp]
-            taxa_code = p_cpu.Taxa.second[sp]
-            energy_type_code = p_cpu.MR_type.second[sp]
-            max_size = p_cpu.Max_Size.second[sp]
-
-            activity_multiplier = p_cpu.Activity_Mult.second[sp]
-
-            # --- Respiration (R) ---
-            R = 0.0
-            oxy_joules_per_mg = 13.6
-            if my_weight_ind > 0 && my_abundance > 0
-                if energy_type_code == 2 # "cetacean"
-                    joules_per_kcal = 4184.0
-                    min_fmr_kcal_day = 350.0 * (my_weight_ind / 1000.0)^0.75
-                    max_fmr_kcal_day = 420.0 * (my_weight_ind / 1000.0)^0.75
-                    min_fmr_J_ts = min_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
-                    max_fmr_J_ts = max_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
-                    rmr = min_fmr_J_ts + (max_fmr_J_ts - min_fmr_J_ts) * my_active_time
-                    cost_resting = rmr * (1.0 - my_active_time)
-                    cost_active = (rmr * activity_multiplier) * my_active_time
-                    R_ind = cost_resting + cost_active
-                elseif energy_type_code == 3 # "deepsea"
-                    depth = max(1.0, my_z)
-                    log_weight = log(my_weight_ind)
-                    inv_temp = 1000.0 / (273.15 + my_temp)
-                    log_depth = log(depth)
-                    lnr = (taxa_code == 1 ? 19.491 + 0.885*log_weight - 5.770*inv_temp - 0.261*log_depth :
-                           taxa_code == 2 ? 28.326 + 0.779*log_weight - 7.903*inv_temp - 0.365*log_depth :
-                           18.775 + 0.766*log_weight - 5.265*inv_temp - 0.113*log_depth)
-                    rate_mg_per_kg_per_hr = exp(lnr)
-                    my_weight_kg = my_weight_ind / 1000.0
-                    rate_mg_per_ind_per_hr = rate_mg_per_kg_per_hr * my_weight_kg
-                    rate_J_per_hr = rate_mg_per_ind_per_hr * oxy_joules_per_mg
-                    rmr = rate_J_per_hr * (dt / 60.0)
-                    cost_resting = rmr * (1.0 - my_active_time)
-                    cost_active = (rmr * activity_multiplier) * my_active_time
-                    R_ind = cost_resting + cost_active
-                else # Default
-                    resp_a = p_cpu.Resp_a.second[sp]
-                    resp_b = p_cpu.Resp_b.second[sp]
-                    resp_q = p_cpu.Resp_q.second[sp]
-                    
-                    # Robust handling of standard metabolic weight-scaling conventions.
-                    # Prevents SMR double weight-scaling when positive literature exponents are loaded.
-                    if resp_b < 0.0
-                        smr_mass_specific = resp_a * my_weight_ind^resp_b
-                        
-                        # SMR Metabolic Cap for Micro-Sizes
-                        smr_mass_specific = min(smr_mass_specific, 2.5f0)
-                        
-                        smr_temp_corrected = smr_mass_specific * exp(resp_q * my_temp)
-                        smr_total_daily = smr_temp_corrected * my_weight_ind
-                    else
-                        smr_individual = resp_a * my_weight_ind^resp_b
-                        smr_total_daily = smr_individual * exp(resp_q * my_temp)
-                        # Parallel SMR cap for standard positive weight scales
-                        smr_total_daily = min(smr_total_daily, 2.5f0 * my_weight_ind * exp(resp_q * my_temp))
-                    end
-                    
-                    # Convert to Joules per day
-                    smr_joules_per_day = smr_total_daily * oxy_joules_per_mg
-                    smr_per_timestep = smr_joules_per_day * (dt / 1440.0)
-                    
-                    cost_resting = smr_per_timestep * (1.0 - my_active_time)
-                    cost_active = (smr_per_timestep * activity_multiplier) * my_active_time
-                    R_ind = cost_resting + cost_active
-                end
-                R = R_ind * my_abundance
-            end
-
-            # --- Net Energy and Gut Evacuation ---
-            sda_coeff, egestion_coeff, excretion_coeff = 0.15, 0.2, 0.08
-            total_waste_and_cost = R + (my_consumed * (sda_coeff + egestion_coeff + excretion_coeff))
-            if ismissing(total_waste_and_cost)
-                continue
-            end
-            net_energy = my_consumed - total_waste_and_cost
-            data_cpu.cost[ind] = total_waste_and_cost
-
-            # --- Gut evacuation ---
-            safe_temp = isfinite(my_temp) ? my_temp : 20.0
-            evac_prop = clamp(0.053 * exp(0.073 * safe_temp), 0.0, 1.0)
-            if evac_prop < 1.0
-                data_cpu.gut_fullness[ind] *= exp((dt / 60.0) * log(1.0 - evac_prop))
-            else
-                data_cpu.gut_fullness[ind] = 0.0
-            end
-
-            # ===================================================================
-            # --- PHYSIOLOGICALLY CORRECT PRIORITY-BASED RESERVE ALLOCATION ---
-            # ===================================================================
-            # Maximum reserve capacity set to 20%. Minimum safeguard of 2.5 Joules per agent.
-            reserve_cap = max(2.5f0 * my_abundance, 0.20 * my_weight_ind * my_abundance * energy_ed)
-
-            surplus_energy = 0.0
-            if net_energy < 0.0
-                # Deficit: Draw down the reserve buffer
-                my_energy += net_energy
-                surplus_energy = 0.0
-            else
-                # Surplus: First priority is to rebuild the reserve buffer back to cap
-                space_in_reserve = max(0.0, reserve_cap - my_energy)
-                allocated_to_reserve = min(net_energy, space_in_reserve)
-                my_energy += allocated_to_reserve
-                
-                # Second priority: Remaining surplus is used for growth & reproduction
-                surplus_energy = net_energy - allocated_to_reserve
-            end
-
-            # Cap the reserve strictly
-            if reserve_cap > 0.0 && my_energy > reserve_cap
-                my_energy = reserve_cap
-            end
-
-            data_cpu.energy[ind] = my_energy
-
-            # ===================================================================
-            # --- Growth & Reproduction Logic ---
-            # ===================================================================
-            lwr_a = p_cpu.LWR_a.second[sp]
-            lwr_b = p_cpu.LWR_b.second[sp]
-            
-            growth_energy = 0.0
-            repro_energy_gain = 0.0
-
-            if surplus_energy > 0.0
-                L50 = p_cpu.L_mat.second[sp]
-
-                if my_mature == 0.0
-                    # --- IMMATURE: All surplus energy goes to somatic growth ---
-                    if my_length < max_size
-                        growth_energy = surplus_energy
-                    end
-                else
-                    # --- MATURE: Partition energy between growth and reproduction ---
-                    if my_length < max_size
-                        # Reproductive allocation ramps in over the POST-MATURITY size range
-                        # (L_mat -> max_size), not the whole 0 -> max_size range. A just-matured
-                        # fish (my_length ~ L50) therefore keeps directing nearly all surplus to
-                        # somatic growth, giving continuous biphasic growth that tracks the von
-                        # Bertalanffy curve past maturity; reproductive investment accelerates
-                        # only as the fish nears max_size.
-                        min_growth_allocation = 0.1
-                        energy_for_repro = surplus_energy * (1.0 - min_growth_allocation)
-
-                        repro_ramp_exponent = 2.0   # >1 keeps small mature fish growing; lower => earlier repro
-                        mature_frac = (my_length - L50) / max(1.0, (max_size - L50))
-                        repro_prop = clamp(mature_frac, 0.0, 1.0)^repro_ramp_exponent
-
-                        repro_energy_gain = energy_for_repro * repro_prop
-                        growth_energy = (surplus_energy * min_growth_allocation) + (energy_for_repro - repro_energy_gain)
-                    else
-                        # Fully grown: 100% of surplus energy goes to reproduction
-                        repro_energy_gain = surplus_energy
-                        growth_energy = 0.0
-                    end
-                end
-
-                # --- Apply Somatic Growth (Somatic Synthesis Efficiency Check) ---
-                if growth_energy > 0.0
-                    somatic_efficiency = 0.45 - 0.15 * (my_length / max_size)
-                    somatic_efficiency = clamp(somatic_efficiency, 0.3, 0.45)
-                    
-                    efficient_growth_energy = growth_energy * somatic_efficiency
-
-                    # Convert efficient growth energy to biomass for an individual
-                    growth_biomass_ind = (efficient_growth_energy / my_abundance) / energy_ed
-                    new_biomass_ind = my_weight_ind + growth_biomass_ind
-                    new_length = 10.0 * (new_biomass_ind / lwr_a)^(1.0 / lwr_b)
-                    
-                    # Update agent state
-                    data_cpu.biomass_ind[ind] = new_biomass_ind
-                    data_cpu.length[ind] = new_length
-                    data_cpu.biomass_school[ind] += (efficient_growth_energy / energy_ed)
-
-                    # Maturation check
-                    if new_length >= L50 && my_mature < 1.0
-                        data_cpu.mature[ind] = 1.0
-                    end
-                end
-
-                # --- Apply Reproductive Energy with Gonad Synthesis Efficiency ---
-                if my_mature == 1.0 && repro_energy_gain > 0.0
-                    repro_efficiency = 0.45  # Gonad tissue synthesis biochemical conversion efficiency
-                    data_cpu.repro_energy[ind] += (repro_energy_gain * repro_efficiency)
-                end
-            end
-
-            # ===================================================================
-            # --- Digested Ration: retained for output, reset end-of-timestep ---
-            # ===================================================================
-
-            # --- Starvation ---
-            # params.csv `starvation,graded`: an exhausted reserve kills the fraction of
-            # the school given by the energy deficit relative to the full reserve
-            # capacity, and the survivors carry on with an empty reserve. A school in
-            # persistent deficit therefore dies off over about as long as it took to
-            # drain its reserve. Default (`school`): the whole school dies at once.
-            if my_energy < 0.0
-                if RUNTIME_CONFIG[:graded_starvation] == 1 && my_abundance > 1 && reserve_cap > 0.0
-                    frac = clamp(-my_energy / reserve_cap, 0.0, 1.0)
-                    n_dead = min(my_abundance, Int64(floor(my_abundance * frac + rand())))
-                else
-                    n_dead = my_abundance
-                end
-                if n_dead >= my_abundance
-                    data_cpu.alive[ind] = 0.0
-                else
-                    data_cpu.abundance[ind] = my_abundance - n_dead
-                    data_cpu.biomass_school[ind] *= (my_abundance - n_dead) / my_abundance
-                    data_cpu.energy[ind] = 0.0
-                end
-                x = data_cpu.pool_x[ind]; y = data_cpu.pool_y[ind]; z = data_cpu.pool_z[ind]
-                size_bin = find_species_size_bin(data_cpu.length[ind], sp, size_bin_thresholds_cpu)
-                if size_bin > 0 && 1 <= x <= size(smort_cpu,1) && 1 <= y <= size(smort_cpu,2) && 1 <= z <= size(smort_cpu,3)
-                    smort_cpu[x, y, z, sp, size_bin] += (my_weight_ind * n_dead)
-                end
-            end
-
-            # --- Senescence (Strict Maximum Age Cutoff) ---
-            # Senescence now acts strictly as a terminal cutoff at Max_Age (e.g., 25 years),
-            # rather than building up an exponential probability hazard curve over time.
-            A_max_years = Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) > 0 ?
-                          Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) : 25.0
-            age_years = data_cpu.age[ind] / 365.0
-            
-            if age_years >= A_max_years
-                data_cpu.alive[ind] = 0.0
-                xo = data_cpu.pool_x[ind]; yo = data_cpu.pool_y[ind]; zo = data_cpu.pool_z[ind]
-                sbin_o = find_species_size_bin(data_cpu.length[ind], sp, size_bin_thresholds_cpu)
-                # Omort_cpu gets accumulated school biomass (my_weight_ind * my_abundance) instead of individual weight
-                if sbin_o > 0 && 1 <= xo <= size(omort_cpu,1) && 1 <= yo <= size(omort_cpu,2) && 1 <= zo <= size(omort_cpu,3)
-                    omort_cpu[xo, yo, zo, sp, sbin_o] += (my_weight_ind * my_abundance)
-                end
-            end
-        elseif (data_cpu.alive[ind] == 1.0)
-            # ===================================================================
-            # --- LARVAL AGENT BUFFER CLEANUP ---
-            # ===================================================================
-            # Reset larval buffers to prevent backlog.
-            data_cpu.ration_energy[ind] = 0.0
-            data_cpu.ration_biomass[ind] = 0.0
-        end
+    # The reproduction table gives the fraction of reproductive energy spawned
+    # per MONTH. Convert it to the fraction for this step so the monthly total is
+    # the same for any model_dt: f_step = 1 - (1 - f)^(dt / minutes in month).
+    # (params.csv `step_rates,legacy` applies the monthly value every step.)
+    if spawn_val > 0 && RUNTIME_CONFIG[:legacy_step_rates] == 0
+        f = clamp(spawn_val, 0.0, 1.0)
+        spawn_val = f >= 1.0 ? 1.0 : 1.0 - (1.0 - f)^(Float64(dt) / (Dates.daysinmonth(current_date) * 1440.0))
     end
+
+    # Taxon-specific bioenergetics (see taxon_energetics in this file).
+    tx = taxon_energetics(p_cpu, sp)
+
+    # Trait values used per agent, looked up once (raw values: same types as before).
+    tr = (Larval_Duration = _raw_trait(p_cpu, :Larval_Duration, sp),
+          Energy_density = _raw_trait(p_cpu, :Energy_density, sp),
+          Taxa = _raw_trait(p_cpu, :Taxa, sp),
+          MR_type = _raw_trait(p_cpu, :MR_type, sp),
+          Max_Size = _raw_trait(p_cpu, :Max_Size, sp),
+          Activity_Mult = _raw_trait(p_cpu, :Activity_Mult, sp),
+          Resp_a = _raw_trait(p_cpu, :Resp_a, sp),
+          Resp_b = _raw_trait(p_cpu, :Resp_b, sp),
+          Resp_q = _raw_trait(p_cpu, :Resp_q, sp),
+          LWR_a = _raw_trait(p_cpu, :LWR_a, sp),
+          LWR_b = _raw_trait(p_cpu, :LWR_b, sp),
+          L_mat = _raw_trait(p_cpu, :L_mat, sp),
+          A_max_years = Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) > 0 ?
+                        Float64(trait_value(p_cpu, :Max_Age, sp, 0.0)) : 25.0)
+    _energy_agents!(data_cpu, temp_cpu, smort_cpu, omort_cpu, size_bin_thresholds_cpu,
+                    tr, tx, dt, sp, RUNTIME_CONFIG[:graded_starvation] == 1)
 
     ## Double check that larvae cannot lose energy
     larval_mask = (data_cpu.alive .== 1.0) .& (data_cpu.age .<= p_cpu.Larval_Duration.second[sp])
@@ -419,7 +206,8 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
             spawn_val, sp, current_date, daily_births;
             parent_temp = parent_temp,
             local_spawner_biomass = local_spawner_biomass,
-            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R
+            T_opt = T_opt, T_sd = T_sd, dd_beta = dd_beta, sigma_R = sigma_R,
+            rec_dev = monthly_rec_dev(model, sp, current_date, sigma_R)
         )
         
         if repro_result !== nothing
@@ -436,16 +224,16 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
                     needed_slots = num_new - length(dead_slots)
                     new_maxN = max(floor(Int, current_maxN * 1.5), current_maxN + needed_slots)
                     
-                    copyto!(model.individuals.animals[sp].data, data_cpu)
-                    copyto!(outputs.Smort, smort_cpu)
-                    copyto!(outputs.Omort, omort_cpu)
+                    sync_to_device!(model.individuals.animals[sp].data, data_cpu)
+                    sync_to_device!(outputs.Smort, smort_cpu)
+                    sync_to_device!(outputs.Omort, omort_cpu)
 
                     resize_agent_storage!(model, sp, new_maxN)
 
                     agent_data_device = model.individuals.animals[sp].data
-                    data_cpu = StructArray(NamedTuple(k => Array(v) for (k, v) in pairs(StructArrays.components(agent_data_device))))
-                    smort_cpu = Array(outputs.Smort)
-                    omort_cpu = Array(outputs.Omort)
+                    data_cpu = host_view(agent_data_device)
+                    smort_cpu = host_array(outputs.Smort)
+                    omort_cpu = host_array(outputs.Omort)
                     
                     dead_slots = findall(data_cpu.alive .== 0)
                 end
@@ -472,9 +260,335 @@ function energy!(model::MarineModel, sp::Int, temp::AbstractArray, indices, outp
     end
 
     # --- 3. UPDATE: Copy the modified CPU data back to the original device arrays ---
-    copyto!(outputs.Smort, smort_cpu)
-    copyto!(outputs.Omort, omort_cpu)
-    copyto!(model.individuals.animals[sp].data, data_cpu)
+    sync_to_device!(outputs.Smort, smort_cpu)
+    sync_to_device!(outputs.Omort, omort_cpu)
+    sync_to_device!(model.individuals.animals[sp].data, data_cpu)
 
     return nothing
+end
+
+# Per-agent bioenergetics for one species (function barrier: every argument has a
+# concrete type here, so the loop compiles to type-stable code; the arithmetic and the
+# order of random draws are exactly those of the original inline loop).
+function _energy_agents!(data_cpu, temp_cpu, smort_cpu, omort_cpu, size_bin_thresholds_cpu,
+                         tr, tx, dt, sp::Int, graded::Bool)
+    for ind in 1:length(data_cpu.x)
+        if (data_cpu.alive[ind] == 1.0) && (data_cpu.age[ind] > tr.Larval_Duration)
+
+            # Gather Agent Properties
+            my_temp = temp_cpu[ind]
+            my_consumed = data_cpu.ration_energy[ind]
+            my_weight_ind = data_cpu.biomass_ind[ind]
+            my_active_time = data_cpu.active[ind] / dt
+            my_abundance = data_cpu.abundance[ind]
+            my_z = data_cpu.z[ind]
+            my_length = data_cpu.length[ind]
+            my_energy = data_cpu.energy[ind]
+            my_mature = data_cpu.mature[ind]
+
+            # Get Species-Specific Trait Codes
+            energy_ed = tr.Energy_density
+            taxa_code = tr.Taxa
+            energy_type_code = tr.MR_type
+            max_size = tr.Max_Size
+
+            activity_multiplier = tr.Activity_Mult
+
+            # --- Respiration (R) ---
+            R = 0.0
+            oxy_joules_per_mg = 13.6
+            if my_weight_ind > 0 && my_abundance > 0
+                if energy_type_code == 2 # "cetacean"
+                    joules_per_kcal = 4184.0
+                    # Field metabolic rate = FMR_coef * kg^0.75 kcal/day (default 350, an
+                    # active small odontocete; ~2-6x Kleiber's 70 kcal/kg^0.75 basal rate).
+                    min_fmr_kcal_day = tx.fmr_coef * (my_weight_ind / 1000.0)^0.75
+                    max_fmr_kcal_day = 1.2 * tx.fmr_coef * (my_weight_ind / 1000.0)^0.75
+                    min_fmr_J_ts = min_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
+                    max_fmr_J_ts = max_fmr_kcal_day * joules_per_kcal * (dt / 1440.0)
+                    rmr = min_fmr_J_ts + (max_fmr_J_ts - min_fmr_J_ts) * my_active_time
+                    cost_resting = rmr * (1.0 - my_active_time)
+                    cost_active = (rmr * activity_multiplier) * my_active_time
+                    R_ind = cost_resting + cost_active
+                elseif energy_type_code == 3 # "deepsea"
+                    depth = max(1.0, my_z)
+                    log_weight = log(my_weight_ind)
+                    inv_temp = 1000.0 / (273.15 + my_temp)
+                    log_depth = log(depth)
+                    lnr = (taxa_code == 1 ? 19.491 + 0.885*log_weight - 5.770*inv_temp - 0.261*log_depth :
+                           taxa_code == 2 ? 28.326 + 0.779*log_weight - 7.903*inv_temp - 0.365*log_depth :
+                           18.775 + 0.766*log_weight - 5.265*inv_temp - 0.113*log_depth)
+                    rate_mg_per_kg_per_hr = exp(lnr)
+                    my_weight_kg = my_weight_ind / 1000.0
+                    rate_mg_per_ind_per_hr = rate_mg_per_kg_per_hr * my_weight_kg
+                    rate_J_per_hr = rate_mg_per_ind_per_hr * oxy_joules_per_mg
+                    rmr = rate_J_per_hr * (dt / 60.0)
+                    cost_resting = rmr * (1.0 - my_active_time)
+                    cost_active = (rmr * activity_multiplier) * my_active_time
+                    R_ind = cost_resting + cost_active
+                else # Default
+                    resp_a = tr.Resp_a
+                    resp_b = tr.Resp_b
+                    resp_q = tr.Resp_q
+                    
+                    # Robust handling of standard metabolic weight-scaling conventions.
+                    # Prevents SMR double weight-scaling when positive literature exponents are loaded.
+                    if resp_b < 0.0
+                        smr_mass_specific = resp_a * my_weight_ind^resp_b
+                        
+                        # SMR Metabolic Cap for Micro-Sizes
+                        smr_mass_specific = min(smr_mass_specific, 2.5f0)
+                        
+                        smr_temp_corrected = smr_mass_specific * exp(resp_q * my_temp)
+                        smr_total_daily = smr_temp_corrected * my_weight_ind
+                    else
+                        smr_individual = resp_a * my_weight_ind^resp_b
+                        smr_total_daily = smr_individual * exp(resp_q * my_temp)
+                        # Parallel SMR cap for standard positive weight scales
+                        smr_total_daily = min(smr_total_daily, 2.5f0 * my_weight_ind * exp(resp_q * my_temp))
+                    end
+                    
+                    # Convert to Joules per day
+                    smr_joules_per_day = smr_total_daily * oxy_joules_per_mg
+                    smr_per_timestep = smr_joules_per_day * (dt / 1440.0)
+                    
+                    cost_resting = smr_per_timestep * (1.0 - my_active_time)
+                    cost_active = (smr_per_timestep * activity_multiplier) * my_active_time
+                    R_ind = cost_resting + cost_active
+                end
+                R = R_ind * my_abundance
+            end
+
+            # --- Net Energy and Gut Evacuation ---
+            sda_coeff, egestion_coeff, excretion_coeff = tx.sda, tx.egestion, tx.excretion
+            total_waste_and_cost = R + (my_consumed * (sda_coeff + egestion_coeff + excretion_coeff))
+            if ismissing(total_waste_and_cost)
+                continue
+            end
+            net_energy = my_consumed - total_waste_and_cost
+            data_cpu.cost[ind] = total_waste_and_cost
+
+            # --- Gut evacuation ---
+            safe_temp = isfinite(my_temp) ? my_temp : 20.0
+            evac_prop = clamp(0.053 * exp(0.073 * safe_temp), 0.0, 1.0)
+            if evac_prop < 1.0
+                data_cpu.gut_fullness[ind] *= exp((dt / 60.0) * log(1.0 - evac_prop))
+            else
+                data_cpu.gut_fullness[ind] = 0.0
+            end
+
+            # ===================================================================
+            # --- PHYSIOLOGICALLY CORRECT PRIORITY-BASED RESERVE ALLOCATION ---
+            # ===================================================================
+            # Maximum reserve capacity set to 20%. Minimum safeguard of 2.5 Joules per agent.
+            reserve_cap = max(2.5f0 * my_abundance, 0.20 * my_weight_ind * my_abundance * energy_ed)
+
+            surplus_energy = 0.0
+            if net_energy < 0.0
+                # Deficit: Draw down the reserve buffer
+                my_energy += net_energy
+                surplus_energy = 0.0
+            else
+                # Surplus: First priority is to rebuild the reserve buffer back to cap
+                space_in_reserve = max(0.0, reserve_cap - my_energy)
+                allocated_to_reserve = min(net_energy, space_in_reserve)
+                my_energy += allocated_to_reserve
+                
+                # Second priority: Remaining surplus is used for growth & reproduction
+                surplus_energy = net_energy - allocated_to_reserve
+            end
+
+            # Cap the reserve strictly
+            if reserve_cap > 0.0 && my_energy > reserve_cap
+                my_energy = reserve_cap
+            end
+
+            data_cpu.energy[ind] = my_energy
+
+            # ===================================================================
+            # --- Growth & Reproduction Logic ---
+            # ===================================================================
+            lwr_a = tr.LWR_a
+            lwr_b = tr.LWR_b
+            
+            growth_energy = 0.0
+            repro_energy_gain = 0.0
+
+            if surplus_energy > 0.0
+                L50 = tr.L_mat
+
+                if my_mature != 0.0 && tx.determinate
+                    # Determinate growth (e.g. queen conch: the shell lip flares at
+                    # maturity and shell length stops): all surplus goes to reproduction.
+                    repro_energy_gain = surplus_energy
+                elseif my_mature == 0.0
+                    # --- IMMATURE: All surplus energy goes to somatic growth ---
+                    if my_length < max_size
+                        growth_energy = surplus_energy
+                    end
+                else
+                    # --- MATURE: Partition energy between growth and reproduction ---
+                    if my_length < max_size
+                        # Reproductive allocation ramps in over the POST-MATURITY size range
+                        # (L_mat -> max_size), not the whole 0 -> max_size range. A just-matured
+                        # fish (my_length ~ L50) therefore keeps directing nearly all surplus to
+                        # somatic growth, giving continuous biphasic growth that tracks the von
+                        # Bertalanffy curve past maturity; reproductive investment accelerates
+                        # only as the fish nears max_size.
+                        min_growth_allocation = 0.1
+                        energy_for_repro = surplus_energy * (1.0 - min_growth_allocation)
+
+                        repro_ramp_exponent = 2.0   # >1 keeps small mature fish growing; lower => earlier repro
+                        mature_frac = (my_length - L50) / max(1.0, (max_size - L50))
+                        repro_prop = clamp(mature_frac, 0.0, 1.0)^repro_ramp_exponent
+
+                        repro_energy_gain = energy_for_repro * repro_prop
+                        growth_energy = (surplus_energy * min_growth_allocation) + (energy_for_repro - repro_energy_gain)
+                    else
+                        # Fully grown: 100% of surplus energy goes to reproduction
+                        repro_energy_gain = surplus_energy
+                        growth_energy = 0.0
+                    end
+                end
+
+                # --- Apply Somatic Growth (Somatic Synthesis Efficiency Check) ---
+                if growth_energy > 0.0
+                    somatic_efficiency = 0.45 - 0.15 * (my_length / max_size)
+                    somatic_efficiency = clamp(somatic_efficiency, 0.3, 0.45)
+                    
+                    efficient_growth_energy = growth_energy * somatic_efficiency
+
+                    # Convert efficient growth energy to biomass for an individual
+                    growth_biomass_ind = (efficient_growth_energy / my_abundance) / energy_ed
+                    new_biomass_ind = my_weight_ind + growth_biomass_ind
+                    new_length = 10.0 * (new_biomass_ind / lwr_a)^(1.0 / lwr_b)
+                    if tx.molt_increment > 0.0
+                        # Molting growth (crustaceans): tissue mass accumulates inside the
+                        # old exoskeleton while length stays fixed; when the mass supports a
+                        # length Molt_Increment larger, the animal molts, length jumps, and
+                        # the shed exoskeleton (Molt_Cost of body energy) is lost from the
+                        # reserve. Intermolt periods therefore lengthen as the animal grows.
+                        molt_length = my_length * (1.0 + tx.molt_increment)
+                        if new_length >= molt_length
+                            new_length = molt_length
+                            my_energy -= tx.molt_cost * new_biomass_ind * my_abundance * energy_ed
+                            data_cpu.energy[ind] = my_energy
+                        else
+                            new_length = my_length
+                        end
+                    end
+                    
+                    # Update agent state
+                    data_cpu.biomass_ind[ind] = new_biomass_ind
+                    data_cpu.length[ind] = new_length
+                    data_cpu.biomass_school[ind] += (efficient_growth_energy / energy_ed)
+
+                    # Maturation check
+                    if new_length >= L50 && my_mature < 1.0
+                        data_cpu.mature[ind] = 1.0
+                    end
+                end
+
+                # --- Apply Reproductive Energy with Gonad Synthesis Efficiency ---
+                if my_mature == 1.0 && repro_energy_gain > 0.0
+                    repro_efficiency = 0.45  # Gonad tissue synthesis biochemical conversion efficiency
+                    data_cpu.repro_energy[ind] += (repro_energy_gain * repro_efficiency)
+                end
+            end
+
+            # ===================================================================
+            # --- Digested Ration: retained for output, reset end-of-timestep ---
+            # ===================================================================
+
+            # --- Starvation ---
+            # params.csv `starvation,graded`: an exhausted reserve kills the fraction of
+            # the school given by the energy deficit relative to the full reserve
+            # capacity, and the survivors carry on with an empty reserve. A school in
+            # persistent deficit therefore dies off over about as long as it took to
+            # drain its reserve. Default (`school`): the whole school dies at once.
+            if my_energy < 0.0
+                if graded && my_abundance > 1 && reserve_cap > 0.0
+                    frac = clamp(-my_energy / reserve_cap, 0.0, 1.0)
+                    n_dead = min(my_abundance, Int64(floor(my_abundance * frac + rand())))
+                else
+                    n_dead = my_abundance
+                end
+                if n_dead >= my_abundance
+                    data_cpu.alive[ind] = 0.0
+                else
+                    data_cpu.abundance[ind] = my_abundance - n_dead
+                    data_cpu.biomass_school[ind] *= (my_abundance - n_dead) / my_abundance
+                    data_cpu.energy[ind] = 0.0
+                end
+                x = data_cpu.pool_x[ind]; y = data_cpu.pool_y[ind]; z = data_cpu.pool_z[ind]
+                size_bin = find_species_size_bin(data_cpu.length[ind], sp, size_bin_thresholds_cpu)
+                if size_bin > 0 && 1 <= x <= size(smort_cpu,1) && 1 <= y <= size(smort_cpu,2) && 1 <= z <= size(smort_cpu,3)
+                    smort_cpu[x, y, z, sp, size_bin] += (my_weight_ind * n_dead)
+                end
+            end
+
+            # --- Senescence (Strict Maximum Age Cutoff) ---
+            # Senescence now acts strictly as a terminal cutoff at Max_Age (e.g., 25 years),
+            # rather than building up an exponential probability hazard curve over time.
+            A_max_years = tr.A_max_years
+            age_years = data_cpu.age[ind] / 365.0
+            
+            if age_years >= A_max_years
+                data_cpu.alive[ind] = 0.0
+                xo = data_cpu.pool_x[ind]; yo = data_cpu.pool_y[ind]; zo = data_cpu.pool_z[ind]
+                sbin_o = find_species_size_bin(data_cpu.length[ind], sp, size_bin_thresholds_cpu)
+                # Omort_cpu gets accumulated school biomass (my_weight_ind * my_abundance) instead of individual weight
+                if sbin_o > 0 && 1 <= xo <= size(omort_cpu,1) && 1 <= yo <= size(omort_cpu,2) && 1 <= zo <= size(omort_cpu,3)
+                    omort_cpu[xo, yo, zo, sp, sbin_o] += (my_weight_ind * my_abundance)
+                end
+            end
+        elseif (data_cpu.alive[ind] == 1.0)
+            # ===================================================================
+            # --- LARVAL AGENT BUFFER CLEANUP ---
+            # ===================================================================
+            # Reset larval buffers to prevent backlog.
+            data_cpu.ration_energy[ind] = 0.0
+            data_cpu.ration_biomass[ind] = 0.0
+        end
+    end
+    return nothing
+end
+
+"""
+    taxon_energetics(p, sp) -> NamedTuple
+
+Bioenergetic settings by metabolic type (`MR_type` trait), each overridable by an
+optional trait of the same name:
+
+| MR_type | Taxon | Respiration | Defaults |
+|---|---|---|---|
+| 1 | fish (default) | allometric SMR `Resp_a·W^Resp_b·exp(Resp_q·T)` (mg O2) | SDA 0.15, egestion 0.20, excretion 0.08 |
+| 2 | marine mammal (endotherm) | field metabolic rate `FMR_coef·kg^0.75` kcal/day, temperature independent | FMR_coef 350, SDA 0.12, egestion 0.10, excretion 0.05, offspring costed at birth size |
+| 3 | deep-sea fish/invertebrate | Drazen-type depth- and temperature-dependent rate | as fish |
+| 4 | crustacean (decapod) | allometric, as fish (decapod `Resp_*` values) | SDA 0.12, egestion 0.15, excretion 0.07, Molt_Increment 0.08, Molt_Cost 0.10 |
+| 5 | mollusc (gastropod) | allometric, as fish | SDA 0.10, egestion 0.35, excretion 0.08; `Determinate_Growth` 1 stops length growth at maturity |
+| 6 | reptile (sea turtle) | allometric, as fish (reptile `Resp_*` values) | SDA 0.10, egestion 0.25, excretion 0.05, offspring costed at hatchling size |
+
+Optional traits: `FMR_coef`, `SDA`, `Egestion`, `Excretion`, `Molt_Increment`
+(fractional length increase per molt; 0 = continuous growth), `Molt_Cost` (fraction of
+body energy lost with the exuvia), `Determinate_Growth` (0/1) and `Repro_Mode`
+(`broadcast`: offspring costed as pelagic eggs; `birth`: costed at their size at birth
+or hatching, for live-bearers such as sharks and mammals, and for large-egged turtles).
+"""
+function taxon_energetics(p, sp::Integer)
+    mr = Int(round(Float64(trait_value(p, :MR_type, sp, 1.0))))
+    d = mr == 2 ? (sda=0.12, eg=0.10, ex=0.05, mi=0.0, mc=0.0, det=0.0, repro="birth") :
+        mr == 4 ? (sda=0.12, eg=0.15, ex=0.07, mi=0.08, mc=0.10, det=0.0, repro="broadcast") :
+        mr == 5 ? (sda=0.10, eg=0.35, ex=0.08, mi=0.0, mc=0.0, det=0.0, repro="broadcast") :
+        mr == 6 ? (sda=0.10, eg=0.25, ex=0.05, mi=0.0, mc=0.0, det=0.0, repro="birth") :
+                  (sda=0.15, eg=0.20, ex=0.08, mi=0.0, mc=0.0, det=0.0, repro="broadcast")
+    return (mr_type = mr,
+            fmr_coef = Float64(trait_value(p, :FMR_coef, sp, 350.0)),
+            sda = Float64(trait_value(p, :SDA, sp, d.sda)),
+            egestion = Float64(trait_value(p, :Egestion, sp, d.eg)),
+            excretion = Float64(trait_value(p, :Excretion, sp, d.ex)),
+            molt_increment = Float64(trait_value(p, :Molt_Increment, sp, d.mi)),
+            molt_cost = Float64(trait_value(p, :Molt_Cost, sp, d.mc)),
+            determinate = Float64(trait_value(p, :Determinate_Growth, sp, d.det)) >= 0.5,
+            repro_mode = lowercase(string(trait_value(p, :Repro_Mode, sp, d.repro))))
 end

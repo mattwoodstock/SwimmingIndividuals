@@ -1,0 +1,5 @@
+address,name,prior,p1,p2,lower,upper,log_scale
+traits:Goliath Grouper:M,M_background,lognormal,-1.715,0.4,0.045,0.72,1
+traits:Goliath Grouper:Hatch_Survival,hatch_survival,loguniform,0.001,0.1,,,1
+traits:Goliath Grouper:Activity_Mult,activity_mult,uniform,1.0,2.5,,,0
+benthic_pref:species=Goliath Grouper&structure_type=artificial_reef&min_length=1000:attraction,artificial_reef_attraction,loguniform,16,400,,,1

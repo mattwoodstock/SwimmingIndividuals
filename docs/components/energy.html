@@ -293,6 +293,8 @@ ul.task-list li input[type="checkbox"] {
   <ul class="collapse">
   <li><a href="#the-gather-compute-update-pattern" id="toc-the-gather-compute-update-pattern" class="nav-link" data-scroll-target="#the-gather-compute-update-pattern">The “Gather, Compute, Update” Pattern</a></li>
   <li><a href="#overview-of-energy" id="toc-overview-of-energy" class="nav-link" data-scroll-target="#overview-of-energy">Overview of <code>energy!</code></a></li>
+  <li><a href="#taxon-specific-bioenergetics" id="toc-taxon-specific-bioenergetics" class="nav-link" data-scroll-target="#taxon-specific-bioenergetics">Taxon-specific bioenergetics</a></li>
+  <li><a href="#grazing" id="toc-grazing" class="nav-link" data-scroll-target="#grazing">Grazing</a></li>
   <li><a href="#updates" id="toc-updates" class="nav-link" data-scroll-target="#updates">Updates</a></li>
   </ul></li>
   </ul>
@@ -486,6 +488,111 @@ copyto!(model.individuals.animals[sp].data, data_cpu)
 
 return nothing</code></pre>
 <p>end</p>
+</section>
+<section id="taxon-specific-bioenergetics" class="level3">
+<h3 class="anchored" data-anchor-id="taxon-specific-bioenergetics">Taxon-specific bioenergetics</h3>
+<p>The <code>MR_type</code> trait selects a set of bioenergetic defaults (<code>taxon_energetics</code> in <code>energy.jl</code>). Each value can be overridden by an optional trait of the same name.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>MR_type</th>
+<th>Taxon</th>
+<th>Respiration</th>
+<th>SDA</th>
+<th>Egestion</th>
+<th>Excretion</th>
+<th>Other defaults</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>fish (default)</td>
+<td><code>Resp_a · W^Resp_b · exp(Resp_q · T)</code> mg O₂ h⁻¹</td>
+<td>0.15</td>
+<td>0.20</td>
+<td>0.08</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>marine mammal</td>
+<td>field metabolic rate <code>FMR_coef · kg^0.75</code> kcal day⁻¹ (×1.2 when active), independent of water temperature</td>
+<td>0.12</td>
+<td>0.10</td>
+<td>0.05</td>
+<td><code>FMR_coef</code> 350; <code>Repro_Mode</code> birth</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>deep-sea</td>
+<td>depth- and temperature-dependent (Drazen)</td>
+<td>0.15</td>
+<td>0.20</td>
+<td>0.08</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>crustacean (decapod)</td>
+<td>allometric, as fish</td>
+<td>0.12</td>
+<td>0.15</td>
+<td>0.07</td>
+<td><code>Molt_Increment</code> 0.08, <code>Molt_Cost</code> 0.10</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>mollusc (gastropod)</td>
+<td>allometric, as fish</td>
+<td>0.10</td>
+<td>0.35</td>
+<td>0.08</td>
+<td><code>Determinate_Growth</code> 1</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>reptile (sea turtle)</td>
+<td>allometric, as fish</td>
+<td>0.10</td>
+<td>0.25</td>
+<td>0.05</td>
+<td><code>Repro_Mode</code> birth</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Molting (crustaceans).</strong> Energy still accrues to body mass every step, but length only changes at a molt: when the length that the agent’s mass supports reaches <code>(1 + Molt_Increment)</code> times its current length, length jumps by that increment and the agent pays <code>Molt_Cost</code> of its body energy (the exuvia and the post-molt soft-shell period). With <code>Molt_Increment = 0</code> growth is continuous.</p>
+<p><strong>Determinate growth (molluscs).</strong> Queen conch and other gastropods stop growing in length when mature (the conch lip). With <code>Determinate_Growth = 1</code>, mature agents put all surplus energy into reproduction.</p>
+<p><strong>Offspring cost.</strong> With <code>Repro_Mode = broadcast</code> the energy of one offspring is that of a pelagic egg. With <code>birth</code> it is at least the energy of an animal of <code>Larval_Size</code> (<code>LWR_a · (Larval_Size/10)^LWR_b · Energy_density</code>), so a dolphin calf or a turtle clutch costs what it should, and fecundity follows from the energy a mother has stored.</p>
+<p><strong>Parameter sources</strong> (as used in the examples):</p>
+<ul>
+<li>Spiny lobster (<code>MR_type</code> 4): <code>Resp_a</code> 0.202, <code>Resp_b</code> 0.814, <code>Resp_q</code> 0.117, from Crear &amp; Forteath (2000), <em>Panulirus cygnus</em>: log₁₀ MO₂ = 0.814 log₁₀ W + 0.051 T − 2.075. This agrees with 22–29 mg O₂ kg⁻¹ h⁻¹ measured for <em>P. interruptus</em> (Díaz-Iglesias et al.&nbsp;2004).</li>
+<li>Queen conch (<code>MR_type</code> 5): <code>Resp_a</code> 0.223, <code>Resp_b</code> 0.75, <code>Resp_q</code> 0.0693. These are generic gastropod values; we found no adult measurement.</li>
+<li>Sea turtles (<code>MR_type</code> 6): <code>Resp_a</code> 0.394, <code>Resp_b</code> 0.83, <code>Resp_q</code> 0.0916. That is a resting rate of 0.3 ml O₂ kg⁻¹ min⁻¹ for a 50 kg turtle at 25 °C, with a mass exponent of 0.83 (green turtle) and a Q₁₀ of 2.5.
+<ul>
+<li>Leatherbacks keep warm bodies (gigantothermy). They use twice the rate with a weak temperature response (<code>Resp_q</code> 0.04).</li>
+</ul></li>
+<li>Marine mammals (<code>MR_type</code> 2): <code>FMR_coef</code> is about 3× Kleiber (200) for bottlenose dolphins and 2× (140) for large whales.
+<ul>
+<li>Manatees have a low metabolic rate, about 25–35 % of Kleiber (<code>FMR_coef</code> 60).</li>
+</ul></li>
+</ul>
+</section>
+<section id="grazing" class="level3">
+<h3 class="anchored" data-anchor-id="grazing">Grazing</h3>
+<p>Herbivores feed on bottom habitat rather than on resource groups (<code>grazing.jl</code>). Examples are green turtles, manatees, queen conch and parrotfish.</p>
+<p>A species grazes when its <code>Graze_Habitat</code> trait names benthic habitat types. Each step, an agent within <code>Graze_Band_m</code> of the sea floor adds the following to its ration:</p>
+<p><code>Graze_Ration · C / (C + Graze_Half) · W · N · dt/1 day</code></p>
+<p>Here <code>C</code> is the summed cover of those habitat types in its cell. The intake carries <code>Graze_ED</code> J g⁻¹. It is assimilated with the species’ <code>Egestion</code>, <code>SDA</code> and <code>Excretion</code>, so low-digestibility forage (seagrass, about 50 % egested) is set through <code>Egestion</code>. Forage is not depleted.</p>
 </section>
 <section id="updates" class="level3">
 <h3 class="anchored" data-anchor-id="updates">Updates</h3>

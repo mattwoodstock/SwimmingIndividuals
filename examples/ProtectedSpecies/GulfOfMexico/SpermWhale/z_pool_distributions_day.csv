@@ -1,0 +1,13 @@
+SpeciesLong,SpeciesShort,Type,mu1,mu2,mu3,sigma1,sigma2,sigma3,lambda1,lambda2,lambda3
+Copepods & Small Zoop.,cop,Distribution,20,50,100,10,20,30,.4,.4,.2
+Krill & Large Zooplankton,krill,Distribution,50,100,150,20,30,30,.4,.4,.2
+Gelatinous Zooplankton,gel,Distribution,10,30,80,8,15,30,.4,.4,.2
+Clupeids (Menhaden-Sardine),clu,Distribution,5,15,30,5,8,15,.5,.3,.2
+Benthic Crustaceans,bcr,Distribution,30,60,120,20,30,40,.4,.35,.25
+Demersal Forage Fishes,dff,Distribution,30,60,120,20,30,40,.4,.35,.25
+Cephalopods,ceph,Distribution,40,80,150,15,25,30,.4,.4,.2
+Jacks & Amberjack,jack,Distribution,20,50,100,10,20,30,.4,.4,.2
+Groupers,grp,Distribution,30,60,120,15,25,40,.4,.35,.25
+Coastal Sharks,shk,Distribution,10,30,60,8,15,25,.4,.4,.2
+Bottlenose Dolphin,dol,Distribution,3,10,30,3,8,15,.5,.3,.2
+Deep-water Squids,ds,Distribution,450,550,350,80,50,80,0.4,0.4,0.2

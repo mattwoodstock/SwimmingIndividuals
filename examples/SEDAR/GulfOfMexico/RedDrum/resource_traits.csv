@@ -1,0 +1,13 @@
+SpeciesLong,Min_Size,Max_Size,Biomass,LWR_a,LWR_b,Growth,Z,Energy_density,Min_Prey,Max_Prey,Daily_Ration,Handling_Time
+Copepods & Small Zoop.,0.1,2,4000,5.00E-03,3,45.0,1.5,4200,0,0,0.1,1
+Krill & Large Zooplankton,2,30,4500,5.00E-03,3,15.0,1.2,4500,0,0,0.1,1
+Gelatinous Zooplankton,1,20,120,2.00E-03,2.8,15.0,0.8,600,0,0,0.1,1
+Clupeids (Menhaden-Sardine),3,250,15,5.00E-03,3.1,30.0,0.4,6500,0.001,0.07,0.06,1
+Benthic Crustaceans,5,150,8,9.00E-03,2.9,25.0,0.8,4200,0,0,0.08,1
+Demersal Forage Fishes,30,250,6,1.10E-02,3,20.0,0.5,5500,0.02,0.15,0.05,1
+Cephalopods,10,500,2.5,1.20E-02,2.8,20.5,0.15,4300,0.05,0.15,0.05,1
+Jacks & Amberjack,200,1500,0.15,1.40E-02,2.95,8.0,0.2,6000,0.05,0.3,0.03,5
+Groupers,200,1300,0.1,1.20E-02,3.05,6.0,0.15,5500,0.05,0.35,0.02,5
+Coastal Sharks,700,3500,0.005,8.00E-03,3.0,2.5,0.1,5500,0.08,0.5,0.01,10
+Bottlenose Dolphin,1000,3000,0.002,1.50E-02,3.0,2.5,0.05,8000,0.05,0.3,0.01,10
+Snails & Bivalves,2,100,15,8.00E-02,2.9,8,0.5,2500,0,0,0,1

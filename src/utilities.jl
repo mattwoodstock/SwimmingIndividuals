@@ -23,6 +23,33 @@ clear_csv_cache!() = (empty!(_CSV_CACHE); nothing)
 cached_csv_for(files, label::AbstractString) =
     cached_csv(files[files.File .== label, :Destination][1])
 
+# Per-model cache for values that are fixed for a run (trait tables, size tables,
+# scratch buffers). Keyed weakly on the model object so the MarineModel struct (and
+# its checkpoints) is unchanged and entries vanish with the model.
+const _MODEL_CACHE = WeakKeyDict{Any, Dict{Symbol, Any}}()
+model_cache(model) = get!(() -> Dict{Symbol, Any}(), _MODEL_CACHE, model)
+
+# Host access to device data. On the GPU these copy to host memory; on the CPU the
+# arrays already live in host memory, so they are used in place (the old code copied
+# them every call and copied them back). `sync_to_device!` copies back only when the
+# host data is a separate copy.
+host_array(x::Array) = x
+host_array(x) = Array(x)
+host_view(sa::StructArray) =
+    StructArray(NamedTuple(k => host_array(v) for (k, v) in pairs(StructArrays.components(sa))))
+sync_to_device!(dest, src) = (dest === src || copyto!(dest, src); dest)
+function sync_to_device!(dest::StructArray, src::StructArray)
+    for (k, v) in pairs(StructArrays.components(dest))
+        s = getproperty(src, k)
+        v === s || copyto!(v, s)
+    end
+    return dest
+end
+
+# Raw per-species trait value (its own type, as stored), or `nothing` when the column
+# is absent. Used to hoist trait lookups out of per-agent loops.
+_raw_trait(p, name::Symbol, sp) = hasproperty(p, name) ? getproperty(p, name).second[sp] : nothing
+
 # Global behaviour switches set from params.csv in setup_and_run_model
 # (kept out of the MarineModel struct so its layout / checkpoints are unchanged).
 #   advection             currents displace agents (advection.jl)
@@ -114,7 +141,7 @@ mutable struct Fishery
     area::Tuple{Tuple{Float32, Float32}, Tuple{Float32, Float32}, Tuple{Float32, Float32}}
     slot_limit::Tuple{Float32, Float32}
     bag_limit::Int32
-    effort_days::Int
+    effort_days::Float64       # fishing days this year (open days fished; per fishery, not per species)
     mean_length_catch::Float64
     mean_weight_catch::Float64
     bycatch_tonnage::Float64
@@ -167,8 +194,9 @@ mutable struct MarineModel
     spinup::Int32
     foraging_attempts::Int32
     plt_diags::Int32
-    size_bin_thresholds::AbstractMatrix{Float32}
+    size_bin_thresholds::AbstractMatrix{Float32}   # dynamics: resource size spectrum, agent merging
     daily_birth_counters::Vector{Int}
+    output_bin_thresholds::AbstractMatrix{Float32} # outputs: params.csv output_size_bins
 end
 
 # ===================================================================

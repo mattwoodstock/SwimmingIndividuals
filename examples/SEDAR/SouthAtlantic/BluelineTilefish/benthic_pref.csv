@@ -15,3 +15,18 @@ Demersal Forage Fishes,coral_reef,5,,,,,,1.5
 Groupers,hard_bottom,8,,,,,,
 Groupers,coral_reef,10,,,,,,
 Groupers,gravel,1,,,,,,
+Deep-water Groupers & Tilefishes,gravel,2,,,,,,
+Deep-water Groupers & Tilefishes,hard_bottom,20,,,,,,
+Deep-water Groupers & Tilefishes,mud,10,,,,,,
+Snails & Bivalves,sand,3,,,,,,0.5
+Snails & Bivalves,mud,2,,,,,,0.5
+Snails & Bivalves,seagrass,5,,,,,,1.0
+Snails & Bivalves,hard_bottom,1,,,,,,0.5
+Snails & Bivalves,coral_reef,1,,,,,,0.5
+Sea Urchins & Echinoderms,hard_bottom,5,,,,,,0.5
+Sea Urchins & Echinoderms,coral_reef,8,,,,,,1.0
+Sea Urchins & Echinoderms,seagrass,3,,,,,,0.5
+Sea Urchins & Echinoderms,gravel,1,,,,,,
+Deep Demersal Fishes,mud,2,,,,,,0.5
+Deep Demersal Fishes,gravel,1,,,,,,
+Deep Demersal Fishes,hard_bottom,1,,,,,,

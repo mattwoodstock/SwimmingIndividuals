@@ -18,7 +18,24 @@ Stock assessment: **SEDAR 34 (2013; Atlantic stock)** (NOAA HMS). Group: HMS sha
 
 **Sources.** SEDAR 34: Atlantic growth, L50, max age (FL); LW FishBase (Atlantic coast, TL->FL). Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 34 (2013; Atlantic stock) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every SouthAtlantic stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+12 resource groups: the regional web, edited for this species (guild `benthic_shark` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Demersal Forage Fishes, Benthic Crustaceans, Cephalopods, Clupeids (Menhaden-Sardine) |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Amberjack, Groupers, Coastal Sharks, Bottlenose Dolphin, Large Sharks |
+| Predators of early life stages only | none |
+| Competitors (groups holding the other stocks of its guild) | Coastal Sharks |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: Coastal Sharks: biomass 0.005 → 0.00125 t/km² (the modelled atlantic sharpnose shark taken out); added Large Sharks (library).
+
+**Diet sources.** Sandbar and Atlantic sharpnose sharks: demersal fishes, crabs, shrimp and squid (Ellis & Musick 2007; Bethea et al. 2006). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every SouthAtlantic stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/SouthAtlantic/AtlanticSharpnoseShark

@@ -593,6 +593,7 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
                                      local_spawner_biomass::AbstractVector=Float32[],
                                      T_opt::Float64=NaN, T_sd::Float64=NaN,
                                      dd_beta::Float64=0.0, sigma_R::Float64=0.0,
+                                     rec_dev::Union{Nothing, Float32}=nothing,
                                      rng=Random.default_rng())
     for i in 1:length(parent_data.biomass_ind)
         if !isfinite(parent_data.biomass_ind[i]) || parent_data.biomass_ind[i] <= 0.0f0
@@ -608,6 +609,14 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
     # --- 1. Calculate the potential number of eggs for each parent (as a Float) ---
     egg_volume = 0.15f0 .* parent_data.biomass_ind .^ 0.14f0
     egg_energy = 2.15f0 .* egg_volume .^ 0.77f0
+    # Live-bearers (sharks, mammals) and large-egged species (sea turtles): each offspring
+    # costs the energy of its body at birth / hatching (Larval_Size on the LWR), not
+    # that of a pelagic fish egg (Repro_Mode trait; see taxon_energetics).
+    if taxon_energetics(p_cpu, sp).repro_mode == "birth"
+        birth_energy = Float32(p_cpu.LWR_a.second[sp] * (p_cpu.Larval_Size.second[sp] / 10.0)^p_cpu.LWR_b.second[sp] *
+                               p_cpu.Energy_density.second[sp])
+        egg_energy = max.(egg_energy, birth_energy)
+    end
     spent_energy = repro_energy_list .* spawn_val
     sex_ratio = p_cpu.Sex_Ratio.second[sp]
     hatch_survival = p_cpu.Hatch_Survival.second[sp]
@@ -620,7 +629,10 @@ function calculate_new_offspring_cpu(p_cpu, parent_data, repro_energy_list, spaw
     n_parents = length(num_eggs_per_parent_float)
 
     # (3) one cohort-level deviation, shared across this spawning event
-    rec_dev = sigma_R > 0.0 ? Float32(exp(sigma_R * randn(rng) - 0.5 * sigma_R^2)) : 1.0f0
+    # (drawn per month by the caller; drawn here per spawning event otherwise)
+    if rec_dev === nothing
+        rec_dev = sigma_R > 0.0 ? Float32(exp(sigma_R * randn(rng) - 0.5 * sigma_R^2)) : 1.0f0
+    end
 
     @inbounds for i in 1:n_parents
         surv = 1.0f0

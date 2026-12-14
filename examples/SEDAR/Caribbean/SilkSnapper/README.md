@@ -18,7 +18,24 @@ Stock assessment: **SEDAR 26 (2011; Caribbean)** (CFMC). Group: reef fish.
 
 **Sources.** SEDAR 26: base growth (TL), L50; LW FishBase (St. Croix) converted to TL. Depth, temperature, habitat, early-life, movement and fishery values are literature-based approximations (see `examples/SEDAR/SOURCES.md`). Check them against SEDAR 26 (2011; Caribbean) before research use (edit `examples/SEDAR/species_table.csv` and re-run `python3 examples/SEDAR/build_examples.py`).
 
-The environment, habitat, fishery zones and food web are shared by every Caribbean stock (`../data/`). Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
+## Food web
+
+13 resource groups: the regional web, edited for this species (guild `deep_snapper` in `examples/SEDAR/food_web_guilds.csv`; library groups in `examples/SEDAR/food_web_library.csv`).
+
+| Role | Groups |
+|---|---|
+| Prey (`Diet`) | Deep Demersal Fishes, Deep-water Squids, Benthic Crustaceans, Cephalopods, Krill & Large Zooplankton |
+| Predators of juveniles and adults (prey-size window reaches a fifth of the maximum length) | Jacks & Barracuda, Lionfish (invasive), Reef Sharks, Reef Snappers & Sea Basses, Deep-water Squids |
+| Predators of early life stages only | Clupeids & Sardines, Demersal Forage Fishes, Cephalopods, Deep Demersal Fishes |
+| Competitors (groups holding the other stocks of its guild) | Reef Snappers & Sea Basses |
+
+Predators are listed by prey size alone; depth, temperature and habitat decide where they meet.
+
+Changes to the regional web: added Reef Snappers & Sea Basses: yellowtail snapper (0.05), mutton snapper (0.01) t/km² (species_table.csv; total 0.06); added Deep Demersal Fishes (library); added Deep-water Squids (library).
+
+**Diet sources.** Silk snapper: fishes, crustaceans and squid on deep shelf-edge reefs (Sylvester et al. 1980). Library group values are order-of-magnitude estimates (see `examples/SEDAR/FOOD_WEBS.md`).
+
+The environment, habitat and fishery zones are shared by every Caribbean stock (`../data/`); the base food web is there too. Ocean forcing (NOAA CEFI MOM6, 2014–2023) is downloaded automatically on first run.
 
 ```bash
 julia run_scenario.jl examples/SEDAR/Caribbean/SilkSnapper

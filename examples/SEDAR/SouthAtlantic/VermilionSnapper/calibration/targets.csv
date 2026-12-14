@@ -5,4 +5,4 @@ natural_mortality,natural_mortality,Vermilion Snapper,,data/natural_mortality.cs
 max_age,max_age,Vermilion Snapper,,data/max_age.csv,0.5,,1
 survey_index,index,Vermilion Snapper,,data/index.csv,2,metric=abundance,0
 landings,landings,,VS_Commercial;VS_Recreational,data/landings.csv,1,,0
-length_comp,length_comp,Vermilion Snapper,,data/length_comp.csv,1,sel_l50=277.6;n_eff=100,0
+length_comp,length_comp,Vermilion Snapper,,data/length_comp.csv,1,sel_l50=244;n_eff=100,0

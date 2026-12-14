@@ -27,3 +27,5 @@ Coastal Sharks,temp-surf,18,22,32,35
 Coastal Sharks,bathymetry,0,5,150,300
 Bottlenose Dolphin,temp-surf,14,18,32,35
 Bottlenose Dolphin,bathymetry,0,2,150,300
+Reef Snappers & Sea Basses,temp-bottom,7,16.8,27.5,33
+Reef Snappers & Sea Basses,bathymetry,2,20,80,250

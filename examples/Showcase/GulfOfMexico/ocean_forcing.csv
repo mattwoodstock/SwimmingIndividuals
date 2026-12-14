@@ -1,0 +1,9 @@
+variable,file,nc_var,type,scale,offset
+temp,../../SEDAR/GulfOfMexico/data/forcing/cefi_temp.nc,temp,3d,1,0
+u,../../SEDAR/GulfOfMexico/data/forcing/cefi_u.nc,u,3d,1,0
+v,../../SEDAR/GulfOfMexico/data/forcing/cefi_v.nc,v,3d,1,0
+o2,../../SEDAR/GulfOfMexico/data/forcing/cefi_o2.nc,o2,3d,1,0
+salt-surf,../../SEDAR/GulfOfMexico/data/forcing/cefi_salt-surf.nc,salt-surf,2d,1,0
+temp-bottom,../../SEDAR/GulfOfMexico/data/forcing/cefi_temp-bottom.nc,temp-bottom,2d,1,0
+o2-bottom,../../SEDAR/GulfOfMexico/data/forcing/cefi_o2-bottom.nc,o2-bottom,2d,1,0
+bathymetry,../../SEDAR/GulfOfMexico/data/bathymetry.nc,depth,static,1,0

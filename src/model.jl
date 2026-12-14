@@ -26,6 +26,7 @@ function setup_and_run_model(config_filename="files.csv")
     end
 
     ## 1. Load configuration databases
+    clear_csv_cache!()   # inputs may differ between runs in one session (calibration)
     files = CSV.read(config_path, DataFrame)
     
     # Resolve scenario and results directories
@@ -105,6 +106,9 @@ function setup_and_run_model(config_filename="files.csv")
     # Starvation: "school" (default, previous behaviour: the whole school dies when its
     # reserve is exhausted) or "graded" (only the fraction set by the deficit dies).
     RUNTIME_CONFIG[:graded_starvation] = lowercase(string(_opt_param(params, "starvation", "school"))) == "graded" ? 1 : 0
+    # Time-step scaling of fishing effort, bag limits, seasons and spawning
+    # ("calendar" = per day / per month, stable to model_dt; "legacy" = per step).
+    RUNTIME_CONFIG[:legacy_step_rates] = lowercase(string(_opt_param(params, "step_rates", "calendar"))) == "legacy" ? 1 : 0
     # Initial population structure (create.jl): "lognormal" (default) or "equilibrium".
     INIT_POPULATION[] = Symbol(lowercase(string(_opt_param(params, "init_population", "lognormal"))))
     INIT_POPULATION[] in (:lognormal, :equilibrium) || error("init_population must be lognormal or equilibrium")
@@ -121,6 +125,12 @@ function setup_and_run_model(config_filename="files.csv")
                      parse(Float64, string(_opt_param(params, "residual_m_window_days", "30"))))
     # Spatial diet matrix output (output.jl): "spatial" (default) or "none".
     DIET_OUTPUT[] = lowercase(string(_opt_param(params, "diet_output", "spatial"))) != "none"
+    let m = lowercase(string(_opt_param(params, "diet_output", "spatial")))
+        DIET_MODE[] = m == "none" ? :none : m == "total" ? :total : :spatial
+    end
+    # Individual / resource snapshot format (analysis.jl): `hdf5` (default; typed,
+    # compressed columns) or `csv` (plain text, as in earlier versions).
+    OUTPUT_FORMAT[] = lowercase(string(_opt_param(params, "output_format", "hdf5"))) == "csv" ? :csv : :hdf5
     # Mortality budget by cause (diagnostics.jl): off unless mortality_budget = 1.
     mb = parse(Int, string(_opt_param(params, "mortality_budget", "0")))
     if mb > 0
@@ -233,8 +243,14 @@ function setup_and_run_model(config_filename="files.csv")
         # n_total_species matrix of log-spaced thresholds covering BOTH the focal
         # species and the resource groups, matching what find_species_size_bin
         # expects. (Replaces the older focal-only (Nsp, n_bins) form.)
-        n_bins = Int32(10)
+        # Two size resolutions: `size_bins` (default 10) discretizes the resource size
+        # spectrum for predation and groups agents for merging; `output_size_bins`
+        # (default 10) bins every output array (mortality, diet, biomass, abundance).
+        n_bins = Int32(parse(Int, string(_opt_param(params, "size_bins", "10"))))
+        n_out_bins = Int32(parse(Int, string(_opt_param(params, "output_size_bins", "10"))))
+        (n_bins >= 1 && n_out_bins >= 1) || error("size_bins and output_size_bins must be >= 1")
         size_bin_thresholds = create_size_bin_matrix(trait, resource_trait, n_bins, arch)
+        output_bin_thresholds = create_size_bin_matrix(trait, resource_trait, n_out_bins, arch)
 
         # Create the high-level model object
         # FIXED: Explicitly cast variables to strict Float32/Int32 to match constructor exactly
@@ -243,7 +259,7 @@ function setup_and_run_model(config_filename="files.csv")
             inds, resources, resource_trait, capacities, 
             maxN, Nsp, Nresource, init_abund, bioms, init_abund, 
             files, output_dt, spinup, foraging_attempts, plt_diags,
-            size_bin_thresholds, daily_birth_counters
+            size_bin_thresholds, daily_birth_counters, output_bin_thresholds
         )
 
         # Resources only in wet layers; reef-associated prey subsidy on resource
@@ -252,7 +268,7 @@ function setup_and_run_model(config_filename="files.csv")
         apply_prey_boost!(model)
 
         # Setup outputs
-        outputs = generate_outputs(model, n_bins)
+        outputs = generate_outputs(model, n_out_bins)
 
         # Initialise biomass-linked quotas for the first year (mode-2 fisheries);
         # thereafter they are recomputed each Jan 1 in TimeStep!.
