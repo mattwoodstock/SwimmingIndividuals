@@ -166,14 +166,20 @@ read_var <- function(json_url, name, sl) {
     if (is.null(ref)) next                                   # absent chunk = fill (NaN)
     raw <- if (!is.na(which_req[i])) raws[[which_req[i]]]
            else if (startsWith(ref, "base64:")) base64_dec(substring(ref, 8)) else charToRaw(ref)
-    chunk <- array(decode_chunk(meta, raw), dim = rev(cs))
+    if (!is.na(which_req[i])) raws[which_req[i]] <- list(NULL)   # free the compressed piece
+    chunk <- array(decode_chunk(meta, raw), dim = rev(cs)); rm(raw)
     src <- list(); dst <- list()
     for (k in seq_len(nd)) {
       a <- max(sl[[k]][1], idx[i, k] * cs[k]); b <- min(sl[[k]][2], (idx[i, k] + 1) * cs[k])
       src[[k]] <- (a - idx[i, k] * cs[k] + 1):(b - idx[i, k] * cs[k])
       dst[[k]] <- (a - sl[[k]][1] + 1):(b - sl[[k]][1])
     }
-    out <- do.call(`[<-`, c(list(out), rev(dst), list(value = do.call(`[`, c(list(chunk), rev(src), list(drop = FALSE))))))
+    s_ <- rev(src); d_ <- rev(dst)                           # R order: lon, lat, [depth], time
+    if (nd == 1) out[d_[[1]]] <- chunk[s_[[1]]]
+    else if (nd == 3) out[d_[[1]], d_[[2]], d_[[3]]] <- chunk[s_[[1]], s_[[2]], s_[[3]]]
+    else if (nd == 4) out[d_[[1]], d_[[2]], d_[[3]], d_[[4]]] <- chunk[s_[[1]], s_[[2]], s_[[3]], s_[[4]]]
+    else stop("unsupported rank ", nd)
+    rm(chunk)
   }
   out
 }
@@ -256,21 +262,26 @@ cefi_subset <- function(out_dir, bbox, years, zmax, variables, grid = NULL, rele
       ncatt_put(nc, 0, "title", sprintf("NOAA CEFI NWA12 MOM6-COBALT hindcast %s: %s (%d-%d monthly)", release, var, years[1], years[2]))
       ncatt_put(nc, 0, "source", url)
       ncatt_put(nc, 0, "references", "Ross et al. 2023, GMD 16:6943, doi:10.5194/gmd-16-6943-2023; data doi:10.5281/zenodo.7893386")
-      # one block of time steps at a time keeps memory low
-      tchunk <- unlist(fromJSON(refs(url)[[paste0(var, "/.zarray")]], simplifyVector = FALSE)$chunks)[1]
-      t1 <- ts[1]
-      while (t1 < ts[2]) {
-        t0 <- t1
-        t1 <- min(ts[2], (t0 %/% tchunk + 1) * tchunk)     # up to the next source chunk boundary
-        sl <- if (kind == "3d") list(c(t0, t1), zs, ys, xs) else list(c(t0, t1), ys, xs)
+      # One source chunk of time steps and depth levels at a time keeps memory low.
+      chunks_src <- unlist(fromJSON(refs(url)[[paste0(var, "/.zarray")]], simplifyVector = FALSE)$chunks)
+      blocks <- function(range, size) {                     # pieces of `range` split at chunk boundaries
+        b <- list(); a <- range[1]
+        while (a < range[2]) { e <- min(range[2], (a %/% size + 1) * size); b[[length(b) + 1]] <- c(a, e); a <- e }
+        b
+      }
+      zblocks <- if (kind == "3d") blocks(zs, chunks_src[2]) else list(NULL)
+      for (tb in blocks(ts, chunks_src[1])) for (zb in zblocks) {
+        sl <- if (kind == "3d") list(tb, zb, ys, xs) else list(tb, ys, xs)
         A <- read_var(url, var, sl) * scale
         if (!is.null(grid)) A <- bin_average(A, lon[(xs[1] + 1):xs[2]], lat[(ys[1] + 1):ys[2]], grid)
         A <- pmin(pmax(A, lo), hi)
         P <- round((A - ao) / sf)
+        rm(A)
         P[!is.finite(P)] <- -32768
         d <- dim(P)
-        ncvar_put(nc, name, array(as.integer(P), dim = d),
-                  start = c(rep(1, length(d) - 1), t0 - ts[1] + 1), count = d)
+        start <- if (kind == "3d") c(1, 1, zb[1] - zs[1] + 1, tb[1] - ts[1] + 1) else c(1, 1, tb[1] - ts[1] + 1)
+        ncvar_put(nc, name, array(as.integer(P), dim = d), start = start, count = d)
+        rm(P); invisible(gc(verbose = FALSE))
       }
       ok <- TRUE
     }, finally = {
