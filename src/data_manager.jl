@@ -2,11 +2,20 @@
 # On-demand example data: download missing ocean forcing from its source
 # ===================================================================
 #
-# Large example inputs (ocean forcing NetCDF) are not stored in git, on any
-# branch. They live in each example data directory's `forcing/` folder, which
-# git ignores, and are downloaded there the first time a scenario needs them.
-# A data directory that needs such inputs carries a small `data_manifest.csv`
-# (key,value):
+# The full multi-year ocean forcing (NetCDF) is too large for git. Each example
+# region instead ships a one-year default in its `forcing_1yr/` folder, so the
+# examples run straight after cloning: the model repeats that year for every
+# simulated year (see map_forcing_date). The full record goes in the region's
+# `forcing/` folder, which git ignores, and is used whenever it is present.
+#
+# Inputs referenced under `forcing/` are resolved by `forcing_path`:
+#   1. `forcing/<file>` if it exists (the full record);
+#   2. otherwise `forcing_1yr/<file>` if it exists (the one-year default);
+#   3. otherwise the file is downloaded (below).
+# With SI_FULL_DATA=1, step 2 is skipped, so the full record is downloaded.
+#
+# A data directory that can download its inputs carries a small
+# `data_manifest.csv` (key,value):
 #
 #   files    paths (relative to the data directory) that must exist, `;`-separated
 #   fetch    command, run from the repository root, that downloads them from the
@@ -20,12 +29,39 @@
 # access). Files already present are never downloaded again.
 #
 # Environment variables:
+#   SI_FULL_DATA=1         download and use the full record instead of the one-year default
 #   SI_AUTO_DATA=0         never download automatically (error instead)
 #   SI_RSCRIPT=<exe>       Rscript used for downloads (default: Rscript on the PATH)
 #   SI_PYTHON=<exe>        Python, for manifests whose command is a Python script
 # ===================================================================
 
 const DATA_MANIFEST_NAME = "data_manifest.csv"
+const DEFAULT_FORCING_DIR = "forcing_1yr"
+const _DEFAULT_FORCING_NOTED = Set{String}()
+
+"""
+    forcing_path(path) -> String
+
+`path` itself if it exists. Otherwise, for a file in a `forcing/` folder whose
+one-year default exists in the sibling `forcing_1yr/` folder, that default
+(unless SI_FULL_DATA=1). Otherwise `path` unchanged.
+"""
+function forcing_path(path::AbstractString)
+    (isfile(path) || get(ENV, "SI_FULL_DATA", "0") == "1") && return String(path)
+    d = dirname(path)
+    basename(d) == "forcing" || return String(path)
+    region = dirname(d)
+    alt = joinpath(region, DEFAULT_FORCING_DIR, basename(path))
+    isfile(alt) || return String(path)
+    key = normpath(abspath(region))
+    if !(key in _DEFAULT_FORCING_NOTED)
+        push!(_DEFAULT_FORCING_NOTED, key)
+        @info "Using the one-year default ocean forcing in $(joinpath(region, DEFAULT_FORCING_DIR)); the model " *
+              "repeats that year for every simulated year. For the full multi-year record, run " *
+              "`Rscript tools/data_prep/get_example_data.R` from the repository root (needs R), or set SI_FULL_DATA=1."
+    end
+    return alt
+end
 
 function _read_manifest(path::AbstractString)
     m = Dict{String,String}()
@@ -138,7 +174,7 @@ Make sure every input referenced by the scenario exists, downloading missing
 ocean forcing from its public source when a `data_manifest.csv` describes it.
 """
 function ensure_data!(files::DataFrame, scen_dir::AbstractString)
-    missing_paths = filter(p -> !_exists(p), _referenced_inputs(files, scen_dir))
+    missing_paths = filter(p -> !_exists(p) && !isfile(forcing_path(p)), _referenced_inputs(files, scen_dir))
     isempty(missing_paths) && return nothing
     groups = Dict{String,Vector{String}}()
     orphans = String[]

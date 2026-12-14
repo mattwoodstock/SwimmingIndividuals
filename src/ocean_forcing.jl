@@ -385,6 +385,7 @@ function load_ocean_forcing(config_csv::AbstractString, grid::DataFrame; base_di
         fpat = string(col(r, "file", ""))
         ncvar = string(col(r, "nc_var", canon))
         full = isabspath(fpat) || isempty(base_dir) ? fpat : joinpath(base_dir, fpat)
+        full = forcing_path(full)        # one-year default when the full record is absent
         paths = _resolve_glob(full)
         isempty(paths) && error("Ocean forcing: no files match '$full' (variable $canon)")
         src = get!(sources, (full, ncvar)) do

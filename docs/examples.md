@@ -95,11 +95,25 @@ Where the regional food web already contains the species as a resource group (bo
 These are demonstrations, not assessments. Mammal abundances follow NOAA stock assessment reports, but sea-turtle biomass is an order-of-magnitude placeholder. `examples/ProtectedSpecies/SOURCES.md` lists the sources and assumptions. Right and humpback whales migrate out of the domain and are not included. Regenerate with `python3 examples/ProtectedSpecies/build_examples.py` after editing `species_table.csv`.
 :::
 
-## Example data on demand
+## Example data: one-year default and full download
 
-Ocean forcing is too large for the git repository (several hundred MB across the examples), so it is not stored on any branch. Each example data directory keeps it in a `forcing/` folder that git ignores, and an R script downloads it there from the original public source: the NOAA CEFI regional MOM6-COBALT hindcast on AWS Open Data (Ross et al. 2023). Only the area, years and depths the example needs are downloaded, as set in the directory's `forcing_spec.csv`.
+The full multi-year ocean forcing is too large for the git repository (several hundred MB across the examples), so it is not stored on any branch. Instead, each region ships a **one-year default**: 12 monthly records of the NOAA CEFI regional MOM6-COBALT hindcast (Ross et al. 2023) in its data directory's `forcing_1yr/` folder. The model repeats that year for every simulated year, because dates outside a forcing file's range use the same calendar day of the nearest year in the file. Every example therefore runs straight after cloning, with no download. The default year (2014 for the SEDAR regions, 2019 for the Mackerel, DVM and Diver data) is a real year, so its anomalies repeat too.
 
-Each such directory carries a small `data_manifest.csv`:
+For interannual variability, download the **full record** (2014–2023 for the SEDAR regions) with R:
+
+```bash
+Rscript tools/data_prep/get_example_data.R
+```
+
+or for one region, `Rscript tools/data_prep/get_example_data.R examples/SEDAR/Caribbean/data`. The script reads the region's `forcing_spec.csv`, looks in its `forcing/` folder, and downloads only the files that are not there yet, from the NOAA CEFI MOM6 hindcast on AWS Open Data. Only the area, years and depths the examples need are downloaded. It needs R with the packages `curl`, `jsonlite` and `ncdf4`, and internet access:
+
+```r
+install.packages(c("curl", "jsonlite", "ncdf4"))
+```
+
+The `forcing/` folder is ignored by git. When a file is there, the model uses it instead of the one-year default. At the start of a run, it says which one it is using.
+
+Each region's data directory also carries a small `data_manifest.csv`, which tells the model how to download a missing file when neither copy exists:
 
 ```text
 key,value
@@ -107,31 +121,18 @@ files,forcing/cefi_temp.nc;forcing/cefi_u.nc;...
 fetch,Rscript tools/data_prep/get_example_data.R examples/SEDAR/GulfOfMexico/data
 ```
 
-When a scenario starts, `setup_and_run_model` checks every input listed in `files.csv` and in the ocean-forcing mapping. If any are missing, it finds the nearest `data_manifest.csv` and runs its `fetch` command. The script looks in the `forcing/` folder and downloads only the files that are not there yet, so this happens once; later runs use the local copy.
+From Julia, `fetch_example_data("examples")` runs the same downloads.
 
-The download needs R with the packages `curl`, `jsonlite` and `ncdf4`, and internet access:
-
-```r
-install.packages(c("curl", "jsonlite", "ncdf4"))
-```
-
-To download everything ahead of time (for example, before moving to a compute node without internet), run the script from the repository root:
-
-```bash
-Rscript tools/data_prep/get_example_data.R
-```
-
-or name one data directory (`Rscript tools/data_prep/get_example_data.R examples/SEDAR/Caribbean/data`). From Julia, `fetch_example_data("examples")` does the same.
-
-| Region | Data directory | Size on disk |
-|---|---|---|
-| Gulf of Mexico (SEDAR, protected species, showcase) | `examples/SEDAR/GulfOfMexico/data` | about 150 MB |
-| South Atlantic | `examples/SEDAR/SouthAtlantic/data` | about 110 MB |
-| Caribbean | `examples/SEDAR/Caribbean/data` | about 335 MB |
-| Mackerel, DVM, Diver | `examples/GulfOfMexicoData` | about 30 MB |
+| Region | Data directory | One-year default | Full record |
+|---|---|---|---|
+| Gulf of Mexico (SEDAR, protected species, showcase) | `examples/SEDAR/GulfOfMexico/data` | 15 MB (2014) | about 150 MB (2014–2023) |
+| South Atlantic | `examples/SEDAR/SouthAtlantic/data` | 11 MB (2014) | about 110 MB (2014–2023) |
+| Caribbean | `examples/SEDAR/Caribbean/data` | 33 MB (2014) | about 335 MB (2014–2023) |
+| Mackerel, DVM, Diver | `examples/GulfOfMexicoData` | 15 MB (2019) | about 30 MB (surface 1993–2023; 3D 2019) |
 
 | Environment variable | Effect |
 |---|---|
+| `SI_FULL_DATA=1` | Download and use the full record instead of the one-year default |
 | `SI_AUTO_DATA=0` | Never download automatically; stop with an error instead |
 | `SI_RSCRIPT=<exe>` | Rscript used for the download (default: `Rscript` on the PATH) |
 

@@ -3,11 +3,15 @@
 # Fetch the ocean-forcing data of the SwimmingIndividuals examples
 # =============================================================================
 #
-# The large ocean-forcing files are not stored in git. Each example data
-# directory holds a small `forcing_spec.csv` that says which NOAA CEFI MOM6
-# variables, area, years and depths it needs. This script checks the
-# directory's `forcing/` folder (the place the model reads them from, ignored
-# by git) and downloads only the files that are missing there.
+# Each example region ships with a small one-year default forcing in its
+# `forcing_1yr/` folder, so the examples run right after cloning; the model
+# repeats that year for every simulated year. The full multi-year forcing is
+# too large for git. This script downloads it into the directory's `forcing/`
+# folder (ignored by git), which the model then uses instead. It checks that
+# folder and downloads only the files that are missing there.
+#
+# Each example data directory holds a small `forcing_spec.csv` that says which
+# NOAA CEFI MOM6 variables, area, years and depths it needs.
 #
 # Source: NOAA CEFI regional MOM6-COBALT hindcast for the Northwest Atlantic
 # (NWA12, release r20250715) on AWS Open Data, read in place through its
@@ -21,10 +25,13 @@
 #   zmax         deepest level (m) for 3D variables
 #   bin_to_grid  1 = box-average onto the directory's grid.csv (smaller files)
 #                0 = keep the native 1/12 degree grid
+#   default_year year of the one-year default in forcing_1yr/ (maintainers
+#                rebuild it with --default)
 #
 # Usage (from the repository root, or with paths to the data directories):
-#   Rscript tools/data_prep/get_example_data.R                      # every example
+#   Rscript tools/data_prep/get_example_data.R                      # every region
 #   Rscript tools/data_prep/get_example_data.R examples/SEDAR/GulfOfMexico/data
+#   Rscript tools/data_prep/get_example_data.R --default [dirs]     # rebuild forcing_1yr/
 # or, in R:
 #   source("tools/data_prep/get_example_data.R"); get_example_data("examples/GulfOfMexicoData")
 #
@@ -276,11 +283,13 @@ cefi_subset <- function(out_dir, bbox, years, zmax, variables, grid = NULL, rele
 }
 
 #' Download whatever forcing files of `data_dir` are missing.
-get_example_data <- function(data_dir) {
+#' default = TRUE builds the one-year default (forcing_1yr/, year `default_year`).
+get_example_data <- function(data_dir, default = FALSE) {
   spec_path <- file.path(data_dir, "forcing_spec.csv")
   if (!file.exists(spec_path)) stop("no forcing_spec.csv in ", data_dir)
   spec <- read.csv(spec_path, stringsAsFactors = FALSE, colClasses = "character", strip.white = TRUE)
-  out <- file.path(data_dir, "forcing"); dir.create(out, showWarnings = FALSE, recursive = TRUE)
+  out <- file.path(data_dir, if (default) "forcing_1yr" else "forcing")
+  dir.create(out, showWarnings = FALSE, recursive = TRUE)
   for (k in seq_len(nrow(spec))) {
     r <- spec[k, ]
     variables <- strsplit(r$variables, ";")[[1]]
@@ -290,6 +299,10 @@ get_example_data <- function(data_dir) {
     if (!length(need)) next
     bbox <- as.numeric(strsplit(r$bbox, ";")[[1]])
     years <- as.integer(strsplit(r$years, ";")[[1]])
+    if (default) {
+      if (is.null(r$default_year) || !nzchar(r$default_year)) stop("no default_year in ", spec_path)
+      years <- rep(as.integer(r$default_year), 2)
+    }
     grid <- if (!is.null(r$bin_to_grid) && trimws(r$bin_to_grid) == "1") read_grid(file.path(data_dir, "grid.csv")) else NULL
     message(sprintf("%s: CEFI subset %s, %s, %d-%d, to %s m", data_dir, paste(need, collapse = ", "),
                     r$bbox, years[1], years[2], r$zmax))
@@ -301,9 +314,11 @@ get_example_data <- function(data_dir) {
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
+  default <- "--default" %in% args
+  args <- setdiff(args, "--default")
   if (!length(args)) {
     args <- dirname(list.files("examples", pattern = "^forcing_spec\\.csv$", recursive = TRUE, full.names = TRUE))
     if (!length(args)) stop("run from the repository root, or give the example data directories")
   }
-  for (d in args) get_example_data(d)
+  for (d in args) get_example_data(d, default = default)
 }

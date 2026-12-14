@@ -217,7 +217,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
     ```
 4.  **Build your own scenario** by copying an example directory and editing its inputs (see [Model Inputs](https://mattwoodstock.github.io/SwimmingIndividuals.jl/inputs.html)). Real-world forcing and habitat can be downloaded with `fetch_ocean_data(...)` and `fetch_dbseabed(...)`.
 
-5.  **Example data are downloaded on demand.** Ocean-forcing files are not stored in git. The first run of an example downloads its forcing from NOAA CEFI MOM6 with an R script (`tools/data_prep/get_example_data.R`; needs R with `curl`, `jsonlite` and `ncdf4`) into the example's `forcing/` folder, which git ignores. Run `Rscript tools/data_prep/get_example_data.R` to download everything ahead of time. See [Examples and Example Data](https://mattwoodstock.github.io/SwimmingIndividuals.jl/examples.html).
+5.  **Example data.** Each region ships a one-year default ocean forcing (`forcing_1yr/`), which the model repeats every year, so every example runs straight after cloning. For the full multi-year record, run `Rscript tools/data_prep/get_example_data.R` (needs R with `curl`, `jsonlite` and `ncdf4`). It downloads from NOAA CEFI MOM6 into each region's `forcing/` folder, which git ignores, and the model then uses it automatically.
 6.  **Calibrate to field data:**
     ```bash
     julia run_calibration.jl examples/SEDAR/GulfOfMexico/RedSnapper/calibration/calibration.csv --check
@@ -231,7 +231,7 @@ See `examples/SEDAR/GulfOfMexico/RedSnapper` for a complete example: real MOM6 f
 | `src/` | Model source (`calibration/` submodule, `data_manager.jl`, which downloads missing example data) |
 | `examples/` | Example scenarios (`SEDAR/` stock examples, `ProtectedSpecies/` mammals and turtles, `Showcase/` multispecies regional runs; shared regional data in `*/data/`) and `Figures/` (R figure scripts) |
 | `docs/` | Quarto user guide |
-| `tools/data_prep/` | `get_example_data.R` (downloads example ocean forcing) and Python builders for forcing and habitat (`requirements.txt`) |
+| `tools/data_prep/` | `get_example_data.R` (downloads the full example ocean forcing) and Python builders for forcing and habitat (`requirements.txt`) |
 | `tools/analysis/`, `tools/hpc/` | R post-processing scripts; example SLURM scripts |
 | `images/` | Figures used in this README (`images/figures/` is written by `examples/Figures/make_figures.R`) |
 | `run_scenario.jl`, `run_calibration.jl` | Entry scripts |
