@@ -29,8 +29,6 @@ using HDF5
 using Serialization
 using Downloads
 using CodecZlib
-using SHA
-using Tar
 using JSON
 using Base64
 
@@ -71,7 +69,7 @@ include("diagnostics.jl")    # Optional mortality budget by cause
 include("timestep.jl")    # Timestep orchestration
 include("analysis.jl")    # Post-processing and data export
 include("update.jl")      # State updates and maintenance
-include("data_manager.jl")  # On-demand example data (download bundle / build from source)
+include("data_manager.jl")  # On-demand example data (downloads missing ocean forcing with R)
 include("model.jl")       # High-level entry point (setup_and_run_model)
 include("calibration/Calibration.jl") # ABC-SMC calibration to field data (submodule)
 using .Calibration: calibrate, evaluate_parameters

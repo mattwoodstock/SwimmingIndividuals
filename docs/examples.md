@@ -97,34 +97,42 @@ These are demonstrations, not assessments. Mammal abundances follow NOAA stock a
 
 ## Example data on demand
 
-Ocean forcing is too large for the git repository (several hundred MB across the examples). These files are therefore not committed. A data directory that needs them carries a small `data_manifest.csv` instead:
+Ocean forcing is too large for the git repository (several hundred MB across the examples), so it is not stored on any branch. Each example data directory keeps it in a `forcing/` folder that git ignores, and an R script downloads it there from the original public source: the NOAA CEFI regional MOM6-COBALT hindcast on AWS Open Data (Ross et al. 2023). Only the area, years and depths the example needs are downloaded, as set in the directory's `forcing_spec.csv`.
+
+Each such directory carries a small `data_manifest.csv`:
 
 ```text
 key,value
-bundle,SEDAR-GulfOfMexico-data-v1.tar.gz
-url,https://github.com/mattwoodstock/SwimmingIndividuals/releases/download/data-v1/SEDAR-GulfOfMexico-data-v1.tar.gz
-sha256,<checksum>
 files,forcing/cefi_temp.nc;forcing/cefi_u.nc;...
-build,python3 tools/data_prep/build_forcing.py examples/SEDAR/GulfOfMexico/data
+fetch,Rscript tools/data_prep/get_example_data.R examples/SEDAR/GulfOfMexico/data
 ```
 
-When a scenario starts, `setup_and_run_model` checks every input listed in `files.csv` and in the ocean-forcing mapping. If any are missing, it finds the nearest `data_manifest.csv` and does the following:
+When a scenario starts, `setup_and_run_model` checks every input listed in `files.csv` and in the ocean-forcing mapping. If any are missing, it finds the nearest `data_manifest.csv` and runs its `fetch` command. The script looks in the `forcing/` folder and downloads only the files that are not there yet, so this happens once; later runs use the local copy.
 
-1. **Download.** It downloads the prebuilt bundle from the GitHub Release, verifies the checksum, and unpacks it in place. This happens once; later runs use the local copy.
-2. **Build.** If the download fails, it runs the `build` command. This rebuilds the files from the original public source (NOAA CEFI MOM6 on AWS Open Data). It needs Python 3 with `tools/data_prep/requirements.txt` and network access.
+The download needs R with the packages `curl`, `jsonlite` and `ncdf4`, and internet access:
 
-To fetch everything ahead of time (for example, before moving to a compute node without internet):
-
-```julia
-using SwimmingIndividuals
-fetch_example_data("examples")              # or a single directory, e.g. "examples/SEDAR/Caribbean"
+```r
+install.packages(c("curl", "jsonlite", "ncdf4"))
 ```
+
+To download everything ahead of time (for example, before moving to a compute node without internet), run the script from the repository root:
+
+```bash
+Rscript tools/data_prep/get_example_data.R
+```
+
+or name one data directory (`Rscript tools/data_prep/get_example_data.R examples/SEDAR/Caribbean/data`). From Julia, `fetch_example_data("examples")` does the same.
+
+| Region | Data directory | Size on disk |
+|---|---|---|
+| Gulf of Mexico (SEDAR, protected species, showcase) | `examples/SEDAR/GulfOfMexico/data` | about 150 MB |
+| South Atlantic | `examples/SEDAR/SouthAtlantic/data` | about 110 MB |
+| Caribbean | `examples/SEDAR/Caribbean/data` | about 335 MB |
+| Mackerel, DVM, Diver | `examples/GulfOfMexicoData` | about 30 MB |
 
 | Environment variable | Effect |
 |---|---|
-| `SI_AUTO_DATA=0` | Never download or build automatically; stop with an error instead |
-| `SI_DATA_BUILD=0` | Download only; do not fall back to building from source |
-| `SI_DATA_MIRROR=<url>` | Try `<url>/<bundle>` before the release URL (e.g. a lab file server) |
-| `SI_PYTHON=<exe>` | Python used for builds |
+| `SI_AUTO_DATA=0` | Never download automatically; stop with an error instead |
+| `SI_RSCRIPT=<exe>` | Rscript used for the download (default: `Rscript` on the PATH) |
 
-Habitat rasters, bathymetry and fishery zones are small and stay in the repository. The scripts that build them from their sources are in each example's `data_prep/` folder and in `examples/SEDAR/data_prep/build_region.py`. Maintainers can repackage the bundles with `python3 tools/data_prep/make_bundles.py <out_dir> <tag>`, which also rewrites the manifests.
+Habitat rasters, bathymetry and fishery zones are small and stay in the repository. The scripts that build them from their sources are in each example's `data_prep/` folder and in `examples/SEDAR/data_prep/build_region.py`. `tools/data_prep/build_forcing.py` is a Python version of the forcing download, used by the regional builders.
