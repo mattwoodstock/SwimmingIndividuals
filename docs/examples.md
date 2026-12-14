@@ -105,7 +105,7 @@ For interannual variability, download the **full record** (2014–2023 for the S
 Rscript tools/data_prep/get_example_data.R
 ```
 
-or for one region, `Rscript tools/data_prep/get_example_data.R examples/SEDAR/Caribbean/data`. The script reads the region's `forcing_spec.csv`, looks in its `forcing/` folder, and downloads only the files that are not there yet, from the NOAA CEFI MOM6 hindcast on AWS Open Data. Only the area, years and depths the examples need are downloaded. It needs R with the packages `curl`, `jsonlite` and `ncdf4`, and internet access:
+or for one region, `Rscript tools/data_prep/get_example_data.R examples/SEDAR/Caribbean/data`. The script reads the region's `forcing_spec.csv`, looks in its `forcing/` folder, and downloads only the files that are not there yet, from the NOAA CEFI MOM6 hindcast on AWS Open Data. Only the area, years and depths the examples need are downloaded. It needs R with the packages `curl`, `jsonlite` and `ncdf4`, internet access and about 2 GB of memory. Each region takes a few minutes (the Caribbean about 8):
 
 ```r
 install.packages(c("curl", "jsonlite", "ncdf4"))
