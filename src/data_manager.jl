@@ -1,33 +1,67 @@
 # ===================================================================
-# On-demand example data: download a prebuilt bundle, or build it locally
+# On-demand example data: download missing ocean forcing from its source
 # ===================================================================
 #
-# Large example inputs (ocean forcing NetCDF) are not stored in the git
-# repository. A data directory that holds such inputs carries a small
-# `data_manifest.csv` (key,value) instead:
+# The full multi-year ocean forcing (NetCDF) is too large for git. Each example
+# region instead ships a one-year default in its `forcing_1yr/` folder, so the
+# examples run straight after cloning: the model repeats that year for every
+# simulated year (see map_forcing_date). The full record goes in the region's
+# `forcing/` folder, which git ignores, and is used whenever it is present.
 #
-#   bundle   file name of the prebuilt archive (.tar.gz)
-#   url      where to download it (one or more, separated by `;`; tried in order)
-#   sha256   checksum of the archive (optional but recommended)
-#   files    paths (relative to the data directory) the archive provides, `;`-separated
-#   build    fallback command, run from the repository root, that recreates the
-#            files from the original public sources (e.g. NOAA CEFI MOM6)
+# Inputs referenced under `forcing/` are resolved by `forcing_path`:
+#   1. `forcing/<file>` if it exists (the full record);
+#   2. otherwise `forcing_1yr/<file>` if it exists (the one-year default);
+#   3. otherwise the file is downloaded (below).
+# With SI_FULL_DATA=1, step 2 is skipped, so the full record is downloaded.
+#
+# A data directory that can download its inputs carries a small
+# `data_manifest.csv` (key,value):
+#
+#   files    paths (relative to the data directory) that must exist, `;`-separated
+#   fetch    command, run from the repository root, that downloads them from the
+#            original public source (NOAA CEFI MOM6 on AWS Open Data):
+#            Rscript tools/data_prep/get_example_data.R <data_dir>
 #
 # Before a run, `ensure_data!` checks every input referenced by files.csv and the
 # ocean-forcing mapping. For each missing file it looks for the nearest
-# `data_manifest.csv` in that file's directory or its parents, then
-#   1. downloads and unpacks the bundle (checksum verified), or, if that fails,
-#   2. runs the build command (needs Python 3 with the packages listed in
-#      tools/data_prep/requirements.txt, and network access).
+# `data_manifest.csv` in that file's directory or its parents and runs its fetch
+# command (needs R with the packages curl, jsonlite and ncdf4, and internet
+# access). Files already present are never downloaded again.
 #
 # Environment variables:
-#   SI_AUTO_DATA=0         never fetch or build automatically (error instead)
-#   SI_DATA_BUILD=0        download only; do not fall back to building
-#   SI_PYTHON=<exe>        Python used for builds (default: python3, then python)
-#   SI_DATA_MIRROR=<url>   base URL tried before the manifest URLs (<mirror>/<bundle>)
+#   SI_FULL_DATA=1         download and use the full record instead of the one-year default
+#   SI_AUTO_DATA=0         never download automatically (error instead)
+#   SI_RSCRIPT=<exe>       Rscript used for downloads (default: Rscript on the PATH)
+#   SI_PYTHON=<exe>        Python, for manifests whose command is a Python script
 # ===================================================================
 
 const DATA_MANIFEST_NAME = "data_manifest.csv"
+const DEFAULT_FORCING_DIR = "forcing_1yr"
+const _DEFAULT_FORCING_NOTED = Set{String}()
+
+"""
+    forcing_path(path) -> String
+
+`path` itself if it exists. Otherwise, for a file in a `forcing/` folder whose
+one-year default exists in the sibling `forcing_1yr/` folder, that default
+(unless SI_FULL_DATA=1). Otherwise `path` unchanged.
+"""
+function forcing_path(path::AbstractString)
+    (isfile(path) || get(ENV, "SI_FULL_DATA", "0") == "1") && return String(path)
+    d = dirname(path)
+    basename(d) == "forcing" || return String(path)
+    region = dirname(d)
+    alt = joinpath(region, DEFAULT_FORCING_DIR, basename(path))
+    isfile(alt) || return String(path)
+    key = normpath(abspath(region))
+    if !(key in _DEFAULT_FORCING_NOTED)
+        push!(_DEFAULT_FORCING_NOTED, key)
+        @info "Using the one-year default ocean forcing in $(joinpath(region, DEFAULT_FORCING_DIR)); the model " *
+              "repeats that year for every simulated year. For the full multi-year record, run " *
+              "`Rscript tools/data_prep/get_example_data.R` from the repository root (needs R), or set SI_FULL_DATA=1."
+    end
+    return alt
+end
 
 function _read_manifest(path::AbstractString)
     m = Dict{String,String}()
@@ -81,49 +115,19 @@ function _referenced_inputs(files::DataFrame, scen_dir::AbstractString)
     return paths
 end
 
-function _sha256_file(path)
-    open(path) do io
-        bytes2hex(SHA.sha256(io))
-    end
-end
-
-"Download and unpack a manifest's bundle into its directory. Returns true on success."
-function _download_bundle(man::Dict{String,String}, dir::AbstractString)
-    bundle = get(man, "bundle", "")
-    isempty(bundle) && return false
-    urls = String.(_split_list(get(man, "url", "")))
-    mirror = get(ENV, "SI_DATA_MIRROR", "")
-    isempty(mirror) || pushfirst!(urls, rstrip(mirror, '/') * "/" * bundle)
-    isempty(urls) && return false
-    tmp = mktempdir()
-    archive = joinpath(tmp, bundle)
-    for url in urls
-        try
-            @info "Downloading example data bundle $bundle" url
-            Downloads.download(String(url), archive)
-            want = lowercase(get(man, "sha256", ""))
-            if !isempty(want)
-                got = _sha256_file(archive)
-                got == want || error("checksum mismatch for $bundle (expected $want, got $got)")
-            end
-            out = joinpath(tmp, "x")
-            open(archive) do io
-                Tar.extract(GzipDecompressorStream(io), out)
-            end
-            for (root, _, fs) in walkdir(out), f in fs     # merge into the data directory
-                rel = relpath(joinpath(root, f), out)
-                dst = joinpath(dir, rel); mkpath(dirname(dst))
-                mv(joinpath(root, f), dst; force=true)
-            end
-            rm(tmp; recursive=true, force=true)
-            @info "Example data installed in $dir"
-            return true
-        catch err
-            @warn "Could not obtain $bundle from $url: $(sprint(showerror, err))"
+"Rscript executable: SI_RSCRIPT, then Rscript on the PATH, then the one next to R_HOME."
+function _rscript()
+    p = get(ENV, "SI_RSCRIPT", "")
+    isempty(p) || return p
+    w = Sys.which("Rscript")
+    w === nothing || return w
+    rh = get(ENV, "R_HOME", "")
+    if !isempty(rh)
+        for c in (joinpath(rh, "bin", "Rscript"), joinpath(rh, "bin", "Rscript.exe"))
+            isfile(c) && return c
         end
     end
-    rm(tmp; recursive=true, force=true)
-    return false
+    return ""
 end
 
 function _python()
@@ -135,24 +139,30 @@ function _python()
     return ""
 end
 
-"Run a manifest's build command from the repository root. Returns true on success."
-function _build_bundle(man::Dict{String,String}, manifest_path::AbstractString)
-    cmd = get(man, "build", "")
+"Run a manifest's fetch command from the repository root. Returns true on success."
+function _run_fetch(man::Dict{String,String}, manifest_path::AbstractString)
+    cmd = get(man, "fetch", get(man, "build", ""))
     isempty(cmd) && return false
-    get(ENV, "SI_DATA_BUILD", "1") == "0" && return false
-    py = _python()
-    isempty(py) && (@warn "No Python found to build the example data (set SI_PYTHON)."; return false)
-    root = normpath(joinpath(@__DIR__, ".."))
     args = Base.shell_split(cmd)
-    args[1] in ("python", "python3") && (args[1] = py)
-    @info "Building example data from the original public sources (this can take a while)" cmd
+    if args[1] == "Rscript"
+        r = _rscript()
+        isempty(r) && (@warn "R is needed to download the example data: install R (https://cran.r-project.org) " *
+                             "with the packages curl, jsonlite and ncdf4, or set SI_RSCRIPT."; return false)
+        args[1] = r
+    elseif args[1] in ("python", "python3")
+        py = _python()
+        isempty(py) && (@warn "No Python found to build the example data (set SI_PYTHON)."; return false)
+        args[1] = py
+    end
+    root = normpath(joinpath(@__DIR__, ".."))
+    @info "Downloading example data from the original public source (NOAA CEFI); this can take several minutes" cmd
     try
         cd(root) do
             run(Cmd(args))
         end
         return true
     catch err
-        @warn "Data build failed: $(sprint(showerror, err)). See $(manifest_path) and tools/data_prep/README.md."
+        @warn "Example data download failed: $(sprint(showerror, err)). See $(manifest_path) and tools/data_prep/README.md."
         return false
     end
 end
@@ -160,11 +170,11 @@ end
 """
     ensure_data!(files::DataFrame, scen_dir)
 
-Make sure every input referenced by the scenario exists, fetching prebuilt data
-bundles or building them from source when a `data_manifest.csv` describes them.
+Make sure every input referenced by the scenario exists, downloading missing
+ocean forcing from its public source when a `data_manifest.csv` describes it.
 """
 function ensure_data!(files::DataFrame, scen_dir::AbstractString)
-    missing_paths = filter(p -> !_exists(p), _referenced_inputs(files, scen_dir))
+    missing_paths = filter(p -> !_exists(p) && !isfile(forcing_path(p)), _referenced_inputs(files, scen_dir))
     isempty(missing_paths) && return nothing
     groups = Dict{String,Vector{String}}()
     orphans = String[]
@@ -180,11 +190,9 @@ function ensure_data!(files::DataFrame, scen_dir::AbstractString)
         end
         man = _read_manifest(mpath); dir = dirname(mpath)
         @info "$(length(ps)) input file(s) missing under $dir; fetching example data."
-        ok = _download_bundle(man, dir)
-        ok = ok && all(_exists, ps)
-        ok || (ok = _build_bundle(man, mpath) && all(_exists, ps))
-        ok || error("Example data under $dir are missing and could not be downloaded or built.\n" *
-                    "Missing, e.g.: $(ps[1])\nSee $mpath for the bundle URL and the build command.")
+        ok = _run_fetch(man, mpath) && all(_exists, ps)
+        ok || error("Example data under $dir are missing and could not be downloaded.\n" *
+                    "Missing, e.g.: $(ps[1])\nRun the command in $mpath (needs R and internet access).")
     end
     return nothing
 end
@@ -192,8 +200,8 @@ end
 """
     fetch_example_data(path="examples")
 
-Download (or build) the data of every `data_manifest.csv` under `path` ahead of
-time, e.g. before going offline or onto a compute node without internet.
+Download the data of every `data_manifest.csv` under `path` ahead of time,
+e.g. before going offline or onto a compute node without internet.
 """
 function fetch_example_data(path::AbstractString="examples")
     for (root, _, fs) in walkdir(path)
@@ -201,7 +209,6 @@ function fetch_example_data(path::AbstractString="examples")
         mpath = joinpath(root, DATA_MANIFEST_NAME); man = _read_manifest(mpath)
         need = [joinpath(root, f) for f in _split_list(get(man, "files", ""))]
         all(_exists, need) && continue
-        _download_bundle(man, root) && all(_exists, need) && continue
-        _build_bundle(man, mpath) || @warn "Could not fetch data for $root"
+        _run_fetch(man, mpath) && all(_exists, need) || @warn "Could not fetch data for $root"
     end
 end

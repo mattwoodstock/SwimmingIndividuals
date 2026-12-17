@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "5989205deaff6002759bdb30d9bf1b50de745149"
+project_hash = "d1ef66a9b7487b9d2a0e99625e11734a4f6aec98"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "f7304359109c768cf32dc5fa2d371565bb63b68a"
@@ -1573,7 +1573,7 @@ uuid = "bea87d4a-7f5b-5778-9afe-8cc45184846c"
 version = "7.8.3+2"
 
 [[deps.SwimmingIndividuals]]
-deps = ["Atomix", "Base64", "CSV", "CUDA", "CodecZlib", "DataFrames", "Dates", "DelimitedFiles", "Distributed", "Distributions", "Downloads", "HDF5", "JSON", "KernelAbstractions", "LinearAlgebra", "NCDatasets", "NearestNeighbors", "Optim", "Plots", "Printf", "Random", "SHA", "Serialization", "Statistics", "StructArrays", "Tar"]
+deps = ["Atomix", "Base64", "CSV", "CUDA", "CodecZlib", "DataFrames", "Dates", "DelimitedFiles", "Distributed", "Distributions", "Downloads", "HDF5", "JSON", "KernelAbstractions", "LinearAlgebra", "NCDatasets", "NearestNeighbors", "Optim", "Plots", "Printf", "Random", "Serialization", "Statistics", "StructArrays"]
 path = "."
 uuid = "7a1b3c5e-8d2f-4e1a-9c2b-6f8a0b1c2d3e"
 version = "1.0.0"

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Rebuild the ocean-forcing NetCDF files of an example data directory from the
-NOAA CEFI regional MOM6 (NWA12) hindcast on AWS Open Data. This is the
-fallback that SwimmingIndividuals runs automatically when a prebuilt data
-bundle cannot be downloaded (see src/data_manager.jl).
+NOAA CEFI regional MOM6 (NWA12) hindcast on AWS Open Data. This is the Python
+version of tools/data_prep/get_example_data.R, which SwimmingIndividuals runs
+automatically (see src/data_manager.jl).
 
 The data directory must contain `forcing_spec.csv`, one row per request:
 
